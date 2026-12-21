@@ -1,0 +1,100 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Idiomas: legendas das cartas e telas
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js (não ligar na lista de plugins).
+ * Pacotes em data/gre/idiomas, feitos por GR_EVOLUTION\gerar_idiomas.py.
+ * O jogo é escrito em português; nos outros idiomas cada frase é trocada na hora de desenhar.
+ * A regra das cartas usa sempre o texto original em inglês (data.name e data.desc), que nunca muda.
+ */
+(() => {
+"use strict";
+const GRE = window.GRE;
+GRE.IDIOMAS = [["pt", "Português"], ["en", "English"], ["fr", "Français"], ["de", "Deutsch"], ["it", "Italiano"]];
+const COL = { en: 0, fr: 1, de: 2, it: 3 };
+GRE.idioma = "pt";
+let ui = {}, frases = [], cartas = {}, cache = new Map();
+const pacotes = {};
+
+function ler(url, cb) { const x = new XMLHttpRequest(); x.open("GET", url); x.overrideMimeType("application/json"); x.onload = () => { if (x.status < 400) cb(JSON.parse(x.responseText)); }; x.send(); }
+ler("data/gre/idiomas/interface.json", d => { ui = d; montar(); });
+
+const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function montar() { // frases com {}: as mais específicas primeiro
+    cache = new Map(); const k = COL[GRE.idioma];
+    frases = k === undefined ? [] : Object.keys(ui).filter(s => s.includes("{}")).sort((a, b) => b.length - a.length)
+        .map(s => ({ re: new RegExp("^" + s.split("{}").map(esc).join("(.*?)") + "$"), t: ui[s][k] }));
+}
+GRE.tr = s => {
+    const k = COL[GRE.idioma];
+    if (k === undefined || typeof s !== "string" || !/[A-Za-zÀ-ú]{2}/.test(s)) return s;
+    const c = s.trim(); if (ui[c]) return s.replace(c, () => ui[c][k]);
+    if (cache.has(s)) return cache.get(s);
+    let r = s;
+    if (c.includes(" · ") && !c.includes("  ·  ")) r = c.split(" · ").map(GRE.tr).join(" · "); // linha do tipo: Monstro · Raça · Atributo · Nível
+    else for (const f of frases) { const m = f.re.exec(c); if (m) { let i = 0; r = f.t.replace(/\{\}/g, () => GRE.tr(m[++i])); break; } }
+    if (cache.size > 3000) cache.clear();
+    cache.set(s, r); return r;
+};
+
+// ---------------------------------------------------------------- troca de idioma
+GRE.mudarIdioma = (i, pronto) => {
+    if (!GRE.IDIOMAS.some(q => q[0] === i)) i = "pt";
+    const usar = d => { GRE.idioma = i; cartas = d; montar(); if (pronto) pronto(); };
+    if (i === "en") usar({});
+    else if (pacotes[i]) usar(pacotes[i]);
+    else ler("data/gre/idiomas/cartas_" + i + ".json", d => usar(pacotes[i] = d));
+};
+const _make = ConfigManager.makeData, _apply = ConfigManager.applyData;
+ConfigManager.makeData = function() { const c = _make.call(this); c.greIdioma = GRE.idioma; return c; };
+ConfigManager.applyData = function(c) { _apply.call(this, c); GRE.mudarIdioma(c.greIdioma || "pt"); };
+GRE.mudarIdioma("pt");
+if (ConfigManager._isLoaded) StorageManager.loadObject("config").then(c => GRE.mudarIdioma((c && c.greIdioma) || "pt")).catch(() => 0); // a configuração já tinha sido lida
+
+// ---------------------------------------------------------------- cartas
+const t = data => cartas[data.name];
+GRE.ptName = data => (GRE.idioma === "pt" && data.nome) || (t(data) ? t(data)[0] : data.name);
+const _linhas = GRE.captionLines;
+GRE.captionLines = data => {
+    const L = _linhas(data), k = L.findIndex(l => l.color === "#ffffff"), c = t(data), nome = GRE.ptName(data), en = GRE.idioma === "en";
+    L[0].text = nome; if (k < 0) return L;
+    const ingles = (data.desc || "").replace(/^''|''$/g, "").replace(/''/g, "\"");
+    if (GRE.idioma === "pt") L[k].text = data.versao && data.nome ? data.desc : c ? c[1] : ingles;
+    else if (data.versao) L[k].text = GRE.tr("Versão rara deste monstro de ritual: é invocada normalmente.") + (/Effect/.test(data.type) && c ? "\n" + c[1] : "");
+    else L[k].text = c ? c[1] : ingles + (en ? "" : " " + GRE.tr("(texto em inglês)"));
+    L.forEach((l, i) => { if (l.text && i !== 0 && i !== k) l.text = GRE.tr(l.text); });
+    const sub = L.findIndex((l, i) => i > 0 && l.color === "#9a9a9a"); // nome original em cinza, só quando é diferente
+    if (nome === data.name) { if (sub > 0) L.splice(sub, 1); } else if (sub < 0) L.splice(1, 0, { text: data.name, color: "#9a9a9a", size: 12 });
+    return L;
+};
+
+// ---------------------------------------------------------------- telas
+const _draw = Bitmap.prototype.drawText, _meas = Bitmap.prototype.measureTextWidth;
+Bitmap.prototype.drawText = function(s, ...r) { return _draw.call(this, GRE.tr(s), ...r); };
+Bitmap.prototype.measureTextWidth = function(s) { return _meas.call(this, GRE.tr(s)); };
+
+class Scene_GREIdioma extends Scene_Base {
+    create() {
+        super.create(); const W = Graphics.width, H = Graphics.height;
+        const bg = new Sprite(new Bitmap(W, H)); GRE.ui.paintBackground(bg.bitmap); this.addChild(bg);
+        this._ui = new Sprite(new Bitmap(W, H)); this.addChild(this._ui);
+        this._b = GRE.IDIOMAS.map(([i, l], n) => ({ i, l, r: { x: W / 2 - 200, y: 150 + n * 82, w: 400, h: 64 } })); this._b.push({ l: "Voltar", r: { x: 30, y: H - 70, w: 170, h: 46 } });
+        this._hov = -1; this._dirty = true;
+    }
+    update() {
+        super.update(); const x = TouchInput.x, y = TouchInput.y;
+        const h = this._b.findIndex(({ r }) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
+        if (h !== this._hov) { this._hov = h; this._dirty = true; }
+        if (!SceneManager.isSceneChanging()) {
+            if (Input.isTriggered("cancel") || TouchInput.isCancelled() || (TouchInput.isTriggered() && h === this._b.length - 1)) { SoundManager.playCancel(); SceneManager.pop(); }
+            else if (TouchInput.isTriggered() && h >= 0) { SoundManager.playOk(); GRE.mudarIdioma(this._b[h].i, () => { this._dirty = true; ConfigManager.save(); }); }
+        }
+        if (!this._dirty) return;
+        this._dirty = false; const b = this._ui.bitmap; b.clear(); b.fontFace = $gameSystem ? $gameSystem.mainFontFace() : "rm-main";
+        b.fontSize = 36; b.fontBold = true; b.textColor = "#e8c25a"; b.outlineWidth = 5; b.drawText("Escolha o idioma", 0, 50, Graphics.width, 54, "center"); b.fontBold = false;
+        this._b.forEach((q, i) => GRE.ui.button(b, q.r, (q.i === GRE.idioma ? "✔ " : "") + q.l, i === this._hov || q.i === GRE.idioma, false)); b.baseTexture.update();
+    }
+}
+window.Scene_GREIdioma = Scene_GREIdioma;
+})();

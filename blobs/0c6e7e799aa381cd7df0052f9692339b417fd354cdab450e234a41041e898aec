@@ -1,0 +1,101 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - História: eras, portal, chefes e progresso
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js (não ligar na lista de plugins).
+ * Os capítulos ficam em data/gre/historia.json e os mapas são feitos por GR_EVOLUTION\gerar_eras.py.
+ * O progresso fica no perfil (GRE.perfil.historia), então vale para qualquer save da Campanha.
+ * Interruptores do jogo, para usar nos eventos do RPG Maker:
+ *   1 = já viu o começo da história;  11 a 16 = capítulo 1 a 6 aberto;  21 a 26 = chefe 1 a 6 vencido
+ */
+(() => {
+"use strict";
+const GRE = window.GRE;
+GRE.caps = [];
+(() => { const x = new XMLHttpRequest(); x.open("GET", "data/gre/historia.json"); x.overrideMimeType("application/json"); x.onload = () => { if (x.status < 400) GRE.caps = JSON.parse(x.responseText); }; x.send(); })();
+
+const hist = () => { const p = GRE.perfilDecks(); if (!p) return null; return p.historia || (p.historia = { prologo: false, chefes: {}, venceu: {} }); };
+const aberto = i => i === 0 || !!(hist() && hist().chefes[i - 1]);
+const vencidos = i => { const h = hist(); return h ? GRE.caps[i].duelistas.filter(k => h.venceu[k]).length : 0; };
+const falta = i => Math.max(0, GRE.caps[i].precisa - vencidos(i));
+const say = (nome, ...linhas) => { if (nome !== undefined) $gameMessage.setSpeakerName(nome); linhas.forEach(l => $gameMessage.add(l)); };
+
+GRE.sincronizar = () => {
+    const h = hist(); if (!h || !$gameSwitches) return;
+    const set = (n, v) => { if ($gameSwitches.value(n) !== !!v) $gameSwitches.setValue(n, !!v); };
+    set(1, h.prologo); GRE.caps.forEach((c, i) => { set(11 + i, aberto(i)); set(21 + i, h.chefes[i]); });
+};
+const _setup = Game_Map.prototype.setup;
+Game_Map.prototype.setup = function(id) { GRE.sincronizar(); _setup.call(this, id); };
+const _start = Scene_Map.prototype.start;
+Scene_Map.prototype.start = function() { GRE.sincronizar(); _start.call(this); };
+GRE.fimPrologo = () => { hist().prologo = true; GRE.savePerfil(); GRE.sincronizar(); };
+
+// ---------------------------------------------------------------- duelo pelo mapa
+// O evento espera o duelo acabar; GRE.ganhou = true, false ou null (não chegou a duelar).
+const _wait = Game_Interpreter.prototype.updateWaitMode;
+Game_Interpreter.prototype.updateWaitMode = function() {
+    if (this._waitMode === "gre") { if (GRE.waitingDuel) return true; this._waitMode = ""; return false; }
+    return _wait.call(this);
+};
+GRE.eventoDuelo = (interp, key, deck, board, cap) => {
+    GRE.ganhou = null; GRE.primeiraVez = false;
+    GRE.mapDuel(key, deck, board); GRE.cfg.mapa = true; GRE.cfg.chefe = cap === undefined ? null : cap;
+    interp.setWaitMode("gre");
+};
+const _term = Scene_GREDuel.prototype.terminate;
+Scene_GREDuel.prototype.terminate = function() { _term.call(this); GRE.waitingDuel = false; };
+// Chamado por GRE_Menu no fim de cada duelo, antes de gravar o perfil.
+GRE.historiaFim = win => {
+    const c = GRE.cfg, h = hist(); GRE.ganhou = win || !!GRE.primeiraVez; /* perder a revanche não esconde a cena do chefe */ if (!c.mapa || !win || !h) return;
+    h.venceu[c.opp + "|" + c.oppPhase] = 1;
+    if (c.chefe !== null && !h.chefes[c.chefe]) { h.chefes[c.chefe] = 1; GRE.primeiraVez = true; GRE.perfil.dp += GRE.caps[c.chefe].dp; }
+};
+// "Ver as cartas dele": abre o álbum do duelista
+GRE.verDuelista = (key, deck) => { GRE.abrirDuelista = { key, deck }; GRE.loadDeck(key); SceneManager.push(Scene_GRERecipes); };
+// Chefe: devolve true se já pode ser desafiado; senão explica o que falta.
+GRE.chefeLiberado = i => {
+    const n = falta(i); if (!n) return true;
+    say(GRE.caps[i].chefe, GRE.caps[i].espera, "(Vença mais " + n + (n === 1 ? " duelista" : " duelistas") + " deste lugar para desafiar o chefe.)"); return false;
+};
+
+// ---------------------------------------------------------------- portal e guia
+GRE.portal = interp => {
+    const op = GRE.caps.map((c, i) => (aberto(i) ? (hist().chefes[i] ? "✔ " : "") + c.nome + "  (level " + c.level + ")" : "???  (vença " + GRE.caps[i - 1].chefe + ")"));
+    say("Portal Dimensional", "Para qual era você quer viajar?");
+    $gameMessage.setChoices([...op, "Ficar aqui"], 0, op.length); $gameMessage.setChoiceBackground(0); $gameMessage.setChoicePositionType(1);
+    $gameMessage.setChoiceCallback(n => {
+        if (n >= op.length) return;
+        if (!aberto(n)) { SoundManager.playBuzzer(); return; }
+        AudioManager.playSe({ name: "Teleport", volume: 80, pitch: 100, pan: 0 });
+        const c = GRE.caps[n]; $gamePlayer.reserveTransfer(c.mapa, c.x, c.y, 8, 2);
+    });
+    interp.setWaitMode("message");
+};
+GRE.guia = interp => {
+    const i = GRE.caps.findIndex((c, k) => aberto(k) && !hist().chefes[k]), g = "Solomon Muto";
+    if (i < 0) say(g, "As sete Relíquias estão seguras. Você salvou todas as eras!", "Mas um duelista nunca para de treinar, não é?");
+    else {
+        const c = GRE.caps[i], n = falta(i);
+        say(g, "Seu próximo destino é: " + c.nome + ".", n ? "Você já venceu " + vencidos(i) + " duelistas de lá. Faltam " + n + " para chegar ao chefe." : "Você já pode enfrentar o chefe: " + c.chefe + "!",
+            "É bom estar perto do level " + c.level + ". Você está no level " + GRE.perfil.level + ".");
+    }
+    interp.setWaitMode("message");
+};
+
+// Nome em cima do duelista: dourado, ou verde com ✔ depois de vencido.
+GRE.nomeNoMapa = ev => {
+    const h = hist(), m = /^(duelista|chefe)\s+(.+)$/.exec(ev.note.trim()); if (!m) return null;
+    const ok = h && h.venceu[m[2]];
+    return { texto: (ok ? "✔ " : "") + ev.name, cor: ok ? "#9dff9d" : m[1] === "chefe" ? "#ff9a7a" : "#e8c25a" };
+};
+
+// Save feito num mapa que mudou: volta para a entrada dele, para não ficar preso no cenário.
+Scene_Load.prototype.reloadMapIfUpdated = function() {
+    if ($gameSystem.versionId() === $dataSystem.versionId) return;
+    const c = GRE.caps.find(k => k.mapa === $gameMap.mapId());
+    $gamePlayer.reserveTransfer(c ? c.mapa : $dataSystem.startMapId, c ? c.x : $dataSystem.startX, c ? c.y : $dataSystem.startY, 2, 0);
+    $gamePlayer.requestMapReload();
+};
+})();
