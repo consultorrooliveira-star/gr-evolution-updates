@@ -1,0 +1,877 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Editor de Deck, Receitas, Loja e Biblioteca
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js (não ligar na lista de plugins).
+ * Tudo fica no perfil do jogador (GRE.perfil, gravado por GRE_Menu.js):
+ *   dp       pontos de duelo (moeda da loja)
+ *   decks    [{ nome, cards: { chave: quantidade } }]   deck = índice do deck em uso
+ *   ganhas   { duelista: { chave: 1 } }   cartas do deck verdadeiro ganhas dele
+ *   vitorias { "duelista|deck": n }                     receitas = { "duelista|deck": [chaves] }
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, T = GRE.tab;
+const W = () => Graphics.width, H = () => Graphics.height;
+const GOLD = "#e8c25a", MIN = 40, MAX = 60, COPIAS = 3, MAX_DECKS = 12;
+const isMon = c => /Monster/.test(c.type), isSpell = c => c.type === "Spell Card", isTrap = c => c.type === "Trap Card";
+const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const num = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const byKey = k => GRE.data.byName[k.toLowerCase()];
+const inR = (x, y, r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+const soma = o => Object.values(o).reduce((a, b) => a + b, 0);
+
+// ================================================================ regras de deck e perfil
+const nomeEmDeck = (d, data) => Object.keys(d.cards).reduce((t, k) => { const c = byKey(k); return t + (c && c.name === data.name ? d.cards[k] : 0); }, 0);
+GRE.deckOk = d => { const n = soma(d.cards); return n >= MIN && n <= MAX; };
+// Lista de cartas -> no máximo 3 de cada; se faltar, completa com monstros normais da mesma raça do deck.
+function normalizar(datas) {
+    const out = {}, nomes = {}; let n = 0;
+    const put = c => { if (T.isFusion(c) || (nomes[c.name] || 0) >= COPIAS) return; nomes[c.name] = (nomes[c.name] || 0) + 1; const k = GRE.cardKey(c); out[k] = (out[k] || 0) + 1; n++; };
+    datas.forEach(put);
+    if (n < MIN) {
+        const r = {}; for (const c of datas) if (isMon(c)) r[c.race] = (r[c.race] || 0) + 1;
+        const race = Object.keys(r).sort((a, b) => r[b] - r[a])[0];
+        const extra = GRE.data.cards.filter(c => c.type === "Normal Monster" && !c.versao && c.level <= 4)
+            .sort((a, b) => (b.race === race) - (a.race === race) || b.atk - a.atk || a.name.localeCompare(b.name));
+        for (const c of extra) while (n < MIN && (nomes[c.name] || 0) < COPIAS) put(c);
+    }
+    return out;
+}
+// Perfil com os campos novos (perfis antigos ganham o primeiro deck e um pouco de DP).
+function perfil() {
+    const p = GRE.perfil; if (!p || !GRE.isReady() || !GRE.data.decks.yugi) return null;
+    if (!p.decks) {
+        const cards = normalizar(T.buildDeck("yugi", "Reino dos Duelistas"));
+        for (const k in cards) p.cards[k] = Math.max(p.cards[k] || 0, cards[k]); // o deck inicial é todo do jogador
+        Object.assign(p, { dp: p.dp || 1000, decks: [{ nome: "Meu Deck", cards }], deck: 0, vitorias: {}, receitas: {} });
+        for (const o in p.beat) { // vitórias antigas só dizem o duelista: valem quando ele tem um deck só
+            const q = (GRE.indice || []).find(x => x.key === o); if (q && q.decks.length === 1) p.vitorias[o + "|" + q.decks[0]] = p.beat[o];
+        }
+        GRE.savePerfil();
+    }
+    if (!p.ganhas) p.ganhas = {};
+    return p;
+}
+GRE.perfilDecks = perfil;
+// Prepara o deck i do jogador para o duelo (chave "meu"). Devolve o nome, ou null se ele não puder duelar.
+GRE.usarMeuDeck = i => {
+    const p = perfil(), d = p && p.decks[i === undefined ? p.deck : i]; if (!d || !GRE.deckOk(d)) return null;
+    const l = []; for (const k in d.cards) for (let j = 0; j < d.cards[k]; j++) l.push(k);
+    GRE.data.decks.meu = { personagem: "Você", decks: { [d.nome]: { monstros: l } } };
+    return d.nome;
+};
+
+// ================================================================ preços da loja
+const FORTES = new Set(["dark hole", "raigeki", "change of heart", "monster reborn", "pot of greed", "graceful charity", "harpie's feather duster", "swords of revealing light",
+    "mirror force", "ring of destruction", "solemn judgment", "magic cylinder", "snatch steal", "card destruction", "delinquent duo", "the forceful sentry", "confiscation",
+    "premature burial", "call of the haunted", "imperial order", "crush card virus", "torrential tribute", "heavy storm", "painful choice", "power bond", "miracle fusion", "brain control"]);
+const PRECO = { Normal: 300, "Quick-Play": 350, Equip: 220, Field: 250, Continuous: 300, Ritual: 700, Counter: 450 };
+GRE.preco = c => {
+    if (FORTES.has(c.name.toLowerCase())) return 1500;
+    if (!isMon(c)) return PRECO[c.race] || 300;
+    let v = 60 + 100 * Math.pow(Math.max(c.atk || 0, (c.def || 0) * 0.8) / 1000, 2.6);
+    if (c.type !== "Normal Monster") v = v * 1.3 + 100;
+    if (/^Ritual/.test(c.type)) v += 800;
+    return Math.round(v / 10) * 10;
+};
+const venda = c => Math.max(10, Math.floor(GRE.preco(c) / 4 / 10) * 10);
+// Fora da loja: fusões (saem dos materiais), rituais amarelos (missões), deuses e partes do Exodia (só vencendo quem usa).
+const vendavel = c => !T.isFusion(c) && !c.versao && !c.token && c.attribute !== "DIVINE" && !/forbidden one/i.test(c.name);
+// Pedido do Roger (22/12): carta forte (rara e ultra rara) não é vendida avulsa: só vem nos boosters dos duelistas.
+const naLoja = c => vendavel(c) && GRE.raridade(c) <= 1;
+GRE.levelLoja = c => (!isMon(c) ? (GRE.preco(c) >= 1500 ? 8 : 1) : c.atk >= 3000 ? 20 : c.atk >= 2500 ? 12 : c.atk >= 2000 ? 5 : 1);
+const PACOTES = [
+    { nome: "Pacote Clássico", info: "5 cartas do Forbidden Memories", dp: 400, ok: c => c.fm && !c.versao },
+    { nome: "Pacote Duel Monsters", info: "5 cartas da época do anime clássico", dp: 600, ok: c => !c.fm && c.era === "DM" },
+    { nome: "Pacote GX", info: "5 cartas da Academia de Duelos", dp: 600, ok: c => !c.fm && c.era === "GX" },
+    { nome: "Magias e Armadilhas", info: "5 magias e armadilhas de todas as épocas", dp: 900, ok: c => !isMon(c) }
+];
+GRE.dpDuelo = (win, lp) => (win ? 150 + Math.floor(lp / 50) : 40);
+
+// ================================================================ receitas dos duelistas
+// Level do deck pela força dele: média dos 10 maiores ATK mais um pouco pelas magias e armadilhas.
+const LEVEL_MIN = 8; // mesmo o deck mais fraco só aparece completo a partir deste level
+GRE.receitaInfo = (key, deck) => {
+    const f = GRE.data.decks[key], d = f && f.decks[deck]; if (!d) return null;
+    const atk = (d.monstros || []).map(byKey).filter(Boolean).map(c => c.atk || 0).sort((a, b) => b - a).slice(0, 10);
+    const m = atk.length ? atk.reduce((a, b) => a + b, 0) / atk.length : 1500;
+    const level = Math.max(LEVEL_MIN, Math.min(50, Math.round((m - 800) / 36 + ((d.magias || []).length + (d.armadilhas || []).length) / 8)));
+    return { level, vitorias: level >= 40 ? 10 : level >= 20 ? 7 : 5 };
+};
+// ---------------------------------------------------------------- experiência do duelo (regra do Roger)
+// Força do oponente = level do deck que ele usou: fraco = 1 + 12% do level da receita (os fracos são parecidos), médio = metade, verdadeiro inteiro. Chefe usa o verdadeiro.
+GRE.forcaOponente = () => {
+    const c = GRE.cfg, inf = GRE.receitaInfo(c.opp, c.oppPhase); if (!inf) return 1;
+    const f = typeof c.chefe === "number" ? 2 : GRE.faseDeck(c.opp, c.oppPhase);
+    let n = f === 2 ? inf.level : f === 1 ? Math.round(inf.level * 0.5) : Math.round(1 + inf.level * 0.12);
+    if (typeof c.chefe === "number" && GRE.caps && GRE.caps[c.chefe]) n = Math.max(n, GRE.caps[c.chefe].level);
+    return Math.max(1, Math.min(50, n));
+};
+// Vitória: 40 + 12 x força^1,5 (força 1 = 52, 10 = 419, 20 = 1.113, 30 = 2.012, 50 = 4.283), mais até 25% pela vida que sobrou.
+// Oponente bem mais fraco que você rende pouco (8% a menos por level de diferença acima de 5, mínimo 10%). Derrota: 15%.
+GRE.xpDuelo = (win, lp) => {
+    const L = GRE.forcaOponente(), lv = GRE.perfil ? GRE.perfil.level : 1;
+    let x = (40 + 12 * Math.pow(L, 1.5)) * (1 + 0.25 * Math.max(0, Math.min(8000, lp)) / 8000);
+    if (lv - L > 5) x *= Math.max(0.1, 1 - (lv - L - 5) * 0.08);
+    return Math.max(5, Math.round(win ? x : x * 0.15));
+};
+// Muitas listas se chamam só "Deck" ou "Anime Deck": nesses casos vale o nome do duelista.
+const nomeDeck = (quem, deck) => (/^(Anime )?Deck\b/.test(deck) ? "Deck de " + quem : deck);
+
+// ---------------------------------------------------------------- fases do deck e cartas verdadeiras
+// O mesmo duelista usa um deck mais forte conforme o level do jogador: fraco -> médio -> verdadeiro (no level da receita).
+const FASES = [
+    { nome: "Fraco", chance: [0.13, 0.02, 0.003, 0.0005], proprias: 8, atk: 1400, fracas: [0, 1300] },
+    { nome: "Médio", chance: [0.25, 0.08, 0.02, 0.004], proprias: 22, atk: 2000, fracas: [900, 1700] },
+    { nome: "Verdadeiro", chance: [0.35, 0.18, 0.09, 0.02] }
+];
+// Raridade vale para qualquer duelista. A chance é por carta ganha e não aumenta quando só faltam as raras.
+const RARIDADE = [{ nome: "Comum", cor: "#cfd8ff", tag: "rgba(60,70,110,0.95)" }, { nome: "Incomum", cor: "#8fe0a0", tag: "rgba(30,100,70,0.95)" }, { nome: "Rara", cor: "#7fc4ff", tag: "rgba(30,80,160,0.95)" }, { nome: "Ultra rara", cor: "#ffcf5a", tag: "rgba(160,100,10,0.95)" }];
+GRE.raridade = c => {
+    if (c.attribute === "DIVINE" || /forbidden one/i.test(c.name) || FORTES.has(c.name.toLowerCase())) return 3;
+    if (!isMon(c)) return c.race === "Ritual" ? 2 : GRE.preco(c) >= 350 ? 1 : 0;
+    if (c.atk >= 2500 || (/^Ritual/.test(c.type) && c.atk >= 2000)) return 3;
+    return c.atk >= 2000 || c.def >= 2300 || /^Ritual/.test(c.type) ? 2 : c.atk >= 1500 ? 1 : 0;
+};
+const pctTxt = v => String(Math.round(v * 10000) / 100).replace(".", ",") + "%";
+GRE.faseDeck = (key, deck) => {
+    const inf = GRE.receitaInfo(key, deck), lv = GRE.perfil ? GRE.perfil.level : 1; if (!inf) return 2;
+    return lv >= inf.level ? 2 : lv >= Math.ceil(inf.level / 2) ? 1 : 0;
+};
+const _verd = {};
+GRE.verdadeiras = (key, deck) => { // cartas diferentes do deck original, sem fusões
+    const id = key + "|" + deck; if (_verd[id]) return _verd[id];
+    const d = GRE.data.decks[key].decks[deck], vistas = new Set();
+    return (_verd[id] = [...T.monstrosDoDeck(d, deck), ...[...(d.rituais || []), ...d.magias, ...(d.armadilhas || [])].map(byKey)].filter(c => c && !c.versao && !T.isFusion(c) && !vistas.has(c.name) && vistas.add(c.name)));
+};
+GRE.progresso = (key, deck) => {
+    const L = GRE.verdadeiras(key, deck), g = GRE.perfil.ganhas[key] || {}, tem = L.filter(c => g[GRE.cardKey(c)]).length;
+    return { tem, total: L.length, pct: L.length ? Math.floor(tem * 100 / L.length) : 0 };
+};
+// Monstros normais e fracos do FM; os do mesmo tema (atributo ou raça) do duelista vêm primeiro.
+function fracas(key, deck, [min, max]) {
+    const mons = GRE.verdadeiras(key, deck).filter(isMon), at = new Set(mons.map(c => c.attribute)), ra = {};
+    for (const c of mons) ra[c.race] = (ra[c.race] || 0) + 1;
+    const tema = c => (ra[c.race] || 0) * 2 + (at.has(c.attribute) ? 1 : 0);
+    const L = GRE.data.cards.filter(c => c.fm && c.type === "Normal Monster" && !c.versao && c.atk >= min && c.atk <= max && c.level <= 5);
+    return L.map(c => [c, tema(c) + Math.random()]).sort((a, b) => b[1] - a[1]).slice(0, 45).map(x => x[0]);
+}
+const embaralha = l => l.map(c => [Math.random(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+GRE.deckOponente = (key, deck) => {
+    const F = GRE.data.decks[key], real = F && F.decks[deck], f = real && real.extra && perfil() ? GRE.faseDeck(key, deck) : 2;
+    if (f === 2 || typeof GRE.cfg.chefe === "number") return T.buildDeck(key, deck); // chefe usa sempre o deck verdadeiro
+    const fs = FASES[f], V = GRE.verdadeiras(key, deck).filter(c => !/^Ritual/.test(c.type) && c.race !== "Ritual");
+    const mons = embaralha(V.filter(c => isMon(c) && (c.atk || 0) <= fs.atk && c.level <= 6)), mags = embaralha(V.filter(c => !isMon(c)));
+    const out = mons.slice(0, Math.ceil(fs.proprias * 0.65)); out.push(...mags.slice(0, fs.proprias - out.length));
+    const fr = embaralha(fracas(key, deck, fs.fracas)); // até 2 cópias de cada carta fraca
+    for (let i = 0; out.length < MIN; i++) out.push(fr[i % fr.length]);
+    return out;
+};
+const um = l => l[Math.floor(Math.random() * l.length)];
+// Prêmio de uma vitória: na maioria cartas fracas do FM e, com sorte, uma carta do deck verdadeiro. Primeiro sai a raridade, depois a carta.
+GRE.premiar = (key, deck, n, usadas) => {
+    const p = perfil(), F = GRE.data.decks[key], real = F && F.decks[deck], out = [];
+    if (!p || !real || !real.extra) { for (let i = 0; i < n; i++) out.push({ data: GRE.sortear(usadas), dele: false }); return out; }
+    const V = GRE.verdadeiras(key, deck), g = (p.ganhas[key] = p.ganhas[key] || {}), f = GRE.faseDeck(key, deck), nova = c => !g[GRE.cardKey(c)];
+    for (let i = 0; i < n; i++) {
+        let r = Math.random(), q = 0; while (q < 4 && (r -= FASES[f].chance[q]) >= 0) q++; // 4 = carta fraca do FM
+        const resto = V.filter(c => GRE.raridade(c) === q && !out.some(o => o.data === c)), falta = resto.filter(nova), dele = resto.length > 0;
+        const c = um(dele ? (falta.length && Math.random() < 0.8 ? falta : resto) : fracas(key, deck, [0, 1500]).filter(x => !V.includes(x)));
+        if (dele) g[GRE.cardKey(c)] = 1;
+        out.push({ data: c, dele });
+    }
+    return out;
+};
+
+// Chamado na vitória, depois dos prêmios. Devolve o que mostrar na recompensa.
+GRE.contarVitoria = (key, deck) => {
+    const p = perfil(), inf = GRE.receitaInfo(key, deck); if (!p || !inf || key === "yugi" || key === "meu") return null;
+    const k = key + "|" + deck, n = (p.vitorias[k] = (p.vitorias[k] || 0) + 1);
+    const g = GRE.progresso(key, deck), pr = "Deck verdadeiro: " + g.tem + " de " + g.total + " cartas (" + g.pct + "%)";
+    if (p.receitas[k]) return { texto: pr, nova: false };
+    if (n < inf.vitorias && g.pct < 100) return { texto: pr + "  ·  Receita: " + n + "/" + inf.vitorias, nova: false };
+    p.receitas[k] = T.buildDeck(key, deck).map(GRE.cardKey); // a receita é sempre a do deck verdadeiro
+    return { texto: "RECEITA CONQUISTADA: " + nomeDeck(GRE.data.decks[key].personagem, deck) + (p.level < inf.level ? " (copiar no level " + inf.level + ")" : ""), nova: true };
+};
+
+// ================================================================ boosters dos duelistas (pedido do Roger, 22/12, como no GX)
+// Cada duelista tem o seu booster: as cartas de todos os decks dele. 5 cartas; primeiro sorteia a raridade, depois a carta.
+const BOOSTER_INICIAL = "egito_simon", BOOSTER_CHANCE = [0.64, 0.25, 0.09, 0.02]; // comum, incomum, rara, ultra rara
+GRE.boosterCartas = key => {
+    const F = GRE.data.decks[key]; if (!F) return null; const vistas = new Set(), out = [];
+    for (const d in F.decks) for (const c of GRE.verdadeiras(key, d)) if (vendavel(c) && !vistas.has(c.name)) { vistas.add(c.name); out.push(c); }
+    return out;
+};
+GRE.progressoBooster = L => { const tem = L.filter(c => GRE.owned(c)).length; return { tem, total: L.length, pct: L.length ? Math.floor(tem * 100 / L.length) : 0 }; };
+GRE.tirarBooster = (L, ja) => {
+    let r = Math.random(), q = 0; while (q < 3 && (r -= BOOSTER_CHANCE[q]) >= 0) q++;
+    const livres = L.filter(c => !ja.includes(c)), de = n => livres.filter(c => GRE.raridade(c) === n);
+    for (let d = 0; d < 4; d++) for (const n of [q - d, q + d]) { const l = n >= 0 && n <= 3 ? de(n) : []; if (l.length) return um(l); }
+    return um(L);
+};
+
+// ================================================================ decks iniciais (pedido do Roger, 22/12, estilo Forbidden Memories)
+// No começo de cada campanha o Simon Muran oferece 3 decks fracos, cada um com um tema sorteado. Só cartas do FM,
+// com fusões que dão para fazer, no máximo 2 armadilhas, 1 campo e 2 equipamentos.
+const TEMAS = [
+    { nome: "Trevas", ok: c => c.attribute === "DARK", campo: "Yami", eq: ["Sword of Dark Destruction", "Dark Energy"] },
+    { nome: "Água", ok: c => c.attribute === "WATER", campo: "Umi", eq: ["Steel Shell", "Power of Kaishin"] },
+    { nome: "Terra", ok: c => c.attribute === "EARTH", campo: "Wasteland", eq: ["Legendary Sword", "Beast Fangs"] },
+    { nome: "Luz", ok: c => c.attribute === "LIGHT" || c.race === "Fairy", campo: "Sogen", eq: ["Elf's Light", "Silver Bow and Arrow"] },
+    { nome: "Fogo e Vento", ok: c => c.attribute === "FIRE" || c.attribute === "WIND", campo: "Mountain", eq: ["Salamandra", "Follow Wind"] },
+    { nome: "Guerreiros", ok: c => /Warrior/.test(c.race), campo: "Sogen", eq: ["Legendary Sword", "Beast Fangs"] },
+    { nome: "Magos e Demônios", ok: c => c.race === "Spellcaster" || c.race === "Fiend", campo: "Yami", eq: ["Book of Secret Arts", "Dark Energy"] },
+    { nome: "Floresta", ok: c => ["Beast", "Insect", "Plant", "Beast-Warrior"].includes(c.race), campo: "Forest", eq: ["Beast Fangs", "Laser Cannon Armor"] },
+    { nome: "Zumbis e Rochas", ok: c => ["Zombie", "Rock", "Dinosaur", "Reptile"].includes(c.race), campo: "Wasteland", eq: ["Raise Body Heat", "Vile Germs"] },
+    { nome: "Máquinas e Trovão", ok: c => ["Machine", "Thunder", "Pyro"].includes(c.race), campo: "Mountain", eq: ["Machine Conversion Factory", "Electro-Whip"] }
+];
+const ARM_FRACAS = ["Kunai with Chain", "House of Adhesive Tape", "Eatgaboon", "Fake Trap", "Reverse Trap", "Goblin Fan", "Bad Reaction to Simochi", "Acid Trap Hole"];
+const MAG_FRACAS = ["Sparks", "Hinotama", "Red Medicine", "Goblin's Secret Remedy", "Mooyan Curry", "Dian Keto the Cure Master"];
+const fraco = c => c && c.fm && isMon(c) && !T.isFusion(c) && !/^Ritual/.test(c.type) && !c.versao && (c.atk || 0) <= 1300 && (c.level || 0) <= 4;
+GRE.fusoesFracas = () => GRE.fusions.filter(f => f.card.fm && (f.card.atk || 0) <= 2000 && f.mats.every(m => typeof m === "string" && fraco(byKey(m))));
+GRE.deckInicial = tema => {
+    const cards = {}, nomes = {}, fusoes = [];
+    const put = (c, n = 1) => { for (let i = 0; i < n && c && (nomes[c.name] || 0) < COPIAS; i++) { const k = GRE.cardKey(c); cards[k] = (cards[k] || 0) + 1; nomes[c.name] = (nomes[c.name] || 0) + 1; } };
+    const mons = () => Object.keys(cards).reduce((t, k) => t + (isMon(byKey(k)) ? cards[k] : 0), 0);
+    // 3 fusões, as que mais combinam com o tema primeiro (2 cópias de cada material)
+    const nota = f => f.mats.filter(m => tema.ok(byKey(m))).length * 2 + (tema.ok(f.card) ? 2 : 0) + Math.random() * 2.5;
+    for (const f of GRE.fusoesFracas().map(f => [f, nota(f)]).sort((a, z) => z[1] - a[1]).map(x => x[0])) {
+        if (fusoes.length >= 3 || fusoes.some(g => g.card === f.card)) continue;
+        if (f.mats.length > 2 && fusoes.some(g => g.mats.length > 2)) continue; // uma fusão de 3 materiais no máximo
+        f.mats.forEach(m => put(byKey(m), 2)); fusoes.push(f);
+    }
+    const L = embaralha(GRE.data.cards.filter(c => fraco(c) && c.type === "Normal Monster"));
+    for (const c of L.filter(tema.ok)) if (mons() < 33) put(c, Math.min(2, 33 - mons()));
+    for (const c of L) if (mons() < 33) put(c, 1); // tema com poucas cartas: completa com outras fracas
+    put(byKey(tema.campo)); tema.eq.forEach(n => put(byKey(n)));
+    embaralha(ARM_FRACAS).slice(0, 2).forEach(n => put(byKey(n))); embaralha(MAG_FRACAS).slice(0, 2).forEach(n => put(byKey(n)));
+    return { nome: "Deck: " + tema.nome, tema: tema.nome, cards, fusoes };
+};
+GRE.decksIniciais = () => embaralha(TEMAS).slice(0, 3).map(GRE.deckInicial);
+// Campanha nova: tudo volta do zero (o perfil de antes fica guardado em "gre_perfil_campanha_anterior").
+GRE.novaCampanha = d => {
+    const velho = GRE.perfil;
+    if (velho) StorageManager.saveObject("gre_perfil_campanha_anterior", JSON.parse(JSON.stringify(velho))).catch(() => {});
+    GRE.perfil = { v: 1, xpV: 2, level: 1, xp: 0, wins: 0, losses: 0, beat: {}, cards: Object.assign({}, d.cards), dp: 300, decks: [{ nome: d.nome, cards: Object.assign({}, d.cards) }], deck: 0,
+        vitorias: {}, receitas: {}, ganhas: {}, historia: { prologo: false, chefes: {}, venceu: {} }, autoDeck: velho && velho.autoDeck, rosto: velho && velho.rosto, campanha: ((velho && velho.campanha) || 0) + 1 };
+    return GRE.savePerfil();
+};
+
+// ================================================================ miniaturas (não guardam a imagem inteira na memória)
+const thumbs = new Map(); let thumbVer = 0;
+const imgUrl = d => "img/gre/cartas/" + (d.fm ? "FM" + d.fm : d.id) + ".jpg";
+function thumb(data) {
+    const u = imgUrl(data); let t = thumbs.get(u);
+    if (t) { thumbs.delete(u); thumbs.set(u, t); return t.cv; }
+    t = { cv: null }; thumbs.set(u, t);
+    const im = new Image();
+    im.onload = () => {
+        const cv = document.createElement("canvas"); cv.width = 120; cv.height = 174;
+        const c = cv.getContext("2d"); c.imageSmoothingQuality = "high"; c.drawImage(im, 0, 0, 120, 174); t.cv = cv; thumbVer++;
+    };
+    im.onerror = () => thumbs.delete(u);
+    im.src = u;
+    if (thumbs.size > 400) thumbs.delete(thumbs.keys().next().value);
+    return null;
+}
+
+// ================================================================ caixa de texto (HTML por cima do jogo: abre o teclado do celular)
+class Caixa {
+    constructor(r, valor, dica, muda, enter) {
+        this.r = r; const e = (this.el = document.createElement("input"));
+        e.type = "text"; e.value = valor; e.placeholder = dica; e.maxLength = 40; e.autocomplete = "off"; e.spellcheck = false;
+        Object.assign(e.style, { position: "absolute", zIndex: 20, boxSizing: "border-box", border: "2px solid " + GOLD, background: "#140c2c", color: "#fff",
+            outline: "none", padding: "0 10px", fontFamily: "sans-serif", userSelect: "text", webkitUserSelect: "text", borderRadius: "6px" });
+        for (const n of ["keydown", "keyup", "keypress", "mousedown", "mouseup", "touchstart", "touchend", "pointerdown"]) e.addEventListener(n, ev => ev.stopPropagation());
+        e.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === "Escape") { e.blur(); if (ev.key === "Enter" && enter) enter(); } });
+        e.addEventListener("input", () => muda(e.value));
+        document.body.appendChild(e); this.update();
+    }
+    update() {
+        const q = Graphics._canvas.getBoundingClientRect(), k = q.width / W(), id = [q.left, q.top, k].join();
+        if (id === this._id) return; this._id = id;
+        Object.assign(this.el.style, { left: q.left + this.r.x * k + "px", top: q.top + this.r.y * k + "px", width: this.r.w * k + "px", height: this.r.h * k + "px", fontSize: 18 * k + "px" });
+    }
+    show(v) { this.el.style.display = v ? "block" : "none"; }
+    remove() { this.el.remove(); }
+}
+
+// ================================================================ filtros
+const vazio = () => ({ q: "", carta: null, tipo: null, attr: null, race: null, level: null, sub: null, era: null, tem: null, ordem: "nome" });
+const TIPOS = { Normal: c => c.type === "Normal Monster", Efeito: c => /Effect|Tuner|Spirit/.test(c.type), Virar: c => /Flip/.test(c.type), "União": c => /Union/.test(c.type),
+    "Espírito": c => /Spirit/.test(c.type), Ritual: c => /^Ritual/.test(c.type) || !!c.versao, "Fusão": c => T.isFusion(c) };
+const eraDe = c => (c.fm || c.era === "FM" ? "FM" : c.era);
+function filtrar(pool, f) {
+    const q = norm(f.q).trim();
+    let l = pool.filter(c => {
+        if (f.carta && !(f.carta === "mon" ? isMon(c) : f.carta === "spl" ? isSpell(c) : isTrap(c))) return false;
+        if (f.tipo && !(isMon(c) && TIPOS[f.tipo](c))) return false;
+        if (f.attr && c.attribute !== f.attr) return false;
+        if (f.race && !(isMon(c) && c.race === f.race)) return false;
+        if (f.level && !(isMon(c) && c.level === f.level)) return false;
+        if (f.sub && (isMon(c) || c.race !== f.sub)) return false;
+        if (f.era && eraDe(c) !== f.era) return false;
+        if (f.tem && !!GRE.owned(c) !== (f.tem === "sim")) return false;
+        return true;
+    });
+    const nome = c => norm(GRE.ptName(c));
+    if (q) { // primeiro o que bate no nome, depois no texto da carta
+        const a = [], b = [];
+        for (const c of l) {
+            if (nome(c).includes(q) || norm(c.name).includes(q) || norm(c.archetype).includes(q)) a.push(c);
+            else if (q.length > 2 && norm(GRE.captionLines(c).filter(l => l.color === "#ffffff").map(l => l.text).join(" ")).includes(q)) b.push(c);
+        }
+        l = null; return ordenar(a, f, nome).concat(ordenar(b, f, nome));
+    }
+    return ordenar(l, f, nome);
+}
+function ordenar(l, f, nome) {
+    const v = { atk: c => (isMon(c) ? c.atk || 0 : -1), def: c => (isMon(c) ? c.def || 0 : -1), nivel: c => c.level || 0, preco: c => GRE.preco(c), qtd: c => GRE.owned(c) }[f.ordem];
+    const k = l.map(c => [c, nome(c), v ? v(c) : 0]);
+    return k.sort((a, b) => b[2] - a[2] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)).map(x => x[0]);
+}
+
+// ================================================================ base das telas de cartas
+// Cada desenho registra as áreas de toque (hits); o toque chama a função da área. Janelas por cima (modal) trocam as áreas.
+class Scene_GRECards extends Scene_Base {
+    create() {
+        super.create();
+        const bg = new Sprite(new Bitmap(W(), H())); GRE.ui.paintBackground(bg.bitmap); this.addChild(bg);
+        this._ui = new Sprite(new Bitmap(W(), H())); this.addChild(this._ui);
+        this._hits = []; this._hov = null; this._page = 0; this._sel = null; this._modal = null; this._f = vazio(); this._list = null; this._ver = -1; this._msg = null; this._dirty = true;
+        this._cols = 6; this._pronto = false;
+        this.init();
+    }
+    init() {}
+    busca() { this._busca = new Caixa({ x: 300, y: 10, w: 340, h: 42 }, "", GRE.tr("Buscar carta..."), v => { this._f.q = v; this.refiltrar(); }); }
+    refiltrar() { this._list = null; this._page = 0; this._dirty = true; }
+    list() { return this._list || (this._list = filtrar(this.pool(), this._f)); }
+    terminate() { super.terminate(); if (this._busca) this._busca.remove(); if (this._nome) this._nome.remove(); this._busca = this._nome = null; }
+    say(t, cor) { this._msg = { t, cor: cor || "#ffd27a", n: 170 }; this._dirty = true; }
+    open(fn) { this._modal = fn; this._dirty = true; if (this._busca) { this._busca.el.blur(); this._busca.show(false); } }
+    close() { this._modal = null; this._dirty = true; if (this._nome) { this._nome.remove(); this._nome = null; } if (this._busca) this._busca.show(true); }
+    ask(texto, sim, fn) {
+        this.open(b => {
+            this.box(b, 340, 250, 600, 220); this.text(b, texto, 370, 280, 540, 21, "#fff", 3);
+            this.btn(b, { x: 380, y: 395, w: 240, h: 52 }, sim, () => { this.close(); fn(); });
+            this.btn(b, { x: 660, y: 395, w: 240, h: 52 }, "Cancelar", () => this.close());
+        });
+    }
+    voltar() { SoundManager.playCancel(); if (this._modal) this.close(); else if (!this.recuar()) SceneManager.pop(); }
+    recuar() { return false; }
+    update() {
+        super.update();
+        if (!this._pronto) { if (!perfil()) return; this._pronto = true; this.entrou(); }
+        if (this._busca) this._busca.update(); if (this._nome) this._nome.update();
+        const x = TouchInput.x, y = TouchInput.y; let h = null;
+        for (const a of this._hits) if (inR(x, y, a.r)) h = a;
+        const id = h ? h.id : null;
+        if (id !== this._hov) { this._hov = id; this._dirty = true; if (h && h.hover) h.hover(); }
+        if (TouchInput.wheelY && !this._modal) this.pagina(Math.sign(TouchInput.wheelY));
+        if (Input.isRepeated("pagedown")) this.pagina(1); if (Input.isRepeated("pageup")) this.pagina(-1);
+        if (Input.isTriggered("cancel") || TouchInput.isCancelled()) { this.voltar(); return; }
+        if (TouchInput.isTriggered()) {
+            if (document.activeElement && document.activeElement.tagName === "INPUT") document.activeElement.blur();
+            if (h) { if (h.off) SoundManager.playBuzzer(); else { SoundManager.playCursor(); h.fn(); this._dirty = true; } }
+        }
+        if (this._msg && --this._msg.n <= 0) { this._msg = null; this._dirty = true; }
+        if (this._ver !== thumbVer) { this._ver = thumbVer; this._dirty = true; }
+        if (this._dirty && !SceneManager.isSceneChanging()) this.draw();
+    }
+    entrou() {}
+    pagina(d) { const n = Math.max(1, Math.ceil(this.list().length / this.per())); this._page = Math.max(0, Math.min(n - 1, this._page + d)); this._dirty = true; }
+    per() { return this._cols * 4; }
+    draw() {
+        this._dirty = false; this._hits = [];
+        const b = this._ui.bitmap; b.clear(); b.fontFace = $gameSystem ? $gameSystem.mainFontFace() : "rm-main"; b.outlineColor = "rgba(0,0,0,0.85)"; b.outlineWidth = 3;
+        this.btn(b, { x: 14, y: 10, w: 104, h: 42 }, "Voltar", () => this.voltar());
+        b.fontSize = 22; b.fontBold = true; b.textColor = GOLD; b.drawText(this.titulo, 126, 10, 168, 42, "left"); b.fontBold = false;
+        this.corpo(b);
+        if (this._modal) { this._hits = []; b.fillRect(0, 0, W(), H(), "rgba(3,1,14,0.86)"); this._modal(b); }
+        if (this._msg) { b.fillRect(290, 330, 700, 56, "rgba(8,4,24,0.96)"); b.fontSize = 22; b.textColor = this._msg.cor; b.drawText(this._msg.t, 300, 330, 680, 56, "center"); }
+        b.baseTexture.update();
+    }
+    // ---- peças
+    hit(r, id, fn, o) { this._hits.push(Object.assign({ r, id, fn }, o)); return this._hov === id; }
+    btn(b, r, label, fn, o = {}) {
+        const id = "b" + r.x + "," + r.y, hov = this.hit(r, id, fn, { off: o.off });
+        GRE.ui.button(b, r, label, !o.off && (o.on || hov), !!o.off);
+        b.outlineColor = "rgba(0,0,0,0.85)";
+    }
+    box(b, x, y, w, h) { const c = b.context; c.fillStyle = "rgba(16,8,40,0.97)"; c.fillRect(x, y, w, h); c.strokeStyle = GOLD; c.lineWidth = 2; c.strokeRect(x + 1, y + 1, w - 2, h - 2); }
+    // texto com quebra de linha; devolve o y final. max = número de linhas
+    text(b, t, x, y, w, size, cor, max = 99, align) {
+        b.fontSize = size; b.textColor = cor; const lh = Math.round(size * 1.28); let n = 0;
+        for (const par of String(t).split(/\r?\n/).map(GRE.tr)) {
+            let line = "";
+            for (const word of par.split(" ")) {
+                if (line && b.measureTextWidth(line + word) > w) { if (++n >= max) { b.drawText(line.trim() + "…", x, y, w, lh, align); return y + lh; } b.drawText(line, x, y, w + 8, lh, align); y += lh; line = ""; }
+                line += word + " ";
+            }
+            b.drawText(line, x, y, w + 8, lh, align); y += lh; if (++n >= max) return y;
+        }
+        return y;
+    }
+    carta(b, data, r, o = {}) {
+        const t = thumb(data), c = b.context;
+        c.save(); if (o.apagada) c.globalAlpha = 0.35;
+        if (t) { c.imageSmoothingQuality = "high"; c.drawImage(t, r.x, r.y, r.w, r.h); } else { c.fillStyle = "#1a2244"; c.fillRect(r.x, r.y, r.w, r.h); }
+        c.restore();
+        if (o.tag) { const h = Math.round(r.h * 0.17); c.fillStyle = o.tagCor || "rgba(10,6,30,0.88)"; c.fillRect(r.x, r.y + r.h - h, r.w, h); b.fontSize = Math.round(h * 0.8); b.textColor = "#fff"; b.drawText(o.tag, r.x + 2, r.y + r.h - h, r.w - 4, h, "center"); }
+        if (o.qtd) { const s = Math.round(r.w * 0.36); c.fillStyle = "rgba(20,110,50,0.95)"; c.fillRect(r.x + r.w - s, r.y, s, s * 0.72); b.fontSize = Math.round(s * 0.62); b.textColor = "#fff"; b.drawText("x" + o.qtd, r.x + r.w - s, r.y, s, s * 0.72, "center"); }
+        if (o.on || o.hov) { c.strokeStyle = o.on ? "#ffe27a" : "#b99cff"; c.lineWidth = 3; c.strokeRect(r.x - 2, r.y - 2, r.w + 4, r.h + 4); }
+    }
+    previa(b, y1) { // carta escolhida: imagem, dados e texto (toque na imagem amplia)
+        const d = this._sel; this.box(b, 14, 62, 274, H() - 74);
+        if (!d) { this.text(b, this.dica, 30, 90, 240, 18, "#cfd8ff"); return; }
+        const r = { x: 66, y: 72, w: 170, h: 247 }, hov = this.hit(r, "previa", () => this.ampliar(d));
+        this.grande(b, d, r); if (hov) { b.context.strokeStyle = GOLD; b.context.strokeRect(r.x - 2, r.y - 2, r.w + 4, r.h + 4); }
+        this.dados(b, d, 24, 324, 254, y1 - 4, 1);
+    }
+    grande(b, d, r) { // imagem em tamanho real, uma por vez
+        const u = imgUrl(d);
+        if (this._bigU !== u) { this._bigU = u; const im = (this._big = new Image()); im.onload = () => { this._dirty = true; }; im.src = u; }
+        if (this._big.complete && this._big.naturalWidth) { b.context.imageSmoothingQuality = "high"; b.context.drawImage(this._big, r.x, r.y, r.w, r.h); } else this.carta(b, d, r);
+    }
+    dados(b, d, x, y, w, yMax, k) {
+        const L = GRE.captionLines(d); // o texto fica no espaço que sobra: letra menor e, no fim, corte com "…"
+        for (const l of L) {
+            if (l.gap) { y += 3; continue; }
+            const texto = l === L.find(q => q.color === "#ffffff"), size = Math.round((texto ? 13 : Math.min(l.size, 16)) * k);
+            b.fontBold = !!l.bold; const sobra = Math.floor((yMax - y - (texto && isMon(d) ? 24 * k : 0)) / Math.round(size * 1.28));
+            if (sobra > 0) y = this.text(b, l.text, x, y, w, size, l.color, sobra);
+            b.fontBold = false;
+        }
+    }
+    ampliar(d) {
+        this.open(b => {
+            this.box(b, 120, 30, 1040, 660); this.grande(b, d, { x: 150, y: 60, w: 412, h: 600 });
+            this.dados(b, d, 596, 70, 530, 600, 1.45);
+            this.btn(b, { x: 930, y: 624, w: 200, h: 50 }, "Fechar", () => this.close());
+        });
+    }
+    grade(b, tag) { // resultado da busca, com páginas
+        const L = this.list(), per = this.per(), n = Math.max(1, Math.ceil(L.length / per)); this._page = Math.min(this._page, n - 1);
+        L.slice(this._page * per, (this._page + 1) * per).forEach((c, i) => {
+            const r = { x: 302 + (i % this._cols) * 92, y: 112 + Math.floor(i / this._cols) * 132, w: 84, h: 122 }, id = "c" + GRE.cardKey(c);
+            const hov = this.hit(r, id, () => this.tocar(c), { hover: this.passar && (() => this.passar(c)) });
+            this.carta(b, c, r, Object.assign({ hov, on: this._sel === c }, tag(c)));
+        });
+        if (!L.length) this.text(b, "Nenhuma carta encontrada. Mude a busca ou limpe os filtros.", 310, 300, this._cols * 92 - 20, 20, "#cfd8ff");
+        const x = 300 + this._cols * 46;
+        this.btn(b, { x: x - 190, y: 650, w: 110, h: 50 }, "◀", () => this.pagina(-1), { off: !this._page });
+        this.btn(b, { x: x + 80, y: 650, w: 110, h: 50 }, "▶", () => this.pagina(1), { off: this._page >= n - 1 });
+        b.fontSize = 18; b.textColor = "#fff"; b.drawText(this._page + 1 + " / " + n, x - 80, 650, 160, 28, "center"); b.fontSize = 14; b.textColor = "#cfd8ff"; b.drawText(num(L.length) + " cartas", x - 80, 674, 160, 24, "center");
+    }
+    barra(b) { // filtros rápidos e botão Filtros
+        const f = this._f, n = ["tipo", "attr", "race", "level", "sub", "era", "tem"].filter(k => f[k]).length;
+        this.btn(b, { x: 650, y: 10, w: 200, h: 42 }, n ? "Filtros (" + n + ")" : "Filtros", () => this.filtros(), { on: n > 0 });
+        [[null, "Todas"], ["mon", "Monstros"], ["spl", "Magias"], ["trp", "Armadilhas"]].forEach(([k, l], i) =>
+            this.btn(b, { x: 300 + i * 138, y: 62, w: 132, h: 38 }, l, () => { f.carta = k; if (k !== "mon") f.tipo = f.attr = f.race = f.level = null; if (k === "mon" || !k) f.sub = null; this.refiltrar(); }, { on: f.carta === k }));
+    }
+    filtros() {
+        const f = this._f, R = Object.entries(T.PT_RACE).sort((a, b) => a[1].localeCompare(b[1])).map(([k, v]) => [k, v]);
+        const ordem = [["nome", "Nome"], ["atk", "Ataque"], ["def", "Defesa"], ["nivel", "Nível"], ["preco", "Preço"], ["qtd", "Quantidade"]];
+        const linhas = [["Monstro", "tipo", Object.keys(TIPOS).filter(t => t !== "Fusão" || this.comFusao).map(t => [t, t])], ["Atributo", "attr", Object.entries(T.PT_ATTR)], ["Raça", "race", R],
+            ["Nível", "level", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(v => [v, String(v)])],
+            ["Magia/Arm.", "sub", [["Normal", "Normal"], ["Equip", "Equipar"], ["Continuous", "Contínua"], ["Field", "Campo"], ["Quick-Play", "Rápida"], ["Ritual", "Ritual"], ["Counter", "Resposta"]]],
+            ["Época", "era", [["FM", "Forbidden Memories"], ["DM", "Duel Monsters"], ["GX", "GX"], ["atual", "Atuais"]]],
+            !this.soMinhas && ["Coleção", "tem", [["sim", "Que eu tenho"], ["nao", "Que eu não tenho"]]], ["Ordenar por", "ordem", ordem]].filter(Boolean);
+        this.open(b => {
+            this.box(b, 60, 14, 1160, 692); let y = 28;
+            for (const [nome, k, ops] of linhas) {
+                b.fontSize = 18; b.textColor = GOLD; b.drawText(nome, 80, y, 120, 36); let x = 204;
+                for (const [v, l] of ops) {
+                    b.fontSize = 17; const w = Math.max(46, b.measureTextWidth(l) + 32); if (x + w > 1204) { x = 204; y += 43; }
+                    this.btn(b, { x, y, w, h: 37 }, l, () => {
+                        f[k] = f[k] === v && k !== "ordem" ? null : v;
+                        if (f[k] && /tipo|attr|race|level/.test(k)) { f.carta = "mon"; f.sub = null; }
+                        if (f[k] && k === "sub") { if (f.carta === "mon") f.carta = null; f.tipo = f.attr = f.race = f.level = null; }
+                        this.refiltrar();
+                    }, { on: f[k] === v }); x += w + 7;
+                }
+                y += 51;
+            }
+            b.fontSize = 20; b.textColor = "#fff"; b.drawText(num(this.list().length) + " cartas encontradas", 80, 644, 400, 48);
+            this.btn(b, { x: 700, y: 644, w: 240, h: 48 }, "Limpar filtros", () => { const q = f.q; this._f = Object.assign(vazio(), { q }); this.refiltrar(); this.filtros(); });
+            this.btn(b, { x: 956, y: 644, w: 240, h: 48 }, "Ver cartas", () => this.close());
+        });
+    }
+}
+
+// ================================================================ Editor de Deck
+class Scene_GREDeck extends Scene_GRECards {
+    init() { this.titulo = "Editor de Deck"; this.dica = "Toque numa carta para ver. Toque de novo para colocar no deck.\n\nNas cartas do deck, à direita, toque duas vezes para tirar.\n\nO deck precisa ter de 40 a 60 cartas, com até 3 cópias de cada."; this.soMinhas = true; this._dp = 0; this._de = null; this.busca(); }
+    deck() { const p = GRE.perfil; return p.decks[p.deck] || p.decks[p.deck = 0]; }
+    pool() { return GRE.data.cards.filter(c => GRE.owned(c) && !T.isFusion(c)); }
+    salvar() { GRE.savePerfil(); this._dirty = true; }
+    porque(c) { // null = pode colocar
+        const d = this.deck();
+        if ((d.cards[GRE.cardKey(c)] || 0) >= GRE.owned(c)) return "Você não tem mais cópias desta carta";
+        if (nomeEmDeck(d, c) >= COPIAS) return "O limite é de 3 cópias por carta";
+        return soma(d.cards) >= MAX ? "O deck já tem 60 cartas" : null;
+    }
+    por(c) { const m = this.porque(c); if (m) { SoundManager.playBuzzer(); return this.say(m); } const d = this.deck(), k = GRE.cardKey(c); d.cards[k] = (d.cards[k] || 0) + 1; this.salvar(); }
+    tirar(c) { const d = this.deck(), k = GRE.cardKey(c); if (!d.cards[k]) return; if (!--d.cards[k]) delete d.cards[k]; this.salvar(); }
+    tocar(c) { if (this._sel === c && this._de === "col") this.por(c); else { this._sel = c; this._de = "col"; } }
+    trocar(i) { const p = GRE.perfil; p.deck = (i + p.decks.length) % p.decks.length; this._dp = 0; this.salvar(); }
+    nomear() {
+        const d = this.deck(), ok = () => { const v = this._nome.el.value.trim(); if (v) d.nome = v; this.close(); this.salvar(); };
+        this.open(b => {
+            this.box(b, 340, 90, 600, 220); this.text(b, "Nome do deck", 370, 110, 540, 22, GOLD);
+            this.btn(b, { x: 380, y: 235, w: 240, h: 52 }, "Salvar", ok); this.btn(b, { x: 660, y: 235, w: 240, h: 52 }, "Cancelar", () => this.close());
+        });
+        this._nome = new Caixa({ x: 370, y: 155, w: 540, h: 52 }, d.nome, "Nome do deck", () => {}, ok); this._nome.el.maxLength = 24; this._nome.el.focus();
+    }
+    completar() { // põe as cartas mais fortes que sobraram: cerca de 24 monstros, o resto magias e armadilhas
+        const d = this.deck(), antes = soma(d.cards), forca = c => (isMon(c) ? Math.max(c.atk || 0, 0) + (GRE.effectOn(c) ? 250 : 0) - (/^Ritual/.test(c.type) ? 5000 : 0) : GRE.preco(c) - (c.race === "Ritual" ? 5000 : 0));
+        const L = this.pool().sort((a, b) => forca(b) - forca(a)), conta = t => Object.keys(d.cards).reduce((n, k) => n + (t(byKey(k)) ? d.cards[k] : 0), 0);
+        const enche = (t, ate) => { for (const c of L) if (t(c)) while (soma(d.cards) < MIN && conta(t) < ate && !this.porque(c)) { const k = GRE.cardKey(c); d.cards[k] = (d.cards[k] || 0) + 1; } };
+        enche(isMon, 24); enche(c => !isMon(c), 16); enche(() => true, MIN);
+        const n = soma(d.cards) - antes; this.say(n ? n + (n === 1 ? " carta colocada" : " cartas colocadas") : "Nada para completar"); this.salvar();
+    }
+    // ---- Auto Deck (pedido do Roger, 22/12): monta um deck com as cartas que o jogador tem, do jeito que ele escolher
+    autoCfg() { const p = GRE.perfil; return (p.autoDeck = Object.assign({ total: 40, mon: "normal", tipo: null, race: null, attr: null, mag: "normal", equip: "poucos", arm: "normal" }, p.autoDeck || {})); }
+    montarAuto(cfg) {
+        const N = cfg.total, nomes = {}, cards = {}, dono = GRE.owned;
+        const efeito = c => /Effect|Flip|Union|Spirit|Toon|Gemini|Tuner/.test(c.type) && !/^Normal/.test(c.type);
+        const pool = this.pool().filter(c => !(/^Ritual/.test(c.type)) && !(c.race === "Ritual" && !isMon(c))); // ritual azul precisa da magia: fica de fora
+        const pega = (c, max) => { let n = 0; while (n < max && (nomes[c.name] || 0) < COPIAS && (cards[GRE.cardKey(c)] || 0) < dono(c) && soma(cards) < N) { const k = GRE.cardKey(c); cards[k] = (cards[k] || 0) + 1; nomes[c.name] = (nomes[c.name] || 0) + 1; n++; } return n; };
+        const encher = (lista, quantos) => { let n = 0; for (const c of lista) { if (n >= quantos) break; n += pega(c, quantos - n); } return n; };
+        const forcaMon = c => (c.atk || 0) + (GRE.effectOn(c) ? 300 : 0) + (c.def || 0) * 0.2, forcaMag = c => GRE.preco(c) + (GRE.effectOn(c) ? 400 : -2000);
+        const pM = { poucos: 0.4, normal: 0.55, muitos: 0.72 }[cfg.mon], pS = { nenhuma: 0, poucas: 1, normal: 2, muitas: 3 }, s = pS[cfg.mag], t = pS[cfg.arm];
+        let nMon = s + t ? Math.round(N * pM) : N, nMag = s + t ? Math.round((N - nMon) * s / (s + t)) : 0, nArm = N - nMon - nMag;
+        const nEq = Math.min({ nenhum: 0, poucos: 3, muitos: 8 }[cfg.equip], N - nMon); if (nEq > nMag) { nArm = Math.max(0, nArm - (nEq - nMag)); nMag = nEq; }
+        // monstros: os que combinam com o pedido; poucos de sacrifício (nível 5+) para o deck não travar
+        const quer = c => isMon(c) && (!cfg.race || c.race === cfg.race) && (!cfg.attr || c.attribute === cfg.attr) && (!cfg.tipo || (cfg.tipo === "efeito" ? efeito(c) : !efeito(c)));
+        const mons = pool.filter(quer).sort((a, z) => forcaMon(z) - forcaMon(a)), altos = Math.round(nMon * 0.25);
+        let m = encher(mons.filter(c => (c.level || 0) >= 5), altos); m += encher(mons.filter(c => (c.level || 0) < 5), nMon - m); m += encher(mons, nMon - m);
+        const faltaMon = nMon - m;
+        if (faltaMon > 0) { // completa com outros monstros, primeiro os da mesma raça/atributo
+            const outros = pool.filter(c => isMon(c) && !quer(c)).sort((a, z) => ((z.race === cfg.race) + (z.attribute === cfg.attr)) - ((a.race === cfg.race) + (a.attribute === cfg.attr)) || forcaMon(z) - forcaMon(a));
+            m += encher(outros.filter(c => (c.level || 0) < 5), nMon - m); m += encher(outros, nMon - m);
+        }
+        const mags = pool.filter(c => isSpell(c)).sort((a, z) => forcaMag(z) - forcaMag(a));
+        let g = encher(mags.filter(c => c.race === "Equip"), nEq); g += encher(mags.filter(c => c.race !== "Equip" && c.race !== "Field"), nMag - g); g += encher(mags, nMag - g);
+        encher(pool.filter(c => !isMon(c) && !isSpell(c)).sort((a, z) => forcaMag(z) - forcaMag(a)), nArm);
+        encher(pool.filter(c => isMon(c) && (c.level || 0) < 5).sort((a, z) => forcaMon(z) - forcaMon(a)), N); encher(pool, N); // se faltou carta de algum tipo
+        return { cards, faltaMon: Math.max(0, faltaMon) };
+    }
+    autoDeck() {
+        const cfg = this.autoCfg(), p = GRE.perfil, meus = this.pool().filter(isMon), conta = (k, v) => meus.filter(c => c[k] === v).length;
+        const racas = Object.keys(T.PT_RACE).filter(r => conta("race", r)).sort((a, z) => T.PT_RACE[a].localeCompare(T.PT_RACE[z])).map(r => [r, T.PT_RACE[r] + " (" + conta("race", r) + ")"]);
+        const attrs = Object.keys(T.PT_ATTR).filter(a => conta("attribute", a)).map(a => [a, T.PT_ATTR[a]]);
+        const linhas = [["Cartas", "total", [[40, "40"], [45, "45"], [50, "50"], [60, "60"]]],
+            ["Monstros", "mon", [["poucos", "Poucos"], ["normal", "Equilibrado"], ["muitos", "Muitos"]]],
+            ["Tipo", "tipo", [[null, "Qualquer"], ["efeito", "De efeito"], ["normal", "Normais"]]],
+            ["Raça", "race", [[null, "Qualquer"], ...racas]],
+            ["Atributo", "attr", [[null, "Qualquer"], ...attrs]],
+            ["Magias", "mag", [["nenhuma", "Nenhuma"], ["poucas", "Poucas"], ["normal", "Normal"], ["muitas", "Muitas"]]],
+            ["Equipar", "equip", [["nenhum", "Nenhum"], ["poucos", "Poucos"], ["muitos", "Muitos"]]],
+            ["Armadilhas", "arm", [["nenhuma", "Nenhuma"], ["poucas", "Poucas"], ["normal", "Normal"], ["muitas", "Muitas"]]]];
+        const nomeAuto = () => "Auto" + (cfg.race ? " " + T.PT_RACE[cfg.race] : cfg.attr ? " " + T.PT_ATTR[cfg.attr] : cfg.tipo === "efeito" ? " Efeito" : "");
+        const fazer = novo => {
+            const r = this.montarAuto(cfg), n = soma(r.cards);
+            if (n < MIN) { this.close(); return this.say("Você só tem " + n + " cartas que servem. Ganhe mais cartas!", "#ff9a7a"); }
+            if (novo) { p.decks.push({ nome: nomeAuto(), cards: r.cards }); p.deck = p.decks.length - 1; } else Object.assign(this.deck(), { cards: r.cards });
+            this._dp = 0; this.close(); this.salvar();
+            this.say(r.faltaMon ? "Pronto! Faltaram " + r.faltaMon + " monstros desse tipo: completei com outros." : "Deck montado: " + n + " cartas!", r.faltaMon ? "#ffd27a" : "#9dff9d");
+        };
+        this.open(b => {
+            this.box(b, 40, 10, 1200, 700); b.fontSize = 26; b.fontBold = true; b.textColor = GOLD; b.drawText("Auto Deck", 60, 18, 400, 40); b.fontBold = false;
+            b.fontSize = 16; b.textColor = "#cfd8ff"; b.drawText("Escolha como quer o deck. Ele é montado só com as cartas que você tem.", 260, 22, 900, 32);
+            let y = 66;
+            for (const [nome, k, ops] of linhas) {
+                b.fontSize = 18; b.textColor = GOLD; b.drawText(nome, 60, y, 130, 34); let x = 190;
+                for (const [v, l] of ops) {
+                    b.fontSize = 16; const w = Math.max(54, b.measureTextWidth(l) + 28); if (x + w > 1224) { x = 190; y += 40; }
+                    this.btn(b, { x, y, w, h: 34 }, l, () => { cfg[k] = v; this._dirty = true; }, { on: cfg[k] === v }); x += w + 6;
+                }
+                y += 46;
+            }
+            this.btn(b, { x: 360, y: 640, w: 290, h: 52 }, "Criar deck novo", () => fazer(true), { off: p.decks.length >= MAX_DECKS });
+            this.btn(b, { x: 664, y: 640, w: 290, h: 52 }, "Trocar este deck", () => this.ask("Trocar as cartas de \"" + this.deck().nome + "\" pelo Auto Deck?", "Trocar", () => fazer(false)));
+            this.btn(b, { x: 968, y: 640, w: 250, h: 52 }, "Cancelar", () => this.close());
+        });
+    }
+    corpo(b) {
+        const d = this.deck(), p = GRE.perfil, s = this._sel, n = soma(d.cards);
+        this.previa(b, 606);
+        if (s) {
+            const k = GRE.cardKey(s), no = d.cards[k] || 0;
+            this.btn(b, { x: 24, y: 610, w: 254, h: 42 }, "Colocar no deck (" + no + "/" + Math.min(COPIAS, GRE.owned(s)) + ")", () => this.por(s), { off: !!this.porque(s) });
+            this.btn(b, { x: 24, y: 658, w: 254, h: 42 }, "Tirar do deck", () => this.tirar(s), { off: !no });
+        }
+        this.barra(b);
+        this.grade(b, c => { const no = d.cards[GRE.cardKey(c)] || 0, t = GRE.owned(c); return { qtd: t, apagada: no >= Math.min(COPIAS, t), tag: no ? "no deck: " + no : null }; });
+        // ---- deck, à direita
+        this.box(b, 862, 4, 412, 708);
+        this.btn(b, { x: 870, y: 12, w: 44, h: 42 }, "◀", () => this.trocar(p.deck - 1), { off: p.decks.length < 2 });
+        this.btn(b, { x: 918, y: 12, w: 300, h: 42 }, d.nome, () => this.nomear());
+        this.btn(b, { x: 1222, y: 12, w: 44, h: 42 }, "▶", () => this.trocar(p.deck + 1), { off: p.decks.length < 2 });
+        this.btn(b, { x: 870, y: 60, w: 90, h: 38 }, "Novo", () => { p.decks.push({ nome: "Deck " + (p.decks.length + 1), cards: {} }); this.trocar(p.decks.length - 1); }, { off: p.decks.length >= MAX_DECKS });
+        this.btn(b, { x: 964, y: 60, w: 112, h: 38 }, "Auto Deck", () => this.autoDeck(), { on: true });
+        this.btn(b, { x: 1080, y: 60, w: 100, h: 38 }, "Completar", () => this.completar(), { off: n >= MIN });
+        this.btn(b, { x: 1184, y: 60, w: 82, h: 38 }, "Apagar", () => this.ask("Apagar o deck \"" + d.nome + "\"? As cartas continuam com você.", "Apagar", () => { p.decks.splice(p.deck, 1); this.trocar(0); }), { off: p.decks.length < 2 });
+        const ks = Object.keys(d.cards).map(k => ({ k, c: byKey(k) })).filter(x => x.c), ord = c => (isMon(c) ? 0 : isSpell(c) ? 1 : 2);
+        ks.sort((a, z) => ord(a.c) - ord(z.c) || (z.c.atk || 0) - (a.c.atk || 0) || a.k.localeCompare(z.k));
+        const q = [0, 1, 2].map(t => ks.reduce((v, x) => v + (ord(x.c) === t ? d.cards[x.k] : 0), 0));
+        b.fontSize = 16; b.textColor = "#cfd8ff"; b.drawText("Monstros " + q[0] + "  ·  Magias " + q[1] + "  ·  Armadilhas " + q[2], 870, 102, 396, 26, "center");
+        const per = 30, pg = Math.max(1, Math.ceil(ks.length / per)); this._dp = Math.min(this._dp, pg - 1);
+        ks.slice(this._dp * per, (this._dp + 1) * per).forEach((x, i) => {
+            const r = { x: 874 + (i % 6) * 66, y: 132 + Math.floor(i / 6) * 95, w: 60, h: 87 };
+            const hov = this.hit(r, "d" + x.k, () => { if (this._sel === x.c && this._de === "deck") this.tirar(x.c); else { this._sel = x.c; this._de = "deck"; } });
+            this.carta(b, x.c, r, { hov, on: this._sel === x.c, qtd: d.cards[x.k] > 1 ? d.cards[x.k] : 0 });
+        });
+        if (pg > 1) { this.btn(b, { x: 870, y: 612, w: 70, h: 42 }, "◀", () => { this._dp--; }, { off: !this._dp }); this.btn(b, { x: 1196, y: 612, w: 70, h: 42 }, "▶", () => { this._dp++; }, { off: this._dp >= pg - 1 }); }
+        b.fontSize = 24; b.fontBold = true; b.textColor = n >= MIN ? "#9dff9d" : "#ff9a7a"; b.drawText(n + " cartas", 950, 612, 236, 42, "center"); b.fontBold = false;
+        b.fontSize = 17; b.drawText(n >= MIN ? "✔ Este é o deck que você vai usar" : "Faltam " + (MIN - n) + " para poder duelar", 870, 662, 396, 34, "center");
+    }
+}
+
+// ================================================================ Loja
+class Scene_GREShop extends Scene_GRECards {
+    init() { this.titulo = "Loja"; this.dica = "Ganhe DP vencendo duelos e troque por cartas.\n\nToque numa carta para ver o preço."; this._f.ordem = "preco"; this.busca(); }
+    pool() { return GRE.data.cards.filter(naLoja); }
+    tocar(c) { this._sel = c; }
+    usada(c) { const k = GRE.cardKey(c); return Math.max(0, ...GRE.perfil.decks.map(d => d.cards[k] || 0)); } // cópias presas em decks
+    comprar(c) { const p = GRE.perfil; p.dp -= GRE.preco(c); GRE.addCard(c); GRE.savePerfil(); SoundManager.playShop(); this._list = null; this.say(GRE.ptName(c) + ": comprada!", "#9dff9d"); }
+    vender(c) { const p = GRE.perfil, k = GRE.cardKey(c); p.dp += venda(c); if (!--p.cards[k]) delete p.cards[k]; GRE.savePerfil(); SoundManager.playShop(); this._list = null; this.say("Vendida por " + venda(c) + " DP", "#9dff9d"); }
+    entrou() { for (const q of GRE.indice || []) GRE.loadDeck(q.key); }
+    boosters() { // um booster por duelista já vencido (o do Simon Muran, o mais fraco, já vem liberado)
+        const ord = { ATEM: 0, DM: 1, GX: 2 }, out = [];
+        for (const q of GRE.indice || []) {
+            if (q.key !== BOOSTER_INICIAL && !(window.Scene_GREPick && Scene_GREPick.liberado(q.key))) continue;
+            const L = GRE.boosterCartas(q.key); if (!L || !L.length) continue;
+            const lv = Math.max(...q.decks.map(d => (GRE.receitaInfo(q.key, d) || { level: 8 }).level));
+            out.push({ key: q.key, nome: "Booster " + q.personagem, quem: q.personagem, era: q.era, lv, dp: q.key === BOOSTER_INICIAL ? 250 : Math.round((150 + lv * 25) / 50) * 50, L }); // o do Simon dá para comprar logo no começo
+        }
+        return out.sort((a, z) => ord[a.era] - ord[z.era] || a.lv - z.lv);
+    }
+    abrir(pk) {
+        const p = GRE.perfil, out = [];
+        const tira = pk.L ? () => GRE.tirarBooster(pk.L, out.map(o => o.c)) : () => GRE.sortear(GRE.data.cards.filter(c => naLoja(c) && pk.ok(c) && !out.some(o => o.c === c)));
+        for (let i = 0; i < 5; i++) { const c = tira(); out.push({ c, nova: !GRE.owned(c) }); GRE.addCard(c); }
+        p.dp -= pk.dp; GRE.savePerfil(); SoundManager.playShop(); this._list = null;
+        this.open(b => {
+            this.box(b, 90, 90, 1100, 540); b.fontSize = 32; b.textColor = GOLD; b.drawText(pk.nome, 90, 100, 1100, 44, "center");
+            if (pk.L) { const g = GRE.progressoBooster(pk.L); b.fontSize = 18; b.textColor = "#fff"; b.drawText("Coleção deste booster: " + g.tem + " de " + g.total + " cartas (" + g.pct + "%)", 90, 140, 1100, 30, "center"); }
+            out.forEach((o, i) => {
+                const r = { x: 124 + i * 210, y: 180, w: 190, h: 276 }, q = RARIDADE[GRE.raridade(o.c)];
+                this.carta(b, o.c, r, { hov: this.hit(r, "p" + i, () => { this._sel = o.c; this.close(); }), tag: q.nome, tagCor: q.tag });
+                b.fontSize = 17; b.textColor = o.nova ? "#9dff9d" : "#cfd8ff"; b.drawText(o.nova ? "CARTA NOVA!" : "Você tem " + GRE.owned(o.c), r.x, 462, 190, 26, "center");
+                b.fontSize = 16; b.textColor = "#fff"; b.drawText(GRE.ptName(o.c), r.x, 488, 190, 26, "center");
+            });
+            this.btn(b, { x: 370, y: 550, w: 260, h: 56 }, "Abrir outro (" + pk.dp + ")", () => this.abrir(pk), { off: p.dp < pk.dp });
+            this.btn(b, { x: 650, y: 550, w: 260, h: 56 }, "Fechar", () => this.close());
+        });
+    }
+    corpo(b) {
+        const p = GRE.perfil, s = this._sel; this.previa(b, 606);
+        if (s) {
+            const v = GRE.preco(s), lv = GRE.levelLoja(s), livre = GRE.owned(s) - this.usada(s);
+            if (!naLoja(s)) this.btn(b, { x: 24, y: 610, w: 254, h: 42 }, "Não está à venda", () => {}, { off: true });
+            else this.btn(b, { x: 24, y: 610, w: 254, h: 42 }, p.level < lv ? "Libera no level " + lv : "Comprar: " + num(v) + " DP", () => this.comprar(s), { off: p.level < lv || p.dp < v });
+            this.btn(b, { x: 24, y: 658, w: 254, h: 42 }, livre > 0 || !GRE.owned(s) ? "Vender: " + num(venda(s)) + " DP" : "Em uso num deck", () => this.ask("Vender 1 " + GRE.ptName(s) + " por " + num(venda(s)) + " DP?", "Vender", () => this.vender(s)), { off: livre <= 0 });
+        }
+        this.barra(b);
+        this.grade(b, c => { const lv = GRE.levelLoja(c), t = p.level < lv; return { qtd: GRE.owned(c), apagada: t, tag: t ? "level " + lv : num(GRE.preco(c)) + " DP", tagCor: t ? "rgba(90,20,30,0.92)" : p.dp >= GRE.preco(c) ? "rgba(70,40,130,0.92)" : null }; });
+        this.box(b, 862, 4, 412, 708);
+        b.fontSize = 18; b.textColor = "#cfd8ff"; b.drawText("Seus pontos de duelo", 870, 14, 396, 26, "center");
+        b.fontSize = 40; b.fontBold = true; b.textColor = "#ffe27a"; b.drawText(num(p.dp) + " DP", 870, 40, 396, 52, "center"); b.fontBold = false;
+        // boosters dos duelistas (estilo GX): 5 cartas do deck daquele duelista; a chance de carta forte é pequena e varia
+        if (!GRE.isReady()) { this._dirty = true; return; }
+        const L = this.boosters(), per = 5, n = Math.max(1, Math.ceil(L.length / per)), c = b.context; this._bp = Math.min(this._bp || 0, n - 1);
+        L.slice(this._bp * per, (this._bp + 1) * per).forEach((pk, i) => {
+            const y = 98 + i * 106, g = GRE.progressoBooster(pk.L); c.fillStyle = "rgba(70,40,130,0.35)"; c.fillRect(874, y, 388, 98);
+            b.fontSize = 19; b.textColor = GOLD; b.drawText(pk.nome, 886, y + 4, 364, 26);
+            c.fillStyle = "#140a2c"; c.fillRect(886, y + 36, 200, 12); c.fillStyle = g.pct >= 100 ? "#9dff9d" : GOLD; c.fillRect(886, y + 36, 200 * g.tem / Math.max(1, g.total), 12);
+            b.fontSize = 15; b.textColor = "#fff"; b.drawText(g.pct + "%  (" + g.tem + "/" + g.total + ")", 1094, y + 30, 160, 24);
+            this.btn(b, { x: 886, y: y + 54, w: 364, h: 38 }, "Abrir booster: " + num(pk.dp) + " DP", () => this.abrir(pk), { off: p.dp < pk.dp });
+        });
+        if (n > 1) { this.btn(b, { x: 874, y: 630, w: 80, h: 40 }, "◀", () => { this._bp--; }, { off: !this._bp }); this.btn(b, { x: 1182, y: 630, w: 80, h: 40 }, "▶", () => { this._bp++; }, { off: this._bp >= n - 1 }); }
+        b.fontSize = 15; b.textColor = "#cfd8ff"; b.drawText((this._bp + 1) + " / " + n, 960, 630, 216, 40, "center");
+        this.text(b, "Vença um duelista para liberar o booster dele (" + L.length + " de " + (GRE.indice || []).length + "). Cartas raras só vêm nos boosters.", 880, 672, 380, 12, "#cfd8ff", 3);
+    }
+}
+
+// ================================================================ Biblioteca
+class Scene_GRELibrary extends Scene_GRECards {
+    init() { this.titulo = "Biblioteca"; this.dica = "Todas as cartas do jogo. Passe o mouse ou toque para ver."; this._cols = 10; this.comFusao = true; this.busca(); }
+    pool() { return GRE.data.cards; }
+    passar(c) { this._sel = c; }
+    tocar(c) { if (this._sel === c) this.ampliar(c); else this._sel = c; }
+    corpo(b) {
+        this.previa(b, 700); this.barra(b); this.grade(b, c => ({ qtd: GRE.owned(c) }));
+        const L = GRE.data.cards, t = L.filter(c => GRE.owned(c)).length;
+        b.fontSize = 18; b.textColor = "#cfd8ff"; b.drawText("Você tem " + num(t) + " de " + num(L.length) + " cartas", 870, 10, 380, 42, "right");
+    }
+}
+
+// ================================================================ Inventário: só as cartas do jogador
+class Scene_GREInventory extends Scene_GRELibrary {
+    init() { super.init(); this.titulo = "Inventário"; this.dica = "Só as cartas que você tem. Passe o mouse ou toque para ver.\n\nToque de novo para ampliar."; this.soMinhas = true; this.comFusao = false; }
+    pool() { return GRE.data.cards.filter(c => GRE.owned(c)); }
+    corpo(b) {
+        const p = GRE.perfil, s = this._sel; this.previa(b, 610); this.barra(b);
+        const usos = c => p.decks.filter(d => d.cards[GRE.cardKey(c)]);
+        this.grade(b, c => ({ qtd: GRE.owned(c), tag: usos(c).length ? "em deck" : null }));
+        b.fontSize = 18; b.textColor = "#cfd8ff"; b.drawText(num(GRE.totalCards()) + " cartas, " + num(this.pool().length) + " diferentes", 870, 10, 380, 42, "right");
+        if (!s) return;
+        const u = usos(s).map(d => d.cards[GRE.cardKey(s)] + "x em " + d.nome).join(", ");
+        this.text(b, "Você tem " + GRE.owned(s) + ". " + (u ? "Usando " + u + "." : "Não está em nenhum deck."), 26, 618, 252, 16, "#9dff9d", 4);
+    }
+}
+
+// ================================================================ Receitas
+class Scene_GRERecipes extends Scene_GRECards {
+    init() { this.titulo = "Duelistas"; this.dica = "Escolha um duelista para ver as cartas do deck verdadeiro dele e quantas você já ganhou.\n\nConforme o seu level sobe, ele usa um deck mais forte e solta mais cartas verdadeiras.\n\nVencendo várias vezes você conquista a receita e pode copiar o deck."; this._era = "DM"; this._rec = null; this._cols = 6; }
+    entrou() { for (const q of GRE.indice || []) GRE.loadDeck(q.key); this._abrir = GRE.abrirDuelista; GRE.abrirDuelista = null; this._direto = !!this._abrir; }
+    decks() {
+        const out = [], p = GRE.perfil;
+        for (const q of GRE.indice || []) for (const d of q.decks) { const k = q.key + "|" + d; if (this._era === "tem" ? p.receitas[k] : q.era === this._era) out.push({ k, key: q.key, quem: q.personagem, deck: d, inf: GRE.receitaInfo(q.key, d) }); }
+        return out.sort((a, b) => !!p.receitas[b.k] - !!p.receitas[a.k] || (a.inf && b.inf ? a.inf.level - b.inf.level : 0));
+    }
+    per() { return this._rec ? 24 : 21; }
+    list() { if (!this._rec) return this.decks(); return this._rec.cards ? Object.keys(this._rec.cards) : GRE.verdadeiras(this._rec.key, this._rec.deck).map(GRE.cardKey); }
+    recuar() { if (!this._rec || this._direto) return false; // veio do mapa: volta direto para ele
+        this._rec = this._sel = null; this._page = 0; this._dirty = true; return true; }
+    ver(d) {
+        this._rec = Object.assign({}, d, { cards: null }); this._page = 0; this._sel = null; // abre no álbum
+    }
+    modo(receita) { this._rec.cards = receita ? normalizar(GRE.perfil.receitas[this._rec.k].map(byKey).filter(Boolean)) : null; this._page = 0; }
+    abas(b) {
+        const r = this._rec, tem = !!GRE.perfil.receitas[r.k];
+        this.btn(b, { x: 300, y: 50, w: 270, h: 38 }, "Cartas do duelista", () => this.modo(false), { on: !r.cards });
+        this.btn(b, { x: 578, y: 50, w: 270, h: 38 }, tem ? "Copiar deck" : "Copiar deck (sem receita)", () => this.modo(true), { on: !!r.cards, off: !tem });
+    }
+    album(b) { // cartas do deck verdadeiro: as já ganhas dele aparecem acesas
+        const p = GRE.perfil, r = this._rec, ks = this.list(), n = Math.max(1, Math.ceil(ks.length / 24)), g = p.ganhas[r.key] || {}, pr = GRE.progresso(r.key, r.deck), f = GRE.faseDeck(r.key, r.deck), c = b.context;
+        b.fontSize = 22; b.textColor = GOLD; b.drawText(r.quem + "  ·  " + r.deck, 300, 10, 550, 36); this.abas(b);
+        ks.slice(this._page * 24, (this._page + 1) * 24).forEach((k, i) => {
+            const d = byKey(k), q = { x: 302 + (i % 6) * 92, y: 98 + Math.floor(i / 6) * 134, w: 84, h: 122 };
+            this.carta(b, d, q, { hov: this.hit(q, "c" + k, () => { this._sel = d; }), on: this._sel === d, apagada: !g[k], tag: (g[k] ? "✔ " : "") + RARIDADE[GRE.raridade(d)].nome, tagCor: RARIDADE[GRE.raridade(d)].tag });
+        });
+        this.btn(b, { x: 390, y: 650, w: 110, h: 50 }, "◀", () => this.pagina(-1), { off: !this._page }); this.btn(b, { x: 656, y: 650, w: 110, h: 50 }, "▶", () => this.pagina(1), { off: this._page >= n - 1 });
+        b.fontSize = 18; b.textColor = "#fff"; b.drawText(this._page + 1 + " / " + n, 500, 650, 156, 50, "center");
+        this.box(b, 862, 4, 412, 708); let y = 20;
+        y = this.text(b, "Deck verdadeiro", 880, y, 376, 24, GOLD);
+        b.fontSize = 54; b.fontBold = true; b.textColor = pr.pct >= 100 ? "#9dff9d" : "#ffe27a"; b.drawText(pr.pct + "%", 880, y, 376, 66, "center"); b.fontBold = false; y += 68;
+        c.fillStyle = "#24123f"; c.fillRect(880, y, 376, 16); c.fillStyle = GOLD; c.fillRect(880, y, 376 * pr.tem / Math.max(1, pr.total), 16); y += 22;
+        b.fontSize = 17; b.textColor = "#fff"; b.drawText(pr.tem + " de " + pr.total + " cartas ganhas dele", 880, y, 376, 26, "center"); y += 44;
+        y = this.text(b, "Deck que ele usa contra você", 880, y, 376, 20, GOLD) + 6;
+        const lvs = [1, Math.ceil(r.inf.level / 2), r.inf.level];
+        FASES.forEach((fs, i) => {
+            c.fillStyle = i === f ? "rgba(120,80,210,0.75)" : "rgba(40,24,80,0.6)"; c.fillRect(880, y, 376, 52); if (i === f) { c.strokeStyle = GOLD; c.lineWidth = 2; c.strokeRect(881, y + 1, 374, 50); }
+            b.fontSize = 18; b.textColor = i === f ? "#fff" : p.level >= lvs[i] ? "#9dff9d" : "#a9a2c4"; b.drawText(fs.nome, 894, y + 3, 170, 26); b.drawText("Level " + lvs[i], 1064, y + 3, 178, 26, "right");
+            b.fontSize = 14; b.drawText(pctTxt(fs.chance.reduce((a, v) => a + v, 0)) + " de chance de carta verdadeira", 894, y + 27, 348, 20); y += 58;
+        });
+        y += 6; y = this.text(b, "Chance agora, por carta ganha", 880, y, 376, 20, GOLD) + 2;
+        RARIDADE.forEach((q, i) => { b.fontSize = 17; b.textColor = q.cor; b.drawText(q.nome, 894 + (i % 2) * 188, y + (i >> 1) * 25, 100, 24); b.drawText(pctTxt(FASES[f].chance[i]), 984 + (i % 2) * 188, y + (i >> 1) * 25, 78, 24, "right"); });
+        y += 62; y = this.text(b, "Receita", 880, y, 376, 20, GOLD) + 4;
+        const v = p.vitorias[r.k] || 0;
+        this.text(b, p.receitas[r.k] ? "✔ Conquistada! Toque em \"Copiar deck\"." : v + " de " + r.inf.vitorias + " vitórias. Ela também sai ao completar 100% das cartas.", 880, y, 376, 17, p.receitas[r.k] ? "#9dff9d" : "#fff");
+    }
+    falta(k) { return Math.max(0, this._rec.cards[k] - (GRE.perfil.cards[k] || 0)); }
+    copiar() {
+        const p = GRE.perfil, r = this._rec, cards = {};
+        for (const k in r.cards) { const n = Math.min(r.cards[k], p.cards[k] || 0); if (n) cards[k] = n; }
+        p.decks.push({ nome: nomeDeck(r.quem, r.deck).slice(0, 24), cards }); p.deck = p.decks.length - 1; GRE.savePerfil(); SceneManager.goto(Scene_GREDeck);
+    }
+    corpo(b) {
+        if (!GRE.isReady()) { this._dirty = true; this.text(b, "Carregando...", 300, 320, 960, 24, "#fff", 1, "center"); return; }
+        if (this._abrir) { const a = this._abrir, q = GRE.indice.find(x => x.key === a.key); this._abrir = null; this.ver({ k: a.key + "|" + a.deck, key: a.key, quem: q.personagem, deck: a.deck, inf: GRE.receitaInfo(a.key, a.deck) }); }
+        this.previa(b, 700); !this._rec ? this.lista(b) : this._rec.cards ? this.receita(b) : this.album(b);
+    }
+    lista(b) {
+        const p = GRE.perfil, L = this.decks(), n = Math.max(1, Math.ceil(L.length / 21)); this._page = Math.min(this._page, n - 1);
+        [["DM", "Duel Monsters"], ["ATEM", "Egito"], ["GX", "GX"], ["tem", "Conquistadas (" + Object.keys(p.receitas).length + ")"]].forEach(([e, l], i) => this.btn(b, { x: 300 + i * 242, y: 10, w: 234, h: 42 }, l, () => { this._era = e; this._page = 0; }, { on: this._era === e }));
+        if (!L.length) this.text(b, "Você ainda não conquistou nenhuma receita.", 300, 320, 960, 22, "#cfd8ff", 1, "center");
+        L.slice(this._page * 21, (this._page + 1) * 21).forEach((d, i) => {
+            const r = { x: 300 + (i % 3) * 324, y: 66 + Math.floor(i / 3) * 82, w: 314, h: 74 }, tem = !!p.receitas[d.k], v = Math.min(p.vitorias[d.k] || 0, d.inf.vitorias), hov = this.hit(r, "r" + d.k, () => this.ver(d)), c = b.context;
+            c.fillStyle = tem ? "rgba(24,90,50,0.75)" : hov ? "rgba(80,50,150,0.8)" : "rgba(30,18,66,0.85)"; c.fillRect(r.x, r.y, r.w, r.h); c.strokeStyle = tem ? "#9dff9d" : hov ? "#fff" : "rgba(232,194,90,0.6)"; c.lineWidth = 2; c.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+            b.fontSize = 18; b.textColor = "#fff"; b.drawText(d.quem, r.x + 12, r.y + 4, 200, 24); b.fontSize = 15; b.textColor = "#cfd8ff"; b.drawText(d.deck, r.x + 12, r.y + 27, 290, 20);
+            b.fontSize = 15; b.textColor = p.level >= d.inf.level ? "#9dff9d" : "#ffb070"; b.drawText("Level " + d.inf.level, r.x + 212, r.y + 5, 90, 22, "right");
+            const pr = GRE.progresso(d.key, d.deck); // barra = cartas do deck verdadeiro
+            c.fillStyle = "#140a2c"; c.fillRect(r.x + 12, r.y + 54, 120, 10); c.fillStyle = GOLD; c.fillRect(r.x + 12, r.y + 54, 120 * pr.tem / Math.max(1, pr.total), 10);
+            b.textColor = "#fff"; b.drawText(pr.pct + "%", r.x + 138, r.y + 48, 50, 22); b.textColor = tem ? "#9dff9d" : "#fff"; b.drawText(tem ? "✔ receita" : v + "/" + d.inf.vitorias + " vitórias", r.x + 186, r.y + 48, 116, 22, "right");
+        });
+        this.btn(b, { x: 590, y: 652, w: 110, h: 48 }, "◀", () => this.pagina(-1), { off: !this._page }); this.btn(b, { x: 860, y: 652, w: 110, h: 48 }, "▶", () => this.pagina(1), { off: this._page >= n - 1 });
+        b.fontSize = 20; b.textColor = "#fff"; b.drawText(this._page + 1 + " / " + n, 700, 652, 160, 48, "center");
+    }
+    receita(b) {
+        const p = GRE.perfil, r = this._rec, ks = this.list(), n = Math.max(1, Math.ceil(ks.length / 24));
+        b.fontSize = 24; b.textColor = GOLD; b.fontSize = 22; b.drawText(r.quem + "  ·  " + r.deck, 300, 10, 550, 36); this.abas(b);
+        ks.slice(this._page * 24, (this._page + 1) * 24).forEach((k, i) => {
+            const c = byKey(k), q = { x: 302 + (i % 6) * 92, y: 98 + Math.floor(i / 6) * 134, w: 84, h: 122 }, tem = Math.min(p.cards[k] || 0, r.cards[k]);
+            this.carta(b, c, q, { hov: this.hit(q, "c" + k, () => { this._sel = c; }), on: this._sel === c, tag: tem + " de " + r.cards[k], tagCor: tem >= r.cards[k] ? "rgba(20,110,50,0.95)" : "rgba(130,30,30,0.95)" });
+        });
+        this.btn(b, { x: 390, y: 650, w: 110, h: 50 }, "◀", () => this.pagina(-1), { off: !this._page }); this.btn(b, { x: 656, y: 650, w: 110, h: 50 }, "▶", () => this.pagina(1), { off: this._page >= n - 1 });
+        b.fontSize = 18; b.textColor = "#fff"; b.drawText(this._page + 1 + " / " + n, 500, 650, 156, 50, "center");
+        const faltam = ks.reduce((t, k) => t + this.falta(k), 0), vende = ks.filter(k => this.falta(k) && naLoja(byKey(k))), custo = vende.reduce((t, k) => t + this.falta(k) * GRE.preco(byKey(k)), 0);
+        const lv = p.level < r.inf.level, qv = vende.reduce((t, k) => t + this.falta(k), 0);
+        this.box(b, 862, 4, 412, 708); let y = 24;
+        y = this.text(b, "Copiar este deck", 880, y, 376, 26, GOLD) + 10;
+        y = this.text(b, "Level necessário: " + r.inf.level + (lv ? " (você está no " + p.level + ")" : " ✔"), 880, y, 376, 19, lv ? "#ff9a7a" : "#9dff9d") + 6;
+        y = this.text(b, faltam ? "Faltam " + faltam + " das " + soma(r.cards) + " cartas" : "Você tem todas as cartas ✔", 880, y, 376, 19, faltam ? "#ffd27a" : "#9dff9d") + 6;
+        y = this.text(b, "Seus pontos: " + num(p.dp) + " DP", 880, y, 376, 19, "#fff") + 14;
+        if (faltam > qv) y = this.text(b, faltam - qv + " carta(s) não estão à venda: só vencendo quem usa.", 880, y, 376, 16, "#cfd8ff") + 10;
+        if (qv) this.btn(b, { x: 880, y: 300, w: 376, h: 58 }, "Comprar as " + qv + " que faltam: " + num(custo) + " DP", () => this.ask("Comprar " + qv + " cartas por " + num(custo) + " DP?", "Comprar", () => {
+            for (const k of vende) GRE.addCard(byKey(k), this.falta(k)); p.dp -= custo; GRE.savePerfil(); SoundManager.playShop(); this.say("Cartas compradas!", "#9dff9d");
+        }), { off: lv || p.dp < custo });
+        const cheio = p.decks.length >= MAX_DECKS;
+        this.btn(b, { x: 880, y: 374, w: 376, h: 58 }, cheio ? "Você já tem 12 decks" : faltam ? "Copiar com o que eu tenho" : "Copiar deck", () => this.copiar(), { off: lv || cheio });
+        this.text(b, faltam ? "Copiar agora cria o deck sem as cartas que faltam. Depois é só completar em Editor de Deck." : "O deck vai para Editor de Deck e já fica em uso.", 880, 448, 376, 16, "#cfd8ff");
+    }
+}
+// ================================================================ Iniciar Jogo: o Simon Muran oferece 3 decks
+class Scene_GREInicio extends Scene_GRECards {
+    init() { this.titulo = ""; this._ds = null; }
+    entrou() { this._ds = GRE.decksIniciais(); this._dirty = true; }
+    rostoSimon(b, x, y, s) {
+        const r = GRE.rosto && GRE.rosto("egito_simon"); if (!r || !r.f) return;
+        const bm = ImageManager.loadFace(r.f); if (!bm.isReady()) { bm.addLoadListener(() => { this._dirty = true; }); return; }
+        const i = r.i || 0; b.blt(bm, (i % 4) * 144, Math.floor(i / 4) * 144, 144, 144, x, y, s, s);
+    }
+    escolher(d) {
+        this.ask("Ficar com o " + d.nome + "? Uma campanha nova começa do zero: level 1, só as cartas deste deck e 300 DP. O perfil de agora fica guardado como cópia.", "Escolher", () => {
+            GRE.novaCampanha(d).then(() => { DataManager.setupNewGame(); SceneManager.goto(Scene_Map); });
+        });
+    }
+    verCartas(d) {
+        const ks = Object.keys(d.cards).map(k => ({ k, c: byKey(k) })).filter(x => x.c), ord = c => (isMon(c) ? 0 : isSpell(c) ? 1 : 2);
+        ks.sort((a, z) => ord(a.c) - ord(z.c) || (z.c.atk || 0) - (a.c.atk || 0));
+        this.open(b => {
+            this.box(b, 30, 14, 1220, 692); b.fontSize = 26; b.textColor = GOLD; b.drawText(d.nome + "  ·  " + soma(d.cards) + " cartas", 50, 22, 900, 38);
+            ks.forEach((x, i) => { const r = { x: 52 + (i % 14) * 84, y: 70 + Math.floor(i / 14) * 116, w: 76, h: 110 }; this.carta(b, x.c, r, { qtd: d.cards[x.k] > 1 ? d.cards[x.k] : 0, hov: this.hit(r, "v" + x.k, () => this.ampliar(x.c)) }); });
+            this.btn(b, { x: 1000, y: 646, w: 230, h: 48 }, "Fechar", () => this.close());
+        });
+    }
+    corpo(b) {
+        if (!this._ds) { this._dirty = true; return; }
+        this.rostoSimon(b, 140, 6, 96);
+        this.text(b, "Simon Muran", 250, 12, 900, 22, GOLD);
+        this.text(b, "Jovem Yugi, todo duelista começa com pouco. Escolha um destes três decks: ele será todo seu, e as outras cartas você vai ganhar duelando.", 250, 40, 1000, 18, "#fff", 3);
+        this._ds.forEach((d, i) => {
+            const x = 24 + i * 418, y = 116, c = b.context; this.box(b, x, y, 400, 590);
+            b.fontSize = 24; b.fontBold = true; b.textColor = GOLD; b.drawText(d.nome, x, y + 10, 400, 34, "center"); b.fontBold = false;
+            const conta = t => Object.keys(d.cards).reduce((n, k) => n + (t(byKey(k)) ? d.cards[k] : 0), 0);
+            b.fontSize = 15; b.textColor = "#cfd8ff";
+            b.drawText(conta(isMon) + " monstros · " + conta(isSpell) + " magias · " + conta(isTrap) + " armadilhas", x, y + 44, 400, 22, "center");
+            const fortes = Object.keys(d.cards).map(byKey).filter(isMon).sort((a, z) => (z.atk || 0) - (a.atk || 0)).slice(0, 4);
+            fortes.forEach((m, j) => { const r = { x: x + 22 + j * 92, y: y + 74, w: 84, h: 122 }; this.carta(b, m, r, { hov: this.hit(r, "f" + i + j, () => this.ampliar(m)) }); });
+            let yy = y + 210; yy = this.text(b, "Fusões que ele já faz:", x + 18, yy, 364, 18, GOLD) + 4;
+            for (const f of d.fusoes) {
+                yy = this.text(b, f.mats.map(m => GRE.ptName(byKey(m))).join(" + ") + "  =  " + GRE.ptName(f.card) + " (" + f.card.atk + ")", x + 18, yy, 364, 15, "#fff", 3) + 6;
+            }
+            c.fillStyle = "rgba(232,194,90,0.4)"; c.fillRect(x + 18, 600, 364, 1);
+            this.btn(b, { x: x + 18, y: 548, w: 364, h: 40 }, "Ver as 40 cartas", () => this.verCartas(d));
+            this.btn(b, { x: x + 18, y: 612, w: 364, h: 52 }, "Escolher este deck", () => this.escolher(d), { on: true });
+        });
+        this.btn(b, { x: 1040, y: 62, w: 220, h: 40 }, "Sortear de novo", () => { this._ds = GRE.decksIniciais(); });
+    }
+}
+Object.assign(window, { Scene_GRECards, Scene_GREDeck, Scene_GREShop, Scene_GRELibrary, Scene_GREInventory, Scene_GRERecipes, Scene_GREInicio });
+})();
