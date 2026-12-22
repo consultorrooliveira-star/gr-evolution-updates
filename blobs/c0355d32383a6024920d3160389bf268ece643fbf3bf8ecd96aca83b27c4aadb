@@ -1,0 +1,246 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - História: eras, portal, chefes e progresso
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js (não ligar na lista de plugins).
+ * Os capítulos ficam em data/gre/historia.json e os mapas são feitos por GR_EVOLUTION\gerar_eras.py.
+ * O progresso fica no perfil (GRE.perfil.historia), então vale para qualquer save da Campanha.
+ * Interruptores do jogo, para usar nos eventos do RPG Maker:
+ *   1 = já viu o começo da história;  11 a 17 = capítulo 1 a 7 aberto;  21 a 27 = chefe 1 a 7 vencido
+ */
+(() => {
+"use strict";
+const GRE = window.GRE;
+GRE.caps = [];
+(() => { const x = new XMLHttpRequest(); x.open("GET", "data/gre/historia.json"); x.overrideMimeType("application/json"); x.onload = () => { if (x.status < 400) GRE.caps = JSON.parse(x.responseText); }; x.send(); })();
+
+// v2 (22/12/2026): o capítulo "Egito Antigo" entrou na frente de todos (ordem do Forbidden Memories).
+// Perfis antigos: os chefes vencidos andam uma casa e, se já tinham vencido algum, o Egito Antigo conta como feito.
+// v3 (22/12/2026): os chefes vencidos passam a ser guardados pelo id do capítulo ("vila", "egito"...), não pela posição,
+// porque a campanha segue a linha do Forbidden Memories e a ordem mudou (a volta ao Egito veio para o 3º lugar).
+const ORDEM_V2 = ["vila", "reino", "cidade", "dragoes", "egito", "academia", "sombria"];
+const hist = () => {
+    const p = GRE.perfilDecks(); if (!p) return null;
+    const h = p.historia || (p.historia = { prologo: false, chefes: {}, venceu: {}, v: 3 });
+    if (!h.v || h.v === 1) { const c = {}; for (const i in h.chefes) c[+i + 1] = h.chefes[i]; if (Object.keys(h.chefes).length) c[0] = 1; h.chefes = c; h.v = 2; }
+    if (h.v === 2) { const c = {}; for (const i in h.chefes) if (ORDEM_V2[i]) c[ORDEM_V2[i]] = h.chefes[i]; h.chefes = c; h.v = 3; }
+    return h;
+};
+const chefeOk = i => !!(hist() && GRE.caps[i] && hist().chefes[GRE.caps[i].id]);
+GRE.chefeVencido = chefeOk;
+const aberto = i => i === 0 || chefeOk(i - 1) || chefeOk(i); // quem já venceu um capítulo na ordem antiga não o perde
+const vencidos = i => { const h = hist(); return h ? GRE.caps[i].duelistas.filter(k => h.venceu[k]).length : 0; };
+const falta = i => Math.max(0, GRE.caps[i].precisa - vencidos(i));
+GRE.capAberto = aberto; GRE.capFalta = falta;
+// Duelistas chegam aos poucos: em cada lugar, o próximo só aparece depois de vencer os anteriores (quem já foi vencido sempre fica).
+GRE.duelistaVisivel = k => {
+    const h = hist(); if (!h || h.venceu[k]) return true;
+    for (const [n, c] of GRE.caps.entries()) for (const L of c.lugares || []) { if (L.chefe) continue; const i = L.duelistas.findIndex(d => d.k === k); if (i >= 0) return (!L.depois || chefeOk(n)) && L.duelistas.slice(0, i).every(d => h.venceu[d.k]); }
+    return true;
+};
+const _pagina = Game_Event.prototype.findProperPageIndex;
+Game_Event.prototype.findProperPageIndex = function() {
+    const m = /^duelista\s+(.+)$/.exec((this.event().note || "").trim());
+    return m && !GRE.duelistaVisivel(m[1]) ? -1 : _pagina.call(this);
+};
+// Depois de vencer: avisa quem chegou (chamado pelo evento do duelista)
+GRE.avisarNovo = interp => {
+    const l = GRE.novos || []; GRE.novos = []; if (!l.length) return;
+    say("", "Um novo duelista chegou: " + l.join(", ") + "!"); interp.setWaitMode("message");
+}; // usados pelo mapa-múndi (GRE_Mundo.js)
+const say = (nome, ...linhas) => { if (nome !== undefined) $gameMessage.setSpeakerName(nome); linhas.forEach(l => $gameMessage.add(l)); };
+
+GRE.sincronizar = () => {
+    const h = hist(); if (!h || !$gameSwitches) return;
+    const set = (n, v) => { if ($gameSwitches.value(n) !== !!v) $gameSwitches.setValue(n, !!v); };
+    set(1, h.prologo); GRE.caps.forEach((c, i) => { set(11 + i, aberto(i)); set(21 + i, chefeOk(i)); });
+};
+const _setup = Game_Map.prototype.setup;
+Game_Map.prototype.setup = function(id) { GRE.sincronizar(); _setup.call(this, id); };
+const _start = Scene_Map.prototype.start;
+Scene_Map.prototype.start = function() { GRE.sincronizar(); _start.call(this); };
+GRE.fimPrologo = () => { hist().prologo = true; GRE.savePerfil(); GRE.sincronizar(); };
+
+// ---------------------------------------------------------------- duelo pelo mapa
+// O evento espera o duelo acabar; GRE.ganhou = true, false ou null (não chegou a duelar).
+const _wait = Game_Interpreter.prototype.updateWaitMode;
+Game_Interpreter.prototype.updateWaitMode = function() {
+    if (this._waitMode === "gre") { if (GRE.waitingDuel) return true; this._waitMode = ""; return false; }
+    return _wait.call(this);
+};
+GRE.eventoDuelo = (interp, key, deck, board, cap) => {
+    GRE.ganhou = null; GRE.primeiraVez = false;
+    const s = GRE.dueloSalvo, aqui = key + "|" + deck + "|" + $gameMap.mapId();
+    if (s && s.chave === aqui) GRE.retomarDuelo = s; // o jogo fechou no meio deste duelo: continua de onde parou
+    else { if (s) GRE.apagarDueloSalvo(); salvarAntes(cap !== undefined); }
+    GRE.mapDuel(key, deck, board); GRE.cfg.mapa = true; GRE.cfg.chefe = cap === undefined ? null : cap; GRE.cfg.chave = aqui;
+    interp.setWaitMode("gre");
+};
+const _term = Scene_GREDuel.prototype.terminate;
+Scene_GREDuel.prototype.terminate = function() { _term.call(this); GRE.waitingDuel = false; GRE.apagarDueloSalvo(); };
+
+// ---------------------------------------------------------------- continuar de onde parou (pedido do Roger, 22/12/2026)
+// 1) Antes de cada duelo do mapa o jogo grava sozinho (no "Salvamento automático"); antes de um chefe, também no espaço
+//    de save que a pessoa está usando. Perdeu ou quer farmar/comprar cartas antes? Carrega e está na frente do chefe de novo.
+// 2) Durante o duelo, no começo de cada ação sua, o estado inteiro do duelo é guardado ("gre_duelo_salvo").
+//    Se o jogo fechar no meio, é só Continuar: o save leva de volta ao duelo e ele segue do mesmo turno, com as mesmas cartas.
+function salvarAntes(chefe) {
+    if (!$gameSystem || !$gameSystem.isAutosaveEnabled()) return;
+    $gameSystem.onBeforeSave();
+    const slots = [0]; if (chefe && $gameSystem.savefileId() > 0) slots.push($gameSystem.savefileId());
+    for (const n of slots) DataManager.saveGame(n).catch(e => console.error("GRE: não salvou antes do duelo", e));
+}
+// "Continuar" já abre no save mais novo, contando o automático (o padrão do MZ pula o automático)
+Scene_Load.prototype.firstSavefileId = function() {
+    const g = DataManager._globalInfo || []; let n = -1, t = -1;
+    g.forEach((x, i) => { if (x && x.timestamp > t) { t = x.timestamp; n = i; } });
+    return n >= 0 ? n : DataManager.latestSavefileId();
+};
+const SALVO = "gre_duelo_salvo";
+GRE.dueloSalvo = null;
+GRE.apagarDueloSalvo = () => { if (!GRE.dueloSalvo && !GRE._temSalvo) return; GRE.dueloSalvo = null; GRE._temSalvo = false; GRE._ultimoSalvo = null; StorageManager.remove(SALVO); };
+const _boot = Scene_Boot.prototype.start;
+Scene_Boot.prototype.start = function() {
+    _boot.call(this);
+    StorageManager.loadObject(SALVO).then(o => { if (o && o.estado) { GRE.dueloSalvo = o; GRE._temSalvo = true; } }).catch(() => {});
+};
+// Cartas e duelistas viram texto: a carta guarda o nome (os dados voltam de cartas.json) e quem aparece em dois lugares
+// (equipada num monstro e na lista do cemitério, por exemplo) vira a mesma carta de novo. Funções e imagens ficam de fora.
+const PIXI_OBJ = o => (typeof PIXI !== "undefined" && o instanceof PIXI.DisplayObject) || o instanceof Bitmap;
+function codificar(v0) {
+    const ids = new Map(), pilha = new Set();
+    const ehCarta = o => "uid" in o && "data" in o && "owner" in o;
+    const enc = v => {
+        if (v === null || typeof v !== "object") return typeof v === "function" ? undefined : v;
+        if (PIXI_OBJ(v)) return undefined;
+        if (typeof v.name === "string" && GRE.data.byName[v.name.toLowerCase()] === v) return { $d: v.name };
+        if (ids.has(v)) return { $r: ids.get(v) };
+        if (pilha.has(v)) return undefined;
+        const carta = !Array.isArray(v) && ehCarta(v); if (carta) ids.set(v, ids.size + 1);
+        pilha.add(v);
+        let out;
+        if (Array.isArray(v)) out = v.map(x => { const e = enc(x); return e === undefined ? null : e; });
+        else {
+            out = {}; for (const k of Object.keys(v)) { const e = enc(v[k]); if (e !== undefined) out[k] = e; }
+            if (carta) out.$c = ids.get(v); if (v instanceof GRE.Duelist) out.$p = 1;
+        }
+        pilha.delete(v); return out;
+    };
+    return enc(v0);
+}
+function decodificar(v0) {
+    const cartas = new Map(), pega = id => { if (!cartas.has(id)) cartas.set(id, {}); return cartas.get(id); };
+    const dec = v => {
+        if (v === null || typeof v !== "object") return v;
+        if (Array.isArray(v)) return v.map(dec);
+        if (v.$d) return GRE.data.byName[v.$d.toLowerCase()];
+        if (v.$r) return pega(v.$r);
+        const out = v.$c ? pega(v.$c) : v.$p ? Object.create(GRE.Duelist.prototype) : {};
+        for (const k of Object.keys(v)) if (k !== "$c" && k !== "$p") out[k] = dec(v[k]);
+        return out;
+    };
+    return dec(v0);
+}
+const FORA = new Set(["tempDisplayObjectParent", "transform", "alpha", "visible", "renderable", "parent", "worldAlpha", "filterArea", "filters", "isSprite", "isMask", "children", "sortableChildren", "sortDirty", "lpGhost", "lpShown"]);
+Scene_GREDuel.prototype.estadoDuelo = function() {
+    const e = {}; for (const k of Object.keys(this)) if (!k.startsWith("_") && !FORA.has(k)) e[k] = this[k];
+    e._drops = this._drops; e.terreno = GRE.terrain;
+    return codificar(e);
+};
+Scene_GREDuel.prototype.guardarDuelo = function() {
+    if (!GRE.cfg.mapa || !GRE.cfg.chave || this.over || this._retomando) return;
+    let txt; try { txt = JSON.stringify(this.estadoDuelo()); } catch (e) { return console.error("GRE: não guardou o duelo", e); }
+    if (txt === GRE._ultimoSalvo) return;
+    GRE._ultimoSalvo = txt; GRE._temSalvo = true;
+    GRE.dueloSalvo = { chave: GRE.cfg.chave, cfg: Object.assign({}, GRE.cfg), estado: JSON.parse(txt), quando: Date.now() };
+    StorageManager.saveObject(SALVO, GRE.dueloSalvo).catch(e => console.error("GRE: não guardou o duelo", e));
+};
+const _setupD = Scene_GREDuel.prototype.setupDuel;
+Scene_GREDuel.prototype.setupDuel = function() {
+    const r = GRE.retomarDuelo; GRE.retomarDuelo = null;
+    if (!r) return _setupD.call(this);
+    try {
+        const e = decodificar(r.estado);
+        Object.assign(GRE.cfg, r.cfg); GRE.terrain = e.terreno || null; delete e.terreno;
+        this._dropsSalvos = e._drops; delete e._drops;
+        Object.assign(this, e);
+        this.lpShown = [this.p[0].lp, this.p[1].lp]; this.lpGhost = [this.p[0].lp, this.p[1].lp];
+        GRE.scene = this; this._retomado = true;
+        for (const d of this.p) for (const z of ["deck", "hand", "mon", "spl", "gy", "ban"]) for (const c of d[z] || []) if (c && c.data) GRE.cardBitmap(c.data);
+        GRE.backBitmap();
+    } catch (err) { console.error("GRE: duelo salvo com defeito, começa de novo", err); GRE.apagarDueloSalvo(); this.p = null; return _setupD.call(this); }
+};
+const _startD = Scene_GREDuel.prototype.start;
+Scene_GREDuel.prototype.start = function() {
+    if (!this._retomado) return _startD.call(this);
+    Scene_Base.prototype.start.call(this);
+    this.startFadeIn(this.fadeSpeed(), false);
+    if (this._dropsSalvos) this._drops = this._dropsSalvos;
+    this._dirty = true; this.toast("Duelo retomado — turno " + this.turn);
+    if (this.cur === 1 && !this.over) { this._aiPhase = "summon"; this._queue.push(() => this.aiStep()); }
+};
+const _updD = Scene_GREDuel.prototype.update;
+Scene_GREDuel.prototype.update = function() {
+    _updD.call(this);
+    // guarda quando a vez é sua e nada está acontecendo (a cada 1 s, só se mudou algo)
+    if (this.p && this.cur === 0 && !this.over && ++this._guardaT % 60 === 0 && !this.busy() && this._mode === "idle" && !this._menu && !this._choice && /main|battle/.test(this.phase || "")) this.guardarDuelo();
+};
+Scene_GREDuel.prototype._guardaT = 0;
+// Chamado por GRE_Menu no fim de cada duelo, antes de gravar o perfil.
+GRE.historiaFim = win => {
+    const c = GRE.cfg, h = hist(); GRE.ganhou = win || !!GRE.primeiraVez; /* perder a revanche não esconde a cena do chefe */ if (!c.mapa || !win || !h) return;
+    const antes = new Set(GRE.caps.flatMap(k => (k.lugares || []).flatMap(L => L.duelistas.filter(d => GRE.duelistaVisivel(d.k)).map(d => d.k))));
+    h.venceu[c.opp + "|" + c.oppPhase] = 1;
+    GRE.novos = GRE.caps.flatMap(k => (k.lugares || []).filter(L => !L.chefe).flatMap(L => L.duelistas.filter(d => !antes.has(d.k) && GRE.duelistaVisivel(d.k)).map(d => d.nome)));
+    if ($gameMap) $gameMap.requestRefresh();
+    if (c.chefe !== null && !chefeOk(c.chefe)) { h.chefes[GRE.caps[c.chefe].id] = 1; GRE.primeiraVez = true; GRE.perfil.dp += GRE.caps[c.chefe].dp; }
+};
+// "Ver as cartas dele": abre o álbum do duelista
+GRE.verDuelista = (key, deck) => { GRE.abrirDuelista = { key, deck }; GRE.loadDeck(key); SceneManager.push(Scene_GRERecipes); };
+// Chefe: devolve true se já pode ser desafiado; senão explica o que falta.
+GRE.chefeLiberado = i => {
+    const n = falta(i); if (!n) return true;
+    say(GRE.caps[i].chefe, GRE.caps[i].espera, "(Vença mais " + n + (n === 1 ? " duelista" : " duelistas") + " deste lugar para desafiar o chefe.)"); return false;
+};
+
+// ---------------------------------------------------------------- portal e guia
+// GRE.portal agora abre o mapa-múndi (GRE_Mundo.js); esta lista fica de reserva.
+GRE.portalLista = interp => {
+    const op = GRE.caps.map((c, i) => (aberto(i) ? (chefeOk(i) ? "✔ " : "") + c.nome + "  (level " + c.level + ")" : "???  (vença " + GRE.caps[i - 1].chefe + ")"));
+    say("Portal Dimensional", "Para qual era você quer viajar?");
+    $gameMessage.setChoices([...op, "Ficar aqui"], 0, op.length); $gameMessage.setChoiceBackground(0); $gameMessage.setChoicePositionType(1);
+    $gameMessage.setChoiceCallback(n => {
+        if (n >= op.length) return;
+        if (!aberto(n)) { SoundManager.playBuzzer(); return; }
+        AudioManager.playSe({ name: "Teleport", volume: 80, pitch: 100, pan: 0 });
+        const c = GRE.caps[n]; $gamePlayer.reserveTransfer(c.mapa, c.x, c.y, 8, 2);
+    });
+    interp.setWaitMode("message");
+};
+GRE.guia = interp => {
+    const i = GRE.caps.findIndex((c, k) => aberto(k) && !chefeOk(k)), g = "Solomon Muto";
+    if (i < 0) say(g, "As sete Relíquias estão seguras. Você salvou todas as eras!", "Mas um duelista nunca para de treinar, não é?");
+    else {
+        const c = GRE.caps[i], n = falta(i);
+        say(g, "Seu próximo destino é: " + c.nome + ".", n ? "Você já venceu " + vencidos(i) + " duelistas de lá. Faltam " + n + " para chegar ao chefe." : "Você já pode enfrentar o chefe: " + c.chefe + "!",
+            "É bom estar perto do level " + c.level + ". Você está no level " + GRE.perfil.level + ".");
+    }
+    interp.setWaitMode("message");
+};
+
+// Nome em cima do duelista: dourado, ou verde com ✔ depois de vencido.
+GRE.nomeNoMapa = ev => {
+    const h = hist(), m = /^(duelista|chefe)\s+(.+)$/.exec(ev.note.trim()); if (!m) return null;
+    const ok = h && h.venceu[m[2]];
+    return { texto: (ok ? "✔ " : "") + ev.name, cor: ok ? "#9dff9d" : m[1] === "chefe" ? "#ff9a7a" : "#e8c25a" };
+};
+
+// Save feito num mapa que mudou: volta para a entrada dele, para não ficar preso no cenário.
+Scene_Load.prototype.reloadMapIfUpdated = function() {
+    if ($gameSystem.versionId() === $dataSystem.versionId) return;
+    const c = GRE.caps.find(k => k.mapa === $gameMap.mapId());
+    $gamePlayer.reserveTransfer(c ? c.mapa : $dataSystem.startMapId, c ? c.x : $dataSystem.startX, c ? c.y : $dataSystem.startY, 2, 0);
+    $gamePlayer.requestMapReload();
+};
+})();

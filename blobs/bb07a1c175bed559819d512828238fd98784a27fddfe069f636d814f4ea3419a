@@ -1,0 +1,98 @@
+{
+ "personagem": "Pegasus",
+ "era": "DM",
+ "fonte": "Yugipedia - Pegasus's Decks (anime)",
+ "decks": {
+  "Duelist Kingdom Deck": {
+   "monstros": [
+    "Dark Rabbit",
+    "Flying Elephant",
+    "Illusionist Faceless Mage",
+    "Illusionist Faceless Mage",
+    "Killer Needle",
+    "Parrot Dragon",
+    "Parrot Dragon",
+    "Red Archery Girl",
+    "Ryu-Ran",
+    "Ryu-Ran",
+    "Toon Alligator",
+    "Toon Alligator",
+    "Thousand-Eyes Idol",
+    "Thousand-Eyes Idol",
+    "Dark-Eyes Illusionist",
+    "Dragon Piper",
+    "Jigen Bakudan",
+    "Blue-Eyes Toon Dragon",
+    "Manga Ryu-Ran",
+    "Manga Ryu-Ran",
+    "Toon Mermaid",
+    "Toon Mermaid",
+    "Toon Summoned Skull",
+    "Toon Summoned Skull"
+   ],
+   "magias": [
+    "Black Illusion Ritual",
+    "Eye of Illusion",
+    "Magical Neutralizing Force Field",
+    "Negative Energy",
+    "Shine Palace",
+    "Toon World",
+    "Toon World"
+   ],
+   "armadilhas": [
+    "Doppelganger",
+    "Dragon Capture Jar",
+    "Gorgon's Eye",
+    "Prophecy",
+    "Sun Shower",
+    "Tears of a Mermaid",
+    "Trap Displacement"
+   ],
+   "extra": [
+    "Bickuribox",
+    "Thousand-Eyes Restrict"
+   ],
+   "rituais": [
+    "Relinquished"
+   ],
+   "faltando": []
+  },
+  "Waking the Dragons Deck": {
+   "monstros": [
+    "Toon Alligator",
+    "Toon Alligator",
+    "Blue-Eyes Toon Dragon",
+    "Toon Dark Magician Girl",
+    "Toon Dark Magician Girl",
+    "Toon Masked Sorcerer",
+    "Toon Masked Sorcerer",
+    "Toon Summoned Skull",
+    "Toon Mermaid",
+    "Manga Ryu-Ran",
+    "Toon Gemini Elf",
+    "Toon Goblin Attack Force",
+    "Thousand-Eyes Idol"
+   ],
+   "magias": [
+    "Black Illusion Ritual",
+    "Toon Rollback",
+    "Toon Table of Contents",
+    "Toon Table of Contents",
+    "Toon World",
+    "Toon World",
+    "Shine Palace"
+   ],
+   "armadilhas": [
+    "Toon Mask",
+    "Dragon Capture Jar"
+   ],
+   "extra": [
+    "Thousand-Eyes Restrict"
+   ],
+   "rituais": [
+    "Relinquished"
+   ],
+   "faltando": []
+  }
+ }
+}
