@@ -1,0 +1,185 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Missões dos rituais
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js (não ligar na lista de plugins).
+ * Cada ritual farmável (versão amarela/laranja, data/gre/cartas_amarelas.json) é ganho numa missão própria:
+ * um duelo contra um oponente ligado ao monstro, com o deck verdadeiro dele e às vezes uma condição
+ * (vencer com vida mínima ou em poucos turnos). Liberam no level GRE.LEVEL_MISSAO_RITUAL (40).
+ * A primeira vitória sempre dá a carta; depois ela cai em 30% das vitórias (farm).
+ * Progresso: GRE.perfil.missoes = { "nome do ritual": vitórias }.
+ * Abre pelo botão "Missões" do menu principal e do menu do mapa.
+ */
+(() => {
+"use strict";
+const GRE = window.GRE;
+const W = () => Graphics.width, H = () => Graphics.height, GOLD = "#e8c25a";
+const inR = (x, y, r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+const CHANCE_REPETIR = 0.3, SHINATO_LEVEL = 45, SHINATO_MISSOES = 10;
+const TAB = { DM: "neutro", ATEM: "egito", GX: "moderno" };
+
+// ritual (nome em inglês) -> oponente, deck, condição e a história da missão
+const MISSOES = [
+    { r: "Super War-Lion", opp: "egito_pradaria", deck: "Deck da Pradaria", txt: "O leão de guerra ruge nas pradarias do Egito. Vença o Mago da Pradaria para domá-lo." },
+    { r: "Zera the Mant", opp: "yami_marik", deck: "Anime Deck", lp: 2000, txt: "Zera virou o maior dos demônios. Só quem resiste às trevas de Yami Marik pode selá-lo." },
+    { r: "Black Luster Soldier", opp: "yami_yugi", deck: "Waking the Dragons Deck", lp: 4000, txt: "O Soldado do Brilho Negro só serve a um duelista digno. Prove isso contra o próprio Yami Yugi." },
+    { r: "Fiend's Mirror", opp: "yami_bakura", deck: "Disruption Deck", txt: "Um espelho prende almas no Anel do Milênio. Vença Yami Bakura e quebre o reflexo." },
+    { r: "Performance of Sword", opp: "egito_jono", deck: "Deck do Soldado", turnos: 12, txt: "A dança das espadas é treinada no quartel do palácio. Vença Jono em até 12 turnos." },
+    { r: "Hungry Burger", opp: "joey_wheeler", deck: "Deck 1", txt: "O Joey jura que o Hambúrguer Faminto é dele. Vença e leve o lanche." },
+    { r: "Skull Guardian", opp: "egito_seto", deck: "Deck do Sacerdote", lp: 3000, txt: "O Guardião Caveira protege as tumbas do sacerdote Seto. Vença sem cair abaixo de 3000 de vida." },
+    { r: "Chakra", opp: "egito_sebek", deck: "Deck do Crocodilo", txt: "Sebek invocou Chakra nos esgotos do palácio. Derrote-o antes que o demônio desperte." },
+    { r: "Crab Turtle", opp: "mako_tsunami", deck: "Deck", txt: "A Tartaruga Caranguejo vive no fundo do mar. Mako Tsunami só a entrega a quem o vencer." },
+    { r: "Garma Sword", opp: "egito_deserto", deck: "Deck do Deserto", turnos: 14, txt: "A Espada Garma está enterrada nas dunas. Vença o Mago do Deserto em até 14 turnos." },
+    { r: "Javelin Beetle", opp: "weevil_underwood", deck: "Deck 2", txt: "Weevil guarda o Besouro Lanceiro na floresta de insetos. Esmague a colmeia dele." },
+    { r: "Fortress Whale", opp: "egito_mar", deck: "Deck do Mar", txt: "A Baleia Fortaleza dorme no mar do Egito. Vença o Mago do Mar para acordá-la." },
+    { r: "Dokurorider", opp: "bonz", deck: "Duelist Kingdom Deck", txt: "O motoqueiro caveira corre no cemitério do Bonz. Vença os zumbis e ganhe a moto." },
+    { r: "Magician of Black Chaos", opp: "yugi_anime", deck: "Battle City Deck", lp: 3000, txt: "O Mago do Caos Negro nasce da magia mais forte do Yugi. Vença o deck da Cidade das Batalhas com 3000 de vida." },
+    { r: "Cyber Angel Benten", opp: "alexis_rhodes", deck: "Cyber Girl Deck", txt: "Alexis ensaia o ritual dos Anjos Cibernéticos. Vença a rainha da Obelisco Azul." },
+    { r: "Cyber Angel Dakini", opp: "alexis_rhodes", deck: "Cyber Girl Deck", lp: 4000, txt: "Dakini é o anjo mais forte da Alexis. Vença sem cair abaixo de 4000 de vida." },
+    { r: "Cyber Angel Idaten", opp: "tea_gardner", deck: "Deck 2", turnos: 15, txt: "A Tea treina dança com Idaten. Acompanhe o ritmo e vença em até 15 turnos." },
+    { r: "Lord of the Red", opp: "atticus_rhodes", deck: "Dragon Deck", lp: 3000, txt: "O Senhor Vermelho comanda os dragões. Vença os dragões do Atticus com 3000 de vida." },
+    { r: "The Masked Beast", opp: "arkana", deck: "Deck", txt: "A Besta Mascarada é a última atração do mágico Arkana. Termine o show dele." },
+    { r: "Shinato, King of a Higher Plane", opp: "egito_heishin", deck: "Deck do Alto Sacerdote", lp: 4000, turnos: 20, especial: true,
+      txt: "Shinato, rei de um plano superior, só desce para quem já provou o valor em muitas missões. Derrote Heishin com 4000 de vida em até 20 turnos." },
+];
+GRE.MISSOES = MISSOES;
+
+const perfil = () => GRE.perfil && (GRE.perfil.missoes = GRE.perfil.missoes || {}, GRE.perfil);
+const carta = m => GRE.data && GRE.data.byName[m.r.toLowerCase() + " (amarela)"];
+// magia de ritual que invoca a versão azul do mesmo monstro (a primeira vitória também dá uma)
+const magia = m => {
+    if (m._sp !== undefined) return m._sp;
+    const ok = s => { const t = s.desc || "", any = t.match(/any (.*?) Ritual Monster/); return t.includes('"' + m.r + '"') || !!any && (any[1].match(/"[^"]+"/g) || []).some(q => m.r.includes(q.slice(1, -1))); };
+    return (m._sp = Object.values(GRE.data.byName).find(c => c.type === "Spell Card" && c.race === "Ritual" && !c.versao && ok(c)) || null);
+};
+GRE.missaoMagia = magia;
+const feitas = () => { const p = perfil(); return p ? MISSOES.filter(m => p.missoes[m.r]).length : 0; };
+const nomeOpp = m => { const i = (GRE.indice || []).find(x => x.key === m.opp); return i ? i.personagem : m.opp; };
+const eraOpp = m => { const i = (GRE.indice || []).find(x => x.key === m.opp); return i ? i.era : "DM"; };
+GRE.missaoCondicao = m => [m.lp && "vida mínima " + m.lp, m.turnos && "até " + m.turnos + " turnos"].filter(Boolean).join(" · ") || "vencer o duelo";
+// devolve null se a missão está liberada, ou o motivo de estar fechada
+GRE.missaoFechada = m => {
+    const p = perfil(), lv = p ? p.level : 1;
+    if (lv < GRE.LEVEL_MISSAO_RITUAL) return "Level " + GRE.LEVEL_MISSAO_RITUAL;
+    if (m.especial && lv < SHINATO_LEVEL) return "Level " + SHINATO_LEVEL;
+    if (m.especial && feitas() < SHINATO_MISSOES) return "Cumpra " + SHINATO_MISSOES + " missões (" + feitas() + ")";
+    return null;
+};
+
+// ---------------------------------------------------------------- duelo da missão
+GRE.iniciarMissao = m => {
+    const nome = GRE.usarMeuDeck();
+    if (!nome) return "Seu deck precisa ter de 40 a 60 cartas. Monte no Editor de Deck.";
+    GRE.loadDeck(m.opp);
+    Object.assign(GRE.cfg, { playerDeck: "meu", playerPhase: nome, opp: m.opp, oppPhase: m.deck, board: TAB[eraOpp(m)] || "neutro", mapa: false, chefe: null, missao: m });
+    GRE.returnTo = "pop";
+    const go = () => (GRE.isReady() && GRE.data.decks[m.opp] && GRE.data.decks.meu) ? SceneManager.push(Scene_GREDuel) : setTimeout(go, 50);
+    go(); return null;
+};
+// na missão o oponente usa sempre o deck verdadeiro e não solta as cartas comuns
+const _fase = GRE.faseDeck; GRE.faseDeck = (k, d) => (GRE.cfg.missao ? 2 : _fase(k, d));
+const _premiar = GRE.premiar; GRE.premiar = (...a) => (GRE.cfg.missao ? [] : _premiar(...a));
+const _term = Scene_GREDuel.prototype.terminate;
+Scene_GREDuel.prototype.terminate = function() { _term.call(this); if (!(SceneManager._nextScene instanceof Scene_GREDuel)) GRE.cfg.missao = null; }; // a revanche continua sendo missão
+
+const _finish = Scene_GREDuel.prototype.finish;
+Scene_GREDuel.prototype.finish = function(winner, reason) {
+    const first = !this.over, m = GRE.cfg.missao;
+    _finish.call(this, winner, reason);
+    if (!first || !m || !perfil() || !this._reward) return;
+    const p = perfil(), r = this._reward, lp = this.p[0].lp, falhou = (m.lp && lp < m.lp) ? "vida abaixo de " + m.lp : (m.turnos && this.turn > m.turnos) ? "passou de " + m.turnos + " turnos" : null;
+    r.cards = [];
+    if (!r.win) r.receita = { texto: "Missão não cumprida. Tente de novo!", nova: false };
+    else if (falhou) r.receita = { texto: "Venceu, mas a missão falhou: " + falhou + ".", nova: false };
+    else {
+        const vez = (p.missoes[m.r] || 0) + 1, c = carta(m); p.missoes[m.r] = vez;
+        if (c && (vez === 1 || Math.random() < CHANCE_REPETIR)) { r.cards.push({ data: c, nova: !GRE.owned(c) }); GRE.addCard(c); }
+        const sp = vez === 1 && magia(m); if (sp) { r.cards.push({ data: sp, nova: !GRE.owned(sp) }); GRE.addCard(sp); }
+        r.receita = { texto: vez === 1 ? "MISSÃO CUMPRIDA!" : r.cards.length ? "Missão cumprida de novo: o ritual apareceu!" : "Missão cumprida. O ritual não apareceu desta vez (30%).", nova: true };
+    }
+    GRE.savePerfil(); this.showReward();
+};
+
+// ---------------------------------------------------------------- tela das missões
+class Scene_GREMissoes extends Scene_Base {
+    create() {
+        super.create();
+        this._bg = new Sprite(new Bitmap(W(), H())); GRE.ui.paintBackground(this._bg.bitmap, 7); this.addChild(this._bg);
+        this._ui = new Sprite(new Bitmap(W(), H())); this.addChild(this._ui);
+        this._sel = 0; this._hover = null; this._msg = ""; this._dirty = true;
+    }
+    rects() { return MISSOES.map((m, i) => ({ m, i, r: { x: 26 + (i % 4) * 196, y: 92 + Math.floor(i / 4) * 116, w: 184, h: 106 } })); }
+    btn() { return { x: 836, y: 600, w: 418, h: 54 }; }
+    back() { return { x: 26, y: H() - 62, w: 170, h: 46 }; }
+    update() {
+        super.update();
+        const mx = TouchInput.x, my = TouchInput.y; let hov = null;
+        for (const it of this.rects()) if (inR(mx, my, it.r)) hov = it.i;
+        if (inR(mx, my, this.btn())) hov = "go"; if (inR(mx, my, this.back())) hov = "back";
+        if (hov !== this._hover) { this._hover = hov; this._dirty = true; }
+        if (Input.isTriggered("cancel") || TouchInput.isCancelled() || (TouchInput.isTriggered() && hov === "back")) { SoundManager.playCancel(); SceneManager.pop(); return; }
+        if (TouchInput.isTriggered() && typeof hov === "number") { SoundManager.playCursor(); this._sel = hov; this._msg = ""; this._dirty = true; }
+        if (TouchInput.isTriggered() && hov === "go") {
+            const m = MISSOES[this._sel], f = GRE.missaoFechada(m);
+            if (f) { SoundManager.playBuzzer(); this._msg = "Fechada: " + f + "."; }
+            else { const e = GRE.iniciarMissao(m); if (e) { SoundManager.playBuzzer(); this._msg = e; } else SoundManager.playOk(); }
+            this._dirty = true;
+        }
+        if (!this._ok && GRE.isReady() && GRE.perfil) { this._ok = true; this._dirty = true; }
+        if (this._dirty) this.draw();
+    }
+    thumb(b, c, x, y, w, h, apagada) {
+        if (!c) return;
+        const bm = GRE.cardBitmap(c), put = () => { const ctx = b.context; ctx.save(); if (apagada) ctx.filter = "grayscale(1) brightness(0.45)"; ctx.drawImage(bm._canvas || bm._image, 0, 0, bm.width, bm.height, x, y, w, h); ctx.restore(); b.baseTexture.update(); };
+        bm.isReady() ? put() : bm.addLoadListener(put);
+    }
+    draw() {
+        this._dirty = false;
+        const b = this._ui.bitmap, ctx = b.context, p = perfil(); b.clear();
+        b.fontFace = $gameSystem ? $gameSystem.mainFontFace() : "rm-main"; b.outlineWidth = 4;
+        b.fontSize = 34; b.fontBold = true; b.textColor = GOLD; b.drawText("Missões dos Rituais", 0, 22, W(), 48, "center"); b.fontBold = false;
+        b.fontSize = 16; b.textColor = "#cfd8ff"; b.drawText(feitas() + " de " + MISSOES.length + " cumpridas  ·  liberam no level " + GRE.LEVEL_MISSAO_RITUAL, 0, 62, W(), 24, "center");
+        if (!GRE.isReady() || !p) { b.fontSize = 22; b.drawText("Carregando...", 0, 320, W(), 30, "center"); b.baseTexture.update(); return; }
+        for (const { m, i, r } of this.rects()) {
+            const f = GRE.missaoFechada(m), n = p.missoes[m.r] || 0, sel = i === this._sel, c = carta(m);
+            ctx.fillStyle = sel ? "rgba(60,44,10,0.95)" : this._hover === i ? "rgba(30,36,70,0.95)" : "rgba(12,16,36,0.9)"; ctx.fillRect(r.x, r.y, r.w, r.h);
+            ctx.strokeStyle = sel ? GOLD : n ? "#7fd67f" : "rgba(232,194,90,0.35)"; ctx.lineWidth = sel ? 3 : 2; ctx.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+            this.thumb(b, c, r.x + 8, r.y + 8, 64, 90, !!f);
+            b.fontSize = 15; b.textColor = f ? "#8890aa" : "#ffffff";
+            let line = "", ly = r.y + 6; const nm = c ? GRE.ptName(c) : m.r;
+            for (const w of nm.split(" ")) { if (line && b.measureTextWidth(line + w) > 102) { b.drawText(line, r.x + 78, ly, 104, 20); ly += 18; line = ""; } line += w + " "; }
+            b.drawText(line, r.x + 78, ly, 104, 20);
+            b.fontSize = 13; b.textColor = f ? "#ff9d9d" : n ? "#9dff9d" : GOLD;
+            b.drawText(f ? f : n ? "✔ cumprida ×" + n : "nova missão", r.x + 78, r.y + 80, 104, 20);
+        }
+        const m = MISSOES[this._sel], c = carta(m), f = GRE.missaoFechada(m), x = 836, y = 92, w = 418;
+        ctx.fillStyle = "rgba(10,14,32,0.94)"; ctx.fillRect(x, y, w, 496); ctx.strokeStyle = GOLD; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, 494);
+        this.thumb(b, c, x + 14, y + 14, 150, 218, false);
+        b.fontSize = 22; b.textColor = GOLD; b.drawText(c ? GRE.ptName(c) : m.r, x + 176, y + 14, w - 188, 30);
+        b.fontSize = 15; b.textColor = "#cfd8ff";
+        if (c) { b.drawText((c.type === "Effect Monster" ? "Ritual laranja (com efeito)" : "Ritual amarelo") + "  ·  " + "★".repeat(Math.min(c.level, 12)), x + 176, y + 48, w - 188, 22); b.drawText("ATK " + c.atk + "  /  DEF " + c.def, x + 176, y + 70, w - 188, 22); }
+        b.textColor = "#ffffff"; b.drawText("Oponente: " + nomeOpp(m), x + 176, y + 104, w - 188, 22);
+        b.drawText("Deck: " + m.deck, x + 176, y + 126, w - 188, 22);
+        b.textColor = GOLD; b.drawText("Condição: " + GRE.missaoCondicao(m), x + 176, y + 156, w - 188, 22);
+        b.textColor = "#cfd8ff"; b.drawText("Você tem: " + (c ? GRE.owned(c) : 0), x + 176, y + 186, w - 188, 22);
+        b.fontSize = 17; b.textColor = "#ffffff";
+        let line = "", ly = y + 248;
+        for (const wd of m.txt.split(" ")) { if (line && b.measureTextWidth(line + wd) > w - 32) { b.drawText(line, x + 16, ly, w - 32, 24); ly += 24; line = ""; } line += wd + " "; }
+        b.drawText(line, x + 16, ly, w - 32, 24);
+        const sp = magia(m);
+        if (sp) { b.fontSize = 15; b.textColor = "#9fc3ff"; b.drawText("Magia de ritual (versão azul): " + GRE.ptName(sp), x + 16, y + 412, w - 32, 22); b.fontSize = 13; b.textColor = "#aab4d8"; b.drawText("Na Loja ou na Biblioteca. A amarela é invocada sem ela.", x + 16, y + 434, w - 32, 20); }
+        b.fontSize = 14; b.textColor = "#aab4d8"; b.drawText("1ª vitória: a carta e a magia de ritual. Depois: 30% de chance.", x + 16, y + 462, w - 32, 22);
+        if (this._msg) { b.fontSize = 15; b.textColor = "#ff9d9d"; b.drawText(this._msg, x - 420, 664, 836, 22, "right"); }
+        GRE.ui.button(b, this.btn(), f ? "Fechada: " + f : "Desafiar", this._hover === "go", !!f);
+        GRE.ui.button(b, this.back(), "Voltar", this._hover === "back", false);
+        b.baseTexture.update();
+    }
+}
+window.Scene_GREMissoes = Scene_GREMissoes;
+// botão "Missões" no menu principal e no menu do mapa, ao lado da Loja e da Biblioteca
+const _cartas = Scene_GREMenu.prototype.cartas;
+Scene_GREMenu.prototype.cartas = function() {
+    const l = _cartas.call(this); l[l.length - 1].push({ label: "Missões", go: () => SceneManager.push(Scene_GREMissoes) }); return l;
+};
+})();
