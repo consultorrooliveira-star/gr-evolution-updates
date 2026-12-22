@@ -1,0 +1,231 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Mapa-múndi de cada era
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js (não ligar na lista de plugins).
+ * O Portal Dimensional abre este mapa. Cada era tem o seu desenho; cada ponto é um lugar de um capítulo
+ * (data/gre/historia.json, campo "lugares", feito por GR_EVOLUTION\gerar_eras.py) e leva ao mapa andável,
+ * perto dos duelistas daquele lugar. Capítulo fechado fica coberto de névoa.
+ * Arte pronta (ChatGPT): pôr o nome do arquivo em ARTE (ex.: ARTE.yugi = "mundo_yugi") e a imagem em img/gre/mundo.
+ * Enquanto não houver arte, o mapa é desenhado aqui mesmo.
+ */
+(() => {
+"use strict";
+const GRE = window.GRE;
+const ARTE = {}; // era -> arquivo em img/gre/mundo (sem .png)
+const MX = 20, MY = 78, MW = 860, MH = 622; // área do mapa
+const PX = 896, PW = 368; // painel da direita
+// Onde fica cada lugar no desenho (mesma ordem de "lugares" no historia.json).
+const ERAS = [
+    { id: "yugi", nome: "Era do Yugi", caps: {
+        reino: [[150, 250], [310, 250], [230, 370], [230, 150]],
+        cidade: [[560, 250], [720, 250], [640, 350], [640, 150]],
+        dragoes: [[320, 478], [560, 478], [440, 588], [440, 520]] } },
+    { id: "atem", nome: "Era do Atem", caps: {
+        egito: [[240, 400], [620, 330], [400, 545], [690, 545], [430, 175]] } },
+    { id: "gx", nome: "Era GX", caps: {
+        academia: [[320, 260], [215, 390], [425, 390], [320, 545], [320, 170]],
+        sombria: [[600, 420], [770, 420], [685, 320], [685, 200]] } }
+];
+// Região de cada capítulo no desenho (para a névoa e o nome)
+const AREA = { reino: [230, 260, 170, 150], cidade: [640, 250, 150, 140], dragoes: [440, 520, 175, 85], egito: [430, 370, 400, 280], academia: [320, 360, 190, 230], sombria: [685, 330, 150, 190] };
+
+const hist = () => GRE.perfilDecks() && GRE.perfilDecks().historia;
+const capIdx = id => GRE.caps.findIndex(c => c.id === id);
+const venceu = k => !!(hist() && hist().venceu[k]);
+const eraAberta = e => Object.keys(e.caps).some(id => GRE.capAberto(capIdx(id)));
+const inR = (x, y, r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+
+// ---------------------------------------------------------------- desenhos (até chegar a arte do ChatGPT)
+function blob(c, cx, cy, rx, ry, seed, k = 0.12) {
+    c.beginPath();
+    for (let i = 0; i <= 64; i++) { const a = (i / 64) * Math.PI * 2, q = 1 + k * (Math.sin(a * 3 + seed) + 0.6 * Math.sin(a * 7 + seed * 2) + 0.3 * Math.sin(a * 13 + seed));
+        const x = cx + Math.cos(a) * rx * q, y = cy + Math.sin(a) * ry * q; i ? c.lineTo(x, y) : c.moveTo(x, y); }
+    c.closePath();
+}
+function ilha(c, cx, cy, rx, ry, seed, verde = "#4f9a46", areia = "#e6d08e") {
+    c.save(); blob(c, cx, cy, rx + 14, ry + 12, seed); c.fillStyle = "rgba(255,255,255,0.18)"; c.fill(); // espuma
+    blob(c, cx, cy, rx + 6, ry + 6, seed); c.fillStyle = areia; c.fill();
+    const g = c.createRadialGradient(cx - rx * 0.3, cy - ry * 0.3, 10, cx, cy, Math.max(rx, ry)); g.addColorStop(0, "#7cc865"); g.addColorStop(1, verde);
+    blob(c, cx, cy, rx - 4, ry - 6, seed); c.fillStyle = g; c.fill(); c.restore();
+}
+function mar(c, a = "#1d5b8f", b = "#0b2747") {
+    const g = c.createLinearGradient(0, 0, 0, 0 + MH); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(0, 0, MW, MH);
+    c.strokeStyle = "rgba(255,255,255,0.08)"; c.lineWidth = 2;
+    for (let y = 0 + 20; y < 0 + MH; y += 34) for (let x = 0 + ((y / 34) % 2) * 40; x < 0 + MW; x += 90) { c.beginPath(); c.arc(x, y, 12, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
+}
+function arvores(c, cx, cy, rx, ry, n, seed, cor = "#2f6e2c") {
+    let s = seed; const R = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    for (let i = 0; i < n; i++) { const a = R() * 6.28, r = Math.sqrt(R()) * 0.8, x = cx + Math.cos(a) * rx * r, y = cy + Math.sin(a) * ry * r;
+        c.fillStyle = "rgba(0,0,0,0.25)"; c.beginPath(); c.ellipse(x + 3, y + 5, 9, 5, 0, 0, 6.28); c.fill();
+        c.fillStyle = cor; c.beginPath(); c.arc(x, y, 8 + R() * 4, 0, 6.28); c.fill(); }
+}
+function castelo(c, x, y, cor = "#b9b3c8", teto = "#5a3b8c") {
+    c.fillStyle = cor; c.fillRect(x - 34, y - 20, 68, 34); for (const d of [-34, 22]) { c.fillRect(x + d, y - 42, 12, 56); c.fillStyle = teto; c.beginPath(); c.moveTo(x + d - 3, y - 42); c.lineTo(x + d + 6, y - 60); c.lineTo(x + d + 15, y - 42); c.fill(); c.fillStyle = cor; }
+    c.fillStyle = teto; c.beginPath(); c.moveTo(x - 38, y - 20); c.lineTo(x, y - 50); c.lineTo(x + 38, y - 20); c.fill(); c.fillStyle = "#3a2a1a"; c.fillRect(x - 7, y - 2, 14, 16);
+}
+function predios(c, x, y, w, h, seed) {
+    let s = seed; const R = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    c.fillStyle = "#59606e"; c.fillRect(x, y, w, h);
+    for (let i = x + 6; i < x + w - 14; i += 22) for (let j = y + 6; j < y + h - 14; j += 22) {
+        const hh = 12 + R() * 6; c.fillStyle = ["#8d96a8", "#a7b0c0", "#717a8c", "#c6b48a"][Math.floor(R() * 4)]; c.fillRect(i, j, 16, hh);
+        c.fillStyle = "rgba(255,240,170,0.7)"; c.fillRect(i + 3, j + 3, 3, 3); c.fillRect(i + 9, j + 7, 3, 3); }
+}
+function piramide(c, x, y, s) {
+    c.fillStyle = "#d9b25e"; c.beginPath(); c.moveTo(x - s, y); c.lineTo(x, y - s * 0.9); c.lineTo(x + s, y); c.fill();
+    c.fillStyle = "#b38a3c"; c.beginPath(); c.moveTo(x, y - s * 0.9); c.lineTo(x + s, y); c.lineTo(x + s * 0.25, y); c.fill();
+    c.strokeStyle = "rgba(90,60,20,0.35)"; c.lineWidth = 1; for (let k = 1; k < 6; k++) { const yy = y - (s * 0.9 * k) / 6, ww = s * (1 - k / 6); c.beginPath(); c.moveTo(x - ww, yy); c.lineTo(x + ww, yy); c.stroke(); }
+}
+const DESENHO = {
+    yugi(c) {
+        mar(c);
+        ilha(c, 230, 265, 150, 135, 1); arvores(c, 230, 265, 120, 100, 34, 7); castelo(c, 230, 140);
+        c.save(); blob(c, 640, 250, 150, 125, 3, 0.06); c.fillStyle = "#d8cfa8"; c.fill(); c.restore(); predios(c, 520, 160, 240, 170, 5);
+        c.fillStyle = "#3f4553"; c.fillRect(632, 120, 16, 50); c.fillStyle = "#9fd0ff"; c.fillRect(628, 112, 24, 12); // torre
+        ilha(c, 440, 525, 175, 78, 6, "#6f7f6a", "#cdbf96"); c.fillStyle = "rgba(60,140,200,0.75)"; c.fillRect(300, 518, 280, 10); c.fillRect(434, 462, 12, 120);
+        for (const [x, y] of [[380, 500], [500, 500], [380, 575], [500, 575]]) { c.fillStyle = "#c9c2b0"; c.fillRect(x - 5, y - 22, 10, 26); }
+    },
+    atem(c) {
+        const g = c.createLinearGradient(0, 0, 0, 0 + MH); g.addColorStop(0, "#f0cf86"); g.addColorStop(1, "#c99a4d"); c.fillStyle = g; c.fillRect(0, 0, MW, MH);
+        c.strokeStyle = "rgba(150,100,40,0.25)"; c.lineWidth = 3; for (let y = 0 + 40; y < 0 + MH; y += 46) { c.beginPath(); for (let x = 0; x <= 0 + MW; x += 20) c.lineTo(x, y + Math.sin(x / 60 + y) * 8); c.stroke(); }
+        c.save(); c.strokeStyle = "#2b7fb8"; c.lineWidth = 34; c.lineCap = "round"; c.beginPath(); c.moveTo(160, 0); c.bezierCurveTo(330, 260, 80, 420, 300, 0 + MH); c.stroke();
+        c.strokeStyle = "rgba(120,190,90,0.55)"; c.lineWidth = 70; c.globalCompositeOperation = "destination-over"; c.stroke(); c.restore();
+        piramide(c, 430, 175, 95); piramide(c, 560, 200, 50); piramide(c, 310, 205, 45);
+        c.fillStyle = "#e9d3a0"; c.fillRect(570, 290, 100, 50); for (let i = 0; i < 6; i++) { c.fillStyle = "#cdb27a"; c.fillRect(574 + i * 17, 296, 8, 44); } // templo
+        for (const [x, y] of [[360, 520], [400, 560], [440, 520]]) { c.fillStyle = "#b34a3a"; c.beginPath(); c.moveTo(x - 18, y + 14); c.lineTo(x, y - 12); c.lineTo(x + 18, y + 14); c.fill(); } // tendas
+        c.strokeStyle = "#8a6a3a"; c.lineWidth = 5; for (let k = 0; k < 4; k++) c.strokeRect(650 + k * 10, 510 + k * 9, 80 - k * 20, 70 - k * 18); // labirinto
+        arvores(c, 240, 400, 60, 70, 12, 3, "#3d8a3a");
+    },
+    gx(c) {
+        mar(c, "#1f6fa0", "#0b2f52");
+        ilha(c, 320, 370, 175, 215, 2); arvores(c, 320, 370, 150, 190, 46, 11);
+        c.fillStyle = "#e7e2d6"; c.fillRect(270, 150, 100, 46); c.fillStyle = "#2f62b8"; c.beginPath(); c.arc(320, 150, 30, Math.PI, 0); c.fill(); // prédio principal
+        for (const [x, cor] of [[230, "#c53b30"], [320, "#e0b62a"], [410, "#2f62b8"]]) { c.fillStyle = "#f2ede0"; c.fillRect(x - 22, 240, 44, 26); c.fillStyle = cor; c.fillRect(x - 24, 232, 48, 10); } // dormitórios
+        c.fillStyle = "#8a6440"; c.fillRect(300, 560, 40, 46); // cais
+        const r = c.createRadialGradient(685, 330, 10, 685, 330, 210); r.addColorStop(0, "rgba(190,90,255,0.95)"); r.addColorStop(0.5, "rgba(80,20,140,0.85)"); r.addColorStop(1, "rgba(10,0,30,0)");
+        c.fillStyle = r; c.beginPath(); c.arc(685, 330, 210, 0, 6.28); c.fill();
+        for (const [x, y, s] of [[600, 420, 46], [770, 420, 46], [685, 320, 30], [685, 205, 40]]) { c.fillStyle = "#4b2f66"; blob(c, x, y + 8, s, s * 0.5, x); c.fill(); c.fillStyle = "#7d5aa6"; blob(c, x, y, s, s * 0.42, x); c.fill(); }
+    }
+};
+function moldura(c) {
+    c.save(); c.strokeStyle = "#e0b040"; c.lineWidth = 4; c.strokeRect(MX - 2, MY - 2, MW + 4, MH + 4);
+    c.strokeStyle = "rgba(224,176,64,0.4)"; c.lineWidth = 1; c.strokeRect(MX + 6, MY + 6, MW - 12, MH - 12);
+    const v = c.createRadialGradient(MX + MW / 2, MY + MH / 2, MH * 0.35, MX + MW / 2, MY + MH / 2, MW * 0.65); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.45)");
+    c.fillStyle = v; c.fillRect(MX, MY, MW, MH); c.restore();
+}
+
+// ---------------------------------------------------------------- tela
+class Scene_GREMundo extends Scene_Base {
+    create() {
+        super.create(); const W = Graphics.width, H = Graphics.height;
+        const bg = new Sprite(new Bitmap(W, H)); GRE.ui.paintBackground(bg.bitmap); this.addChild(bg);
+        this._mapa = new Sprite(new Bitmap(W, H)); this.addChild(this._mapa);
+        this._ui = new Sprite(new Bitmap(W, H)); this.addChild(this._ui);
+        const aqui = GRE.caps.findIndex(c => c.mapa === ($gameMap && $gameMap.mapId())), prox = GRE.caps.findIndex((c, i) => GRE.capAberto(i) && !(hist() && hist().chefes[i]));
+        const cap = GRE.caps[aqui >= 0 ? aqui : prox >= 0 ? prox : 0];
+        this._era = Math.max(0, ERAS.findIndex(e => cap && e.caps[cap.id]));
+        this._sel = null; this._hov = null; this._t = 0; this._artes = {};
+        this.desenharMapa();
+    }
+    pontos() { // [{cap, i, lugar, x, y}]
+        const e = ERAS[this._era], out = [];
+        for (const id in e.caps) { const k = capIdx(id), c = GRE.caps[k]; if (!c || !c.lugares) continue;
+            c.lugares.forEach((l, i) => { const p = e.caps[id][i]; if (p) out.push({ k, c, i, l, x: MX + p[0], y: MY + p[1] }); }); }
+        return out;
+    }
+    desenharMapa() {
+        const b = this._mapa.bitmap, c = b.context, e = ERAS[this._era]; b.clear();
+        c.save(); c.beginPath(); c.rect(MX, MY, MW, MH); c.clip(); c.translate(MX, MY); // os desenhos usam a posição dentro do mapa
+        const arte = ARTE[e.id] && ImageManager.loadBitmap("img/gre/mundo/", ARTE[e.id]);
+        if (arte && arte.isReady()) c.drawImage(arte._image || arte._canvas, 0, 0, MW, MH); else { DESENHO[e.id](c); if (arte) this._esperaArte = arte; }
+        for (const id in e.caps) { // névoa nos capítulos fechados e nome de cada um
+            const k = capIdx(id), c2 = GRE.caps[k], [ax, ay, rx, ry] = AREA[id]; if (!c2) continue;
+            if (!GRE.capAberto(k)) { c.fillStyle = "rgba(20,18,34,0.78)"; blob(c, ax, ay, rx + 30, ry + 30, k, 0.08); c.fill(); }
+        }
+        c.restore(); moldura(c); b.baseTexture.update(); this._dirty = true;
+    }
+    update() {
+        super.update(); this._t++;
+        if (this._esperaArte && this._esperaArte.isReady()) { this._esperaArte = null; this.desenharMapa(); }
+        const x = TouchInput.x, y = TouchInput.y, P = this.pontos();
+        const hp = P.find(p => (p.x - x) ** 2 + (p.y - y) ** 2 < 24 * 24) || null, hb = this.botoes().find(q => inR(x, y, q.r)) || null;
+        const hov = hp ? "p" + hp.k + "_" + hp.i : hb ? hb.id : null; if (hov !== this._hov) { this._hov = hov; this._dirty = true; }
+        if (!SceneManager.isSceneChanging()) {
+            if (Input.isTriggered("cancel") || TouchInput.isCancelled()) { SoundManager.playCancel(); SceneManager.pop(); return; }
+            if (TouchInput.isTriggered()) {
+                if (hb && !hb.off) { hb.fn(); return; }
+                if (hp) { SoundManager.playCursor(); this._sel = { k: hp.k, i: hp.i }; this._dirty = true; }
+            }
+        }
+        if (this._t % 4 === 0) this._dirty = true; // pontos pulsando
+        if (this._dirty) this.desenharUI();
+    }
+    lugarSel() { if (!this._sel) return null; const c = GRE.caps[this._sel.k]; return { c, l: c.lugares[this._sel.i], k: this._sel.k }; }
+    botoes() {
+        const H = Graphics.height, out = [];
+        ERAS.forEach((e, i) => { const ab = eraAberta(e); out.push({ id: "era" + i, r: { x: MX + i * 220, y: 18, w: 210, h: 46 }, txt: ab ? e.nome : "???", off: !ab, on: i === this._era,
+            fn: () => { SoundManager.playCursor(); this._era = i; this._sel = null; this.desenharMapa(); } }); });
+        const s = this.lugarSel();
+        if (s) { const ab = GRE.capAberto(s.k); out.push({ id: "ir", r: { x: PX + 24, y: H - 190, w: PW - 48, h: 56 }, txt: ab ? "Viajar para cá" : "Lugar fechado", off: !ab, fn: () => this.viajar(s) }); }
+        out.push({ id: "praca", r: { x: PX + 24, y: H - 122, w: PW - 48, h: 46 }, txt: "Praça dos Duelistas", fn: () => this.praca() });
+        out.push({ id: "voltar", r: { x: PX + 24, y: H - 66, w: PW - 48, h: 46 }, txt: "Ficar aqui", fn: () => { SoundManager.playCancel(); SceneManager.pop(); } });
+        return out;
+    }
+    viajar(s) {
+        AudioManager.playSe({ name: "Teleport", volume: 80, pitch: 100, pan: 0 });
+        $gamePlayer.reserveTransfer(s.c.mapa, s.l.x, s.l.y, 8, 2); SceneManager.pop();
+    }
+    praca() { AudioManager.playSe({ name: "Teleport", volume: 80, pitch: 100, pan: 0 }); $gamePlayer.reserveTransfer($dataSystem.startMapId, 15, 11, 2, 2); SceneManager.pop(); }
+    desenharUI() {
+        this._dirty = false; const b = this._ui.bitmap, c = b.context, H = Graphics.height; b.clear();
+        b.fontFace = $gameSystem ? $gameSystem.mainFontFace() : "rm-main"; b.outlineWidth = 4; b.outlineColor = "rgba(0,0,0,0.85)";
+        // pontos
+        const pulso = 0.5 + 0.5 * Math.sin(this._t * 0.12);
+        for (const p of this.pontos()) {
+            const ab = GRE.capAberto(p.k), feitos = p.l.chefe ? (hist() && hist().chefes[p.k] ? 1 : 0) : p.l.duelistas.filter(d => venceu(d.k)).length, todos = feitos === p.l.duelistas.length;
+            const chefeOk = p.l.chefe && GRE.capFalta(p.k) === 0, sel = this._sel && this._sel.k === p.k && this._sel.i === p.i, hov = this._hov === "p" + p.k + "_" + p.i;
+            const cor = !ab ? "#6b6b78" : todos ? "#5fe07a" : p.l.chefe ? (chefeOk ? "#ff5a4a" : "#a05050") : "#ffcf4a";
+            if (ab && !todos && (!p.l.chefe || chefeOk)) { c.fillStyle = "rgba(255,230,140," + (0.25 * pulso) + ")"; c.beginPath(); c.arc(p.x, p.y, 22 + 6 * pulso, 0, 6.28); c.fill(); }
+            c.beginPath(); c.arc(p.x, p.y, sel || hov ? 17 : 14, 0, 6.28); c.fillStyle = cor; c.fill(); c.lineWidth = 3; c.strokeStyle = sel ? "#ffffff" : "#2a1a08"; c.stroke();
+            b.fontSize = 14; b.fontBold = true; b.textColor = "#1a1008"; b.outlineWidth = 0;
+            b.drawText(!ab ? "?" : todos ? "✔" : p.l.chefe ? "♛" : String(p.l.duelistas.length - feitos), p.x - 14, p.y - 10, 28, 20, "center"); b.outlineWidth = 4;
+            if (ab || sel || hov) { b.fontSize = 15; b.textColor = "#ffffff"; b.drawText(ab ? p.l.nome : "???", p.x - 110, p.y + 16, 220, 22, "center"); }
+            b.fontBold = false;
+        }
+        for (const id in ERAS[this._era].caps) { const k = capIdx(id); if (k < 0) continue; const [ax, ay, , ry] = AREA[id];
+            b.fontSize = 19; b.fontBold = true; b.textColor = GRE.capAberto(k) ? "#ffe7a0" : "#b0a8c8";
+            b.drawText(GRE.capAberto(k) ? GRE.caps[k].nome : "??? (vença " + GRE.caps[k - 1].chefe + ")", MX + ax - 200, MY + ay - ry - 34, 400, 26, "center"); b.fontBold = false; }
+        // painel
+        c.fillStyle = "rgba(12,14,30,0.9)"; c.fillRect(PX, MY, PW, H - MY - 20); c.strokeStyle = "#e0b040"; c.lineWidth = 2; c.strokeRect(PX + 1, MY + 1, PW - 2, H - MY - 22);
+        const s = this.lugarSel(); let y = MY + 16;
+        const linha = (t, cor, tam = 17, neg = false, dx = 0) => { b.fontSize = tam; b.fontBold = neg; b.textColor = cor; b.drawText(t, PX + 20 + dx, y, PW - 40 - dx, tam + 8); b.fontBold = false; y += tam + 10; };
+        const rosto = (k, x, yy, tam, oculto) => { // rosto pequeno do duelista (silhueta se ainda não apareceu)
+            const r = GRE.rosto && GRE.rosto(k); if (!r) return false; const bm = ImageManager.loadFace(r.f);
+            if (!bm.isReady()) { if (!this._esperaRosto) { this._esperaRosto = true; bm.addLoadListener(() => { this._esperaRosto = false; this.desenharMapa(); }); } return true; }
+            const i = r.x ? 0 : r.i; c.save(); if (oculto) c.filter = "brightness(0) opacity(0.75)"; b.blt(bm, (i % 4) * 144, Math.floor(i / 4) * 144, 144, 144, x, yy, tam, tam); c.restore();
+            c.strokeStyle = "#e0b040"; c.lineWidth = 1.5; c.strokeRect(x + 0.5, yy + 0.5, tam - 1, tam - 1); return true; };
+        if (!s) {
+            linha("Mapa do mundo", "#e8c25a", 24, true);
+            linha("Toque num lugar para ver", "#ffffff"); linha("quem duela lá.", "#ffffff"); y += 10;
+            linha("● amarelo: há duelistas", "#ffcf4a", 16); linha("● vermelho: o chefe", "#ff7a6a", 16); linha("● verde: todos vencidos", "#7dff9a", 16); linha("● cinza: ainda fechado", "#a9a2c4", 16);
+        } else {
+            const ab = GRE.capAberto(s.k);
+            linha(ab ? s.l.nome : "???", "#e8c25a", 24, true); linha(s.c.nome, "#a9b8e0", 16); linha("Level recomendado: " + s.c.level + "  ·  você: " + GRE.perfil.level, "#ffffff", 15); y += 6;
+            if (!ab) linha("Vença " + GRE.caps[s.k - 1].chefe + " para abrir.", "#ffb070");
+            else {
+                if (s.l.chefe) { const n = GRE.capFalta(s.k), ok = hist() && hist().chefes[s.k]; if (rosto(s.l.duelistas[0].k, PX + 20, y, 96, false)) y += 106; linha((ok ? "✔ " : "") + "Chefe: " + s.l.duelistas[0].nome, ok ? "#7dff9a" : "#ff8a7a", 18, true); linha((ok ? "Ganhou: " : "Prêmio: ") + s.c.reliquia, "#ffe08a", 15);
+                    if (n && !ok) linha("Vença mais " + n + (n === 1 ? " duelista" : " duelistas") + " daqui.", "#ffb070", 15); }
+                else for (const d of s.l.duelistas) { const vis = !GRE.duelistaVisivel || GRE.duelistaVisivel(d.k), tam = s.l.duelistas.length > 5 ? 36 : 42;
+                    const tem = rosto(d.k, PX + 20, y, tam, !vis); const y0 = y; y += (tam - 25) / 2;
+                    linha(!vis ? "???  (ainda não chegou)" : (venceu(d.k) ? "✔ " : "") + d.nome, !vis ? "#8a84a8" : venceu(d.k) ? "#7dff9a" : "#ffffff", 17, false, tem ? tam + 10 : 0); y = y0 + tam + 8; }
+            }
+        }
+        for (const q of this.botoes()) GRE.ui.button(b, q.r, q.txt, q.on || this._hov === q.id, q.off);
+        b.baseTexture.update();
+    }
+}
+window.Scene_GREMundo = Scene_GREMundo;
+// O Portal Dimensional (na Praça e em cada lugar) abre o mapa-múndi.
+GRE.portal = () => { SoundManager.playOk(); SceneManager.push(Scene_GREMundo); };
+})();
