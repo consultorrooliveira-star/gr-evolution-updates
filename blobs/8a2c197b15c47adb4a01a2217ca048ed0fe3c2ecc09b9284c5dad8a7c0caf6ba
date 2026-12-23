@@ -1,0 +1,81 @@
+{
+ "personagem": "Tristan Taylor",
+ "era": "DM",
+ "fonte": "Yugipedia - Tristan Taylor's Decks (anime)",
+ "decks": {
+  "Deck do Tristan": {
+   "monstros": [
+    "Cyber Commander",
+    "Launcher Spider",
+    "Sengenjin",
+    "Lava Battleguard",
+    "Swamp Battleguard",
+    "Armaill",
+    "Armaill",
+    "Armored Rat",
+    "Battle Ox",
+    "Dark Gray",
+    "Dark Gray",
+    "Dragon Statue",
+    "Eyearmor",
+    "Eyearmor",
+    "Fiend Sword",
+    "Kagemusha of the Blue Flame",
+    "Gate Deeg",
+    "Giant Soldier of Stone",
+    "Giant Soldier of Stone",
+    "Guardian of the Labyrinth",
+    "Hero of the East",
+    "Hyo",
+    "M-Warrior #1",
+    "M-Warrior #2",
+    "M-Warrior #2",
+    "Meotoko",
+    "Meotoko",
+    "Monster Egg",
+    "Moon Envoy",
+    "Mountain Warrior",
+    "Obese Marmot of Nefariousness",
+    "Ogre of the Black Shadow",
+    "Prevent Rat",
+    "Skull Stalker",
+    "Skull Stalker",
+    "Sleeping Lion",
+    "Sleeping Lion",
+    "Solitude",
+    "Stuffed Animal",
+    "Unknown Warrior of Fiend",
+    "Unknown Warrior of Fiend",
+    "Wolf Axwielder",
+    "Wood Clown",
+    "Goblin Attack Force",
+    "Goblin Attack Force",
+    "Goblin Attack Force",
+    "Muka Muka",
+    "Muka Muka"
+   ],
+   "magias": [
+    "Block Attack",
+    "Double Snare",
+    "Garma Sword Oath",
+    "The A. Forces",
+    "Axe of Despair",
+    "Black Pendant",
+    "Horn of the Unicorn",
+    "Megamorph"
+   ],
+   "armadilhas": [
+    "Enchanted Javelin",
+    "Negate Attack"
+   ],
+   "extra": [
+    "Super Roboyarou"
+   ],
+   "rituais": [],
+   "faltando": [
+    "Command Angel",
+    "Rare Metal Soul"
+   ]
+  }
+ }
+}
