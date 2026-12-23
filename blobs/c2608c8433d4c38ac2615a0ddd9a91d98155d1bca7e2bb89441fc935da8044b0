@@ -1,0 +1,78 @@
+{
+ "personagem": "Blair Flannigan",
+ "era": "GX",
+ "fonte": "Yugipedia - Blair Flannigan's Decks (anime)",
+ "decks": {
+  "Love Deck": {
+   "monstros": [
+    "Maiden in Love",
+    "Outstanding Dog Marron"
+   ],
+   "magias": [
+    "Monster Reincarnation"
+   ],
+   "armadilhas": [
+    "Beckoning Light",
+    "Pikeru's Circle of Enchantment"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Cupid's Kiss",
+    "Happy Marriage",
+    "Defense Maiden"
+   ]
+  },
+  "Lightsworn (Tag Force 3)": {
+   "monstros": [
+    "Judgment Dragon",
+    "Judgment Dragon",
+    "Lyla, Lightsworn Sorceress",
+    "Lyla, Lightsworn Sorceress",
+    "Ryko, Lightsworn Hunter",
+    "Ryko, Lightsworn Hunter",
+    "Garoth, Lightsworn Warrior",
+    "Garoth, Lightsworn Warrior",
+    "Lumina, Lightsworn Summoner",
+    "Lumina, Lightsworn Summoner",
+    "Wulf, Lightsworn Beast",
+    "Wulf, Lightsworn Beast",
+    "Jain, Lightsworn Paladin",
+    "Ehren, Lightsworn Monk",
+    "Aurkus, Lightsworn Druid",
+    "Jenis, Lightsworn Mender",
+    "Celestia, Lightsworn Angel",
+    "Shining Angel",
+    "Shining Angel",
+    "Card Trooper",
+    "Card Trooper"
+   ],
+   "magias": [
+    "Solar Recharge",
+    "Solar Recharge",
+    "Solar Recharge",
+    "Charge of the Light Brigade",
+    "Charge of the Light Brigade",
+    "Foolish Burial",
+    "Lightsworn Sabre",
+    "Lightsworn Sabre",
+    "Mystical Space Typhoon",
+    "Heavy Storm",
+    "Monster Reincarnation"
+   ],
+   "armadilhas": [
+    "Lightsworn Barrier",
+    "Lightsworn Barrier",
+    "Beckoning Light",
+    "Torrential Tribute",
+    "Bottomless Trap Hole",
+    "Mirror Force",
+    "Sakuretsu Armor",
+    "Solemn Judgment"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": []
+  }
+ }
+}
