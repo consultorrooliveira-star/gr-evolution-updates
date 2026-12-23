@@ -1,0 +1,31 @@
+{
+ "personagem": "Crump",
+ "era": "DM",
+ "fonte": "Yugipedia - Crump's Decks (anime)",
+ "decks": {
+  "Deck do Mundo Virtual": {
+   "monstros": [
+    "Bolt Penguin",
+    "Flying Penguin",
+    "Giant Red Seasnake",
+    "Nightmare Penguin",
+    "Penguin Torpedo"
+   ],
+   "magias": [
+    "Cold Wave",
+    "Ocean of Regeneration",
+    "Penguin Sword"
+   ],
+   "armadilhas": [
+    "Driving Snow",
+    "Gust"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Defender Iceberg",
+    "Revenge Sacrifice"
+   ]
+  }
+ }
+}

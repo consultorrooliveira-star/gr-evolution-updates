@@ -1,0 +1,26 @@
+{
+ "personagem": "Kemo",
+ "era": "DM",
+ "fonte": "Yugipedia - Kemo's Decks (anime)",
+ "decks": {
+  "Deck do Kaiba Fantasma": {
+   "monstros": [
+    "Blue-Eyes White Dragon",
+    "Blue-Eyes White Dragon",
+    "Blue-Eyes White Dragon",
+    "Grappler",
+    "Hitotsu-Me Giant",
+    "Mystic Horseman"
+   ],
+   "magias": [],
+   "armadilhas": [
+    "Negate Attack"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Defense Paralysis"
+   ]
+  }
+ }
+}

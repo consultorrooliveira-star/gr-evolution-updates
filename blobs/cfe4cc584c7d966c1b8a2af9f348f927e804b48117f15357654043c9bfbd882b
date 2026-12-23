@@ -1,0 +1,67 @@
+{
+ "personagem": "Panik",
+ "era": "DM",
+ "fonte": "Yugipedia - Panik's Decks (anime)",
+ "decks": {
+  "Deck do Castelo das Trevas": {
+   "monstros": [
+    "Dark Chimera",
+    "King of Yamimakai",
+    "Metal Guardian",
+    "Castle of Dark Illusions",
+    "Reaper of the Cards",
+    "Dark Chimera",
+    "Dark Chimera",
+    "Dragon Zombie",
+    "Dragon Zombie",
+    "King of Yamimakai",
+    "King of Yamimakai",
+    "Metal Guardian",
+    "Sorcerer of the Doomed",
+    "Sorcerer of the Doomed",
+    "The Snake Hair",
+    "The Snake Hair",
+    "Castle of Dark Illusions",
+    "Castle of Dark Illusions",
+    "Castle of Dark Illusions",
+    "Dark Artist",
+    "Dark Artist",
+    "Mask of Darkness",
+    "Pyramid Turtle",
+    "Pyramid Turtle",
+    "Reaper of the Cards",
+    "Sinister Serpent"
+   ],
+   "magias": [
+    "Cost Down",
+    "Cost Down",
+    "Dark Energy",
+    "Dark Factory of Mass Production",
+    "Dark Factory of Mass Production",
+    "Graceful Charity",
+    "Pot of Greed",
+    "Sword of Dark Destruction",
+    "Swords of Concealing Light",
+    "Swords of Concealing Light",
+    "Yami",
+    "Yami"
+   ],
+   "armadilhas": [
+    "Dark Mirror Force",
+    "Dark Mirror Force",
+    "Jar of Greed",
+    "Shadow Spell",
+    "Shadow Spell",
+    "Shadow Spell"
+   ],
+   "extra": [
+    "Barox"
+   ],
+   "rituais": [],
+   "faltando": [
+    "Chaos Shield",
+    "Shield Crash"
+   ]
+  }
+ }
+}

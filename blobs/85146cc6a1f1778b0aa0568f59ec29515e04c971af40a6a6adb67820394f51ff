@@ -1,0 +1,35 @@
+{
+ "personagem": "Johnson",
+ "era": "DM",
+ "fonte": "Yugipedia - Johnson's Decks (anime)",
+ "decks": {
+  "Deck do Mundo Virtual": {
+   "monstros": [
+    "Armaill",
+    "Curtain of the Dark Ones",
+    "Judge Man",
+    "Mystical Elf",
+    "One-Eyed Shield Dragon",
+    "Skelengel"
+   ],
+   "magias": [
+    "De-Fusion",
+    "Painful Choice",
+    "Pot of Greed",
+    "Reinforcement of the Army"
+   ],
+   "armadilhas": [],
+   "extra": [
+    "Dragoness the Wicked Knight",
+    "Kamionwizard"
+   ],
+   "rituais": [],
+   "faltando": [
+    "Hysteric Angel",
+    "Leading Question",
+    "Quick Attack",
+    "Sinister Justice"
+   ]
+  }
+ }
+}

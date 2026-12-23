@@ -1,0 +1,28 @@
+{
+ "personagem": "Gansley",
+ "era": "DM",
+ "fonte": "Yugipedia - Gansley's Decks (anime)",
+ "decks": {
+  "Deck do Mundo Virtual": {
+   "monstros": [
+    "Melchid the Four-Face Beast",
+    "Deepsea Warrior",
+    "Ipiria",
+    "Wall of Illusion",
+    "Yowie"
+   ],
+   "magias": [
+    "Offerings to the Doomed",
+    "Premature Burial"
+   ],
+   "armadilhas": [],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Ashingray",
+    "Rainbow Snake Eingana",
+    "Ruklamba the Spirit King"
+   ]
+  }
+ }
+}

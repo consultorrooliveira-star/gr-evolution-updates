@@ -1,0 +1,34 @@
+{
+ "personagem": "Leichter",
+ "era": "DM",
+ "fonte": "Yugipedia - Leichter's Decks (anime)",
+ "decks": {
+  "Deck do Mundo Virtual": {
+   "monstros": [
+    "Cyber Jar",
+    "Dreamsprite",
+    "Fire Princess",
+    "Hiro's Shadow Scout",
+    "Injection Fairy Lily",
+    "Jinzo",
+    "Satellite Cannon"
+   ],
+   "magias": [
+    "Emergency Provisions",
+    "Sebek's Blessing",
+    "Spring of Rebirth"
+   ],
+   "armadilhas": [
+    "Imperial Order",
+    "Life Absorbing Machine",
+    "Solemn Wishes"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Watch Tranquilizer",
+    "Mask of Perplexity"
+   ]
+  }
+ }
+}

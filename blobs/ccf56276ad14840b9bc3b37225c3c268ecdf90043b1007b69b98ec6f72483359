@@ -1,0 +1,35 @@
+{
+ "personagem": "Nezbitt",
+ "era": "DM",
+ "fonte": "Yugipedia - Nezbitt's Decks (anime)",
+ "decks": {
+  "Deck do Mundo Virtual": {
+   "monstros": [
+    "Cyber Falcon",
+    "Giga-Tech Wolf",
+    "Gradius",
+    "Ground Attacker Bugroth",
+    "Oni Tank T-34",
+    "Robotic Knight",
+    "Cannon Soldier",
+    "Gradius' Option",
+    "Machine King",
+    "Perfect Machine King"
+   ],
+   "magias": [
+    "Card of Sanctity",
+    "Clockwork Night",
+    "Short Circuit"
+   ],
+   "armadilhas": [
+    "Backup Soldier",
+    "Riryoku Field"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Recycling Plant"
+   ]
+  }
+ }
+}
