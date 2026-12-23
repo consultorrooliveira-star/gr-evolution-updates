@@ -1,0 +1,137 @@
+/*:
+ * @target MZ
+ * @plugindesc GR Evolution - efeitos que faltavam: Toons e as cartas dos decks do anime (carregado pelo GRE_Duelo, não precisa ligar na lista)
+ * @author Roger e Gustavo
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, K = GRE.K, H = K.h;
+const { SPELLS, TRAPS, EFX, isRitualMon, isSpell, isTrap, atkOf, defOf, nm, uniq, byAtk, live, shuffle, onField, faceUpField, magOf } = K;
+const { N, has, is, race, attr, mon, lvl, all, sorted, free, dice, weakFirst, tgt, kill1, fetch, keepOn, spellUp } = H;
+const up = c => c.faceUp, own = (s, c) => s.p[c.owner], foe = (s, c) => s.p[1 - c.owner];
+const spl = d => d.spl.filter(Boolean), cards = d => [...d.monsters(), ...spl(d)];
+const field = (s, d, l, title, fn) => (l.length ? s.choose(d, l, title, fn, "field") : null);
+const pick = (s, d, l, title, fn) => (l.length ? s.choose(d, uniq(sorted(l)), title, fn) : null);
+const hurt = (s, o, n, txt) => { s.damage(o.idx, n); return (txt ? txt + ": " : "") + n + " de dano em " + o.name; };
+const atEnd = (d, run) => (d.atEnd = d.atEnd || []).push(run);
+
+// ================================================================ Toons
+const isToon = c => !!c && mon(c) && (/Toon/.test(c.data.type) || /^toon /.test(nm(c)) || nm(c) === "manga ryu-ran" || nm(c) === "blue-eyes toon dragon");
+const toonWorld = d => d.spl.some(x => x && x.faceUp && nm(x) === "toon world");
+const foeToon = (s, c) => foe(s, c).monsters().some(t => up(t) && isToon(t));
+const TOON_NOTA = "precisa do Mundo Toon; não ataca no turno em que entra; ataca direto se o oponente não tiver Toons; some se o Mundo Toon sair do campo.";
+// base de todo Toon: direto se o oponente não tem Toon; obriga Toons a atacarem Toons; não ataca no turno em que entra
+const toonBase = (more = {}) => ({ nota: TOON_NOTA, toon: true,
+    cantAttack: (s, c) => c.summonTurn === s.turn,
+    direct: (s, c) => toonWorld(own(s, c)) && !foeToon(s, c),
+    taunt: (s, t, a) => isToon(a), ...more });
+// Toons que só entram por invocação especial da mão, com o Mundo Toon (n = monstros a oferecer)
+const toonSp = (n, more = {}) => toonBase({ noNormal: "Só com o Mundo Toon (invocação especial da mão)", atkCost: 500, ...more,
+    hand: { label: n ? "Invocar oferecendo " + n + " (Mundo Toon)" : "Invocar (Mundo Toon)", ai: (s, c, d) => n === 0 || weakFirst(d.monsters()).slice(0, n).every(x => atkOf(x) < (c.data.atk || 0)),
+        can: (s, c, d) => toonWorld(d) && !s.noSpec(d, c) && (n ? d.monsters().length >= n : free(d)),
+        run: (s, c, d) => { const go = () => { if (!s.bring(d, c)) return null; c.proper = true; return N(c) + " saltou do livro Toon!"; };
+            return n ? s.pickN(d, weakFirst(d.monsters()), n, "Escolha quem oferecer", l => { for (const x of l) s.sendToGy(x); return go(); }, "field") : go(); } } });
+const goblinRest = { after: (s, a, t, me) => { if (!me || a.zone !== "mon") return null; a.pos = "def"; a.gobT = s.turn + 2; return N(a) + " foi descansar na defesa"; }, noPos: (s, y, c) => c === y && y.gobT && s.turn <= y.gobT };
+
+Object.assign(EFX, {
+"blue-eyes toon dragon": toonSp(2), "manga ryu-ran": toonSp(2), "toon mermaid": toonSp(0), "toon summoned skull": toonSp(1),
+"toon dark magician girl": toonSp(1, { atkCost: 0, atk: s => 300 * [...s.p[0].gy, ...s.p[1].gy].filter(is("dark magician", "magician of black chaos")).length }),
+"toon masked sorcerer": toonBase({ hit: (s, c, d, o, n) => (s.drawN(d, 1) ? "Feiticeiro Mascarado Toon: comprou 1 carta" : null) }),
+"toon gemini elf": toonBase({ hit: (s, c, d, o) => { if (!o.hand.length) return null; const x = o.hand[Math.floor(Math.random() * o.hand.length)]; s.discard(x, true); return "Elfas Gêmeas Toon: " + o.name + " descartou " + N(x); } }),
+"toon goblin attack force": toonBase(goblinRest),
+
+// ================================================================ monstros do anime e do FM
+"goblin attack force": goblinRest,
+"flying elephant": { nota: "uma vez por turno do oponente, não é destruído por efeito dele.", noKill: (s, c, by) => (by !== c.owner && s.cur !== c.owner && c.feT !== s.turn ? ((c.feT = s.turn), true) : false) },
+"dark-eyes illusionist": { flip: (s, c, d, o) => field(s, d, byAtk([...o.monsters(), ...d.monsters()].filter(t => t !== c)), "Ilusionista: escolha quem não pode atacar", t => { c.deiT = t; return N(t) + " não pode atacar enquanto o Ilusionista estiver virado para cima"; }),
+    lock: (s, y, c) => y.deiT === c },
+"jigen bakudan": { flip: (s, c) => { c.jigen = true; return "Bomba Dimensional armada: explode no seu próximo turno"; },
+    standby: (s, c, d, o) => { if (!c.jigen) return null; s.sendToGy(c); let v = 0; for (const x of d.monsters()) { const a = atkOf(x); if (s.kill(x, d.idx)) v += a; } const n = Math.floor(v / 2); if (n) s.damage(o.idx, n); return "Bomba Dimensional explodiu: " + n + " de dano em " + o.name; } },
+"wall of illusion": { after: (s, a, t, me) => (!me && a.zone === "mon" && t.zone === "mon" ? (s.toHand(a), N(a) + " voltou para a mão") : null) },
+"pyramid turtle": { destroyed: (s, c, d, o, k) => (k.battle && c.zone === "gy" && free(d) ? pick(s, d, d.deck.filter(x => mon(x) && race("Zombie")(x) && (x.data.def || 0) <= 2000 && !isRitualMon(x.data)), "Tartaruga Pirâmide: escolha o Zumbi", x => { s.bring(d, x); shuffle(d.deck); return N(x) + " entrou em campo"; }) : null) },
+"deepsea warrior": { unaff: (s, c, x) => isSpell(x.data) && spellUp(s, "umi") },
+"ipiria": { summon: (s, c, d) => (d.ipiriaT !== s.turn && s.drawN(d, 1) ? ((d.ipiriaT = s.turn), "Ipiria: comprou 1 carta") : null) },
+"yowie": { summon: (s, c, d, o) => (c.special || d.yowie ? null : ((d.yowie = true), (o.skipDraw = 1), "Yowie: " + o.name + " não compra no próximo turno")) },
+"nightmare penguin": { aura: (s, src, c) => (c.owner === src.owner && attr("WATER")(c) ? 200 : 0),
+    flip: (s, c, d, o) => field(s, d, cards(o), "Pinguim Pesadelo: devolva 1 carta à mão", t => { s.toHand(t); return N(t) + " voltou para a mão"; }) },
+"penguin torpedo": { direct: true, nota: "ao causar dano, rouba um monstro nível 6 ou menos até o fim do turno; depois de atacar, se destrói.",
+    hit: (s, c, d, o) => { if (d.torpT === s.turn || !free(d)) return null; const l = byAtk(o.monsters().filter(t => lvl(t) <= 6)); return field(s, d, l, "Torpedo Pinguim: tome o controle", t => { d.torpT = s.turn; if (!s.steal(t, d, true)) return null; t.neg = true; t.stunned = s.turn + 1; atEnd(d, () => { t.neg = false; return null; }); return "Torpedo Pinguim tomou " + N(t) + " até o fim do turno"; }); },
+    after: (s, a, t, me) => (me && a.zone === "mon" ? (s.kill(a, a.owner), "Torpedo Pinguim explodiu") : null) },
+"dreamsprite": { onAttack: (s, c, d, a, ctx) => { if (ctx.t !== c || a.owner === c.owner) return null; const l = byAtk(d.monsters().filter(x => x !== c));
+    return l.length ? s.choose(d, l, "Fada dos Sonhos: escolha o novo alvo", x => { ctx.t = x; return N(x) + " recebeu o ataque"; }, "field") : null; } },
+"satellite cannon": { noBattleKill: (s, c, f) => !!f && lvl(f) <= 7, atk: (s, c) => c.sat || 0,
+    endPhase: (s, c) => { c.sat = (c.sat || 0) + 1000; return "Canhão Satélite carregou: +1000 de ATK"; }, after: (s, a, t, me) => (me && a.sat ? ((a.sat = 0), "Canhão Satélite descarregou") : null) },
+"super roboyarou": { battleBoth: true, battleAtk: (s, c, t) => (t ? 1000 : 0), nota: "a troca pelo Super Robolady não existe aqui: a carta não está no jogo." },
+"relinquished": absorb(), "thousand-eyes restrict": absorb({ lock: (s, y, c) => c !== y, noPos: (s, y, c) => c !== y }),
+});
+// Relinquished / Thousand-Eyes Restrict: equipa um monstro do oponente e fica com o ATK e a DEF dele
+function absorb(more = {}) {
+    const held = (s, c) => live(s).find(l => l.x.eq === c && l.m.absorbed);
+    return { ...more, nota: "equipa 1 monstro do oponente; fica com o ATK e a DEF dele; se fosse destruído em batalha, o equipado vai no lugar.",
+        atk: (s, c) => { const h = held(s, c); return h ? h.x.data.atk || 0 : 0; }, def: (s, c) => { const h = held(s, c); return h ? h.x.data.def || 0 : 0; },
+        noBattleKill: (s, c) => { const h = held(s, c); if (!h) return false; s.sendToGy(h.x); return true; },
+        act: { label: "Absorver 1 monstro do oponente", can: (s, c, d, o) => !held(s, c) && d.freeSlot("spl") >= 0 && o.monsters().some(up), ai: () => true,
+            run: (s, c, d, o) => field(s, d, byAtk(o.monsters().filter(up)), N(c) + ": escolha o monstro", t => (s.toEquip(t, d, c, { keep: true, absorbed: true }) ? N(c) + " absorveu " + N(t) : null)) } };
+}
+
+// ================================================================ magias
+Object.assign(SPELLS, {
+"toon world": { keep: true, nota: "custa 1000 LP. Se sair do campo, os seus Toons são destruídos.", can: (s, d) => d.lp > 1000, ai: (s, d) => d.hand.some(isToon) || d.deck.some(isToon),
+    run: (s, d) => { s.pay(d, 1000); return { keep: true, msg: "O livro do Mundo Toon se abriu!" }; },
+    leave: (s, x, d) => { if (toonWorld(d)) return null; let n = 0; for (const c of d.monsters()) if (isToon(c)) { s.sendToGy(c); n++; } return n ? "O Mundo Toon fechou: " + n + " Toon(s) sumiram" : null; } },
+"toon table of contents": fetch(c => /toon/i.test(c.data.name) || nm(c) === "manga ryu-ran", "Índice Toon"),
+"toon rollback": tgt({ side: "own", up: true, pred: isToon, title: "Escolha o Toon", ai: (s, d) => d.monsters().some(c => up(c) && isToon(c) && c.pos === "atk"), fn: (s, t) => { t.extra = { turn: s.turn, n: 1 }; return N(t) + " pode atacar duas vezes neste turno"; } }),
+"block attack": tgt({ side: "opp", up: true, pred: c => c.pos === "atk", title: "Escolha o monstro", fn: (s, t) => { t.pos = "def"; return N(t) + " foi para a defesa"; } }),
+"double snare": kill1({ row: "all", up: true, pred: c => /negate.{0,40}trap|trap.{0,40}(negate|cannot be activated)|cannot activate trap/i.test(c.data.desc || ""), title: "Destrua a carta que anula armadilhas" }),
+"the a. forces": keepOn("Guerreiros ganham 200 de ATK por Guerreiro ou Mago", { aura: (s, x, c, k) => (k === "atk" && c.owner === x.owner && race("Warrior")(c) ? 200 * s.p[x.owner].monsters().filter(m => up(m) && race("Warrior", "Spellcaster")(m)).length : 0) }),
+"curse of fiend": { nota: "inverte as posições de todos os monstros; ninguém muda de posição neste turno.", can: s => onField(s).length > 0, ai: (s, d, op) => op.monsters().some(c => c.pos === "atk" && atkOf(c) > 1500),
+    run: s => { let n = 0; for (const c of onField(s)) { if (c.pos === "atk") c.pos = "def"; else { c.pos = "atk"; c.faceUp = true; } c.posChanged = true; n++; } s.p[0].noPosT = s.p[1].noPosT = s.turn; return { msg: "Maldição do Demônio: " + n + " monstro(s) trocaram de posição" }; } },
+"graceful dice": { can: (s, d) => d.monsters().length > 0, ai: (s, d) => d.monsters().some(c => c.pos === "atk"),
+    run: (s, d) => { const r = dice(); for (const c of d.monsters()) s.buff(c, { atk: r * 100, def: r * 100, until: s.turn }); return { msg: "Dado Gracioso: " + r + " — seus monstros ganham " + r * 100 + " de ATK e DEF" }; } },
+"meteor of destruction": { can: (s, d, op) => op.lp > 3000, ai: () => true, run: (s, d, op) => ({ msg: hurt(s, op, 1000, "Meteoro da Destruição") }) },
+"swords of concealing light": keepOn("Os monstros do oponente ficam baixados e não mudam de posição", { can: (s, d, op) => op.monsters().length > 0, ai: (s, d, op) => op.monsters().some(up),
+    run: (s, d, op) => { for (const c of op.monsters()) { c.pos = "def"; c.faceUp = false; } return { keep: true, msg: "Espadas da Luz Oculta: os monstros do oponente foram baixados" }; },
+    noPos: (s, x, c) => c.owner !== x.owner, standby: (s, x) => { x.cnt = (x.cnt || 0) + 1; if (x.cnt < 2) return null; s.sendToGy(x); return "As Espadas da Luz Oculta sumiram"; } }),
+"cold wave": keepOn("Ninguém usa magias nem armadilhas até o seu próximo turno", { nota: "ninguém ativa magias nem armadilhas até o seu próximo turno.", ai: (s, d, op) => spl(op).length > 0,
+    run: (s, d, op, c) => { c.until = s.turn + 1; return { keep: true, msg: "Onda Fria: magias e armadilhas congeladas" }; },
+    noActivate: (s, x, d, c) => x !== c && !mon(c) && s.turn <= x.until, noTraps: (s, x) => s.turn <= x.until, standby: (s, x) => { s.sendToGy(x); return "A Onda Fria passou"; } }),
+"ocean of regeneration": keepOn("Uma vez por turno, revive um monstro de Água fraco até o fim do turno", { act: { label: "Reviver monstro de Água (ATK até 1000)", ai: () => true,
+    can: (s, x, d) => x.oceanT !== s.turn && free(d) && !s.gyLocked() && d.gy.some(c => mon(c) && attr("WATER")(c) && (c.data.atk || 0) <= 1000),
+    run: (s, x, d) => pick(s, d, d.gy.filter(c => mon(c) && attr("WATER")(c) && (c.data.atk || 0) <= 1000), "Oceano da Regeneração: escolha", c => { x.oceanT = s.turn; if (!s.bring(d, c)) return null; c.dieEnd = s.turn; return N(c) + " voltou até o fim do turno"; }) } }),
+"penguin sword": H.equip(c => /penguin/i.test(c.data.name), { atk: 800, hit: (s, a, d, o) => field(s, d, cards(o), "Espada Pinguim: devolva 1 carta à mão", t => { s.toHand(t); return N(t) + " voltou para a mão"; }) }, { own: true }),
+"reinforcement of the army": fetch(all(mon, race("Warrior"), c => lvl(c) <= 4), "Reforço do Exército"),
+"clockwork night": keepOn("Seus monstros +500, os do oponente -500 (todos viram Máquina)", { aura: (s, x, c, k) => (k !== "atk" && k !== "def" ? 0 : c.owner === x.owner ? 500 : -500) }),
+"short circuit": { can: (s, d, op) => d.monsters().filter(c => up(c) && /batteryman/i.test(c.data.name)).length >= 3 && cards(op).length > 0, ai: () => true,
+    run: (s, d, op) => { let n = 0; for (const c of cards(op)) if (s.kill(c, d.idx)) n++; return { msg: "Curto-Circuito: " + n + " carta(s) do oponente destruída(s)" }; } },
+"eye of illusion": { nota: "com um Mago em campo: seus Magos não morrem em batalha neste turno, ou você toma 1 monstro do oponente até o fim do turno.",
+    can: (s, d) => d.monsters().some(c => up(c) && race("Spellcaster", "Illusion")(c)), ai: (s, d, op) => op.monsters().some(up) && free(d),
+    run: (s, d, op) => { const o = [{ label: "Seus Magos não são destruídos em batalha", run: () => { for (const c of d.monsters()) if (race("Spellcaster", "Illusion")(c)) c.noBattleKill = s.turn; return "Olho da Ilusão: seus Magos estão protegidos neste turno"; } }];
+        if (op.monsters().some(up) && free(d)) o.unshift({ label: "Tomar 1 monstro do oponente até o fim do turno", run: () => field(s, d, byAtk(op.monsters().filter(up)), "Olho da Ilusão: escolha o monstro", t => (s.steal(t, d, true) ? "Olho da Ilusão tomou " + N(t) : null)) });
+        s.fx(s.option(d, "Olho da Ilusão", o)); return {}; } },
+});
+
+// ================================================================ armadilhas
+const toonMaskList = (s, d, t) => [...d.hand, ...d.deck].filter(x => isToon(x) && lvl(x) <= lvl(t));
+Object.assign(TRAPS, {
+"toon mask": { free: true, on: ["summon", "attack"], nota: "com o Mundo Toon: invoca da mão ou do deck um Toon de nível igual ou menor ao de um monstro do oponente.",
+    can: (s, d, op) => toonWorld(d) && free(d) && op.monsters().some(t => up(t) && toonMaskList(s, d, t).length), ai: () => true,
+    run: (s, d, op) => { s.fx(field(s, d, byAtk(op.monsters().filter(t => up(t) && toonMaskList(s, d, t).length)), "Máscara Toon: escolha o monstro do oponente", t => pick(s, d, toonMaskList(s, d, t), "Escolha o Toon", x => { const k = x.zone === "deck"; if (!s.bring(d, x)) return null; x.proper = true; if (k) shuffle(d.deck); return N(x) + " saiu da Máscara Toon!"; }))); return {}; } },
+"doppelganger": { on: ["burn"], nota: "quando você leva dano de efeito de um monstro do oponente, ele leva o mesmo dano.", can: (s, d, op, c, ctx) => !!ctx && ctx.n > 0 && (!ctx.src || mon(ctx.src)), ai: () => true,
+    run: (s, d, op, c, ctx) => ({ msg: hurt(s, op, ctx.n, "Doppelganger") }) },
+"gorgon's eye": { free: true, on: ["attack"], nota: "até o fim do turno, os monstros em defesa ficam sem efeito.", can: s => onField(s).some(c => c.pos === "def"), ai: (s, d, op, c, ctx) => !!ctx && !!ctx.t && ctx.t.pos === "def" && ctx.t.owner !== d.idx,
+    run: (s, d) => { let n = 0; for (const c of onField(s)) if (c.pos === "def" && !c.neg) { c.neg = true; n++; atEnd(d, () => { c.neg = false; return null; }); } return { msg: "Olho da Górgona: " + n + " monstro(s) em defesa sem efeito" }; } },
+"dark mirror force": { on: ["attack"], can: (s, d, op) => op.monsters().some(c => c.pos === "def"), ai: () => true,
+    run: (s, d, op) => { let n = 0; for (const c of op.monsters()) if (c.pos === "def") { s.banish(c); n++; } return { msg: "Força Espelho Negro: " + n + " monstro(s) em defesa banido(s)" }; } },
+"driving snow": snowGust("trap", "Nevasca"), "gust": snowGust("spell", "Rajada"),
+"riryoku field": { on: ["spell"], counter: true, nota: "anula a magia do oponente que mira 1 monstro.", can: (s, d, op, c, ctx) => !!ctx && !!ctx.c && ctx.c.owner !== d.idx && !!(magOf(ctx.c) || {}).targets, ai: () => true,
+    run: (s, d, op, c, ctx) => { ctx.c.negated = true; return { msg: N(ctx.c) + " foi anulada pelo Campo Riryoku!" }; } },
+"life absorbing machine": { free: true, keep: true, nota: "no seu turno, recupera metade dos LP que você pagou no seu turno anterior.", ai: () => true, run: () => ({ keep: true, msg: "Máquina de Absorver Vida ligada" }),
+    standby: (s, x, d) => { const n = Math.floor(((d.paidLog || {})[s.turn - 2] || 0) / 2); if (!n) return null; s.gain(d, n); return "Máquina de Absorver Vida: +" + n + " LP"; } },
+"solemn wishes": { free: true, keep: true, ai: () => true, run: () => ({ keep: true, msg: "Desejos Solenes ativados" }), anyDraw: (s, x, xd, d) => (xd === d ? (s.gain(d, 500), "Desejos Solenes: +500 LP") : null) },
+});
+function snowGust(kind, nome) {
+    return { on: ["lostSpl"], nota: "quando o oponente destrói uma " + (kind === "trap" ? "armadilha" : "magia") + " sua, destrói 1 magia/armadilha.",
+        can: (s, d, op, c, ctx) => !!ctx && !!ctx[kind] && [...spl(op), ...spl(d)].some(x => x !== c), ai: (s, d, op) => spl(op).length > 0,
+        run: (s, d, op, c) => { s.fx(field(s, d, [...spl(op), ...spl(d)].filter(x => x !== c), nome + ": destrua 1 magia/armadilha", t => (s.kill(t, d.idx) ? N(t) + " foi destruída" : null))); return {}; } };
+}
+})();
