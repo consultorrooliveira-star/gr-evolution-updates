@@ -1,0 +1,37 @@
+{
+ "personagem": "Paradox",
+ "era": "GX",
+ "fonte": "Yugipedia - Paradox's Decks (anime)",
+ "decks": {
+  "Malefic Deck": {
+   "monstros": [
+    "Blue-Eyes White Dragon",
+    "Red-Eyes Black Dragon",
+    "Malefic Blue-Eyes White Dragon",
+    "Malefic Cyber End Dragon",
+    "Malefic Rainbow Dragon",
+    "Malefic Red-Eyes Black Dragon",
+    "Malefic Stardust Dragon",
+    "Malefic Truth Dragon",
+    "Rainbow Dragon",
+    "Malefic Parallel Gear"
+   ],
+   "magias": [
+    "Malefic Divide",
+    "Malefic Selector",
+    "Malefic World"
+   ],
+   "armadilhas": [
+    "Malefic Claw Stream",
+    "Malefic Force",
+    "Malefic Paradigm Shift",
+    "Malefic Tune"
+   ],
+   "extra": [
+    "Cyber End Dragon"
+   ],
+   "rituais": [],
+   "faltando": []
+  }
+ }
+}
