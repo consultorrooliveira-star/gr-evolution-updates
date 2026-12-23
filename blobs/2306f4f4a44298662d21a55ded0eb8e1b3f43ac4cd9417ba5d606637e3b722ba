@@ -1,0 +1,202 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Equipamento (Relíquias do Milênio, campo de duelo, verso)
+ * @author GR Evolution
+ *
+ * Carregado por GRE_Duelo.js. Pedido do Roger (23/12/2026):
+ *  - equipar uma Relíquia do Milênio (ganha vencendo o chefe de cada capítulo), cada uma com um poder no duelo;
+ *  - escolher o campo de duelo (vale no Duelo Livre; na campanha cada era tem o seu);
+ *  - escolher o verso das suas cartas (por enquanto só o padrão; os novos virão do ChatGPT).
+ */
+(() => {
+"use strict";
+const W = () => Graphics.width, H = () => Graphics.height, GOLD = "#e8c25a";
+const inR = (x, y, r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+
+// ---------------------------------------------------------------- relíquias e poderes
+const RELIQUIAS = [
+    { nome: "Cartucho do Faraó", txt: "Você começa o duelo com 8500 de vida." },
+    { nome: "Anel do Milênio", txt: "Depois da sua compra, mostra a próxima carta que você vai comprar." },
+    { nome: "Chave e Balança do Milênio", txt: "Uma vez por duelo: revela uma carta virada para baixo do oponente." },
+    { nome: "Cetro do Milênio", txt: "Uma vez por duelo: muda um monstro do oponente de posição." },
+    { nome: "Colar do Milênio", txt: "Depois da sua compra, mostra as 3 próximas cartas do seu deck." },
+    { nome: "Olho do Milênio", txt: "Uma vez por duelo: você vê a mão do oponente." },
+    { nome: "Enigma do Milênio", txt: "Uma vez por duelo: escolha uma carta do seu deck e ponha na mão." }
+];
+const CAMPOS = [{ k: "auto", nome: "Automático (pela era)" }, { k: "egito", nome: "Egito" }, { k: "moderno", nome: "Moderno" }, { k: "neutro", nome: "Neutro" }];
+GRE.RELIQUIAS = RELIQUIAS;
+GRE.equip = () => { const p = GRE.perfil; if (!p) return { reliquia: null, campo: "auto", verso: "padrao" }; return (p.equip = p.equip || { reliquia: null, campo: "auto", verso: "padrao" }); };
+// relíquia de um duelista que não é chefe (Roger, 23/12: o Olho do Milênio vem do Pegasus): caps[i].reliqDuel = { chave: relíquia }
+const venceuDuelista = k => { const p = GRE.perfilDecks && GRE.perfilDecks(), h = p && p.historia; return !!(h && h.venceu && h.venceu[k]); };
+GRE.reliquiaGanha = nome => (GRE.caps || []).some((c, i) => (c.reliquia === nome && GRE.chefeVencido && GRE.chefeVencido(i)) || Object.entries(c.reliqDuel || {}).some(([k, r]) => r === nome && venceuDuelista(k)));
+GRE.reliquiaDeQuem = nome => { const c = (GRE.caps || []).find(c => c.reliquia === nome); return c ? (c.titulo || c.nome || c.id || "") : ""; };
+GRE.reliquiaAtiva = () => { const r = GRE.equip().reliquia; return r && GRE.reliquiaGanha(r) ? r : null; };
+
+// ---------------------------------------------------------------- tela Equipamento
+class Scene_GREEquip extends Scene_Base {
+    create() {
+        super.create();
+        this._bg = new Sprite(new Bitmap(W(), H())); GRE.ui.paintBackground(this._bg.bitmap, 9); this.addChild(this._bg);
+        this._ui = new Sprite(new Bitmap(W(), H())); this.addChild(this._ui);
+        this._hover = null; this._sel = 0; this._dirty = true;
+        for (const c of CAMPOS) if (c.k !== "auto") ImageManager.loadBitmap("img/gre/tabuleiros/", c.k);
+        ImageManager.loadBitmap("img/gre/", "verso");
+    }
+    relRects() { return RELIQUIAS.map((r, i) => ({ r, i, x: 26, y: 92 + i * 74, w: 560, h: 66 })); }
+    campoRects() { return CAMPOS.map((c, i) => ({ c, i, x: 620 + (i % 2) * 318, y: 118 + Math.floor(i / 2) * 150, w: 306, h: 140 })); }
+    back() { return { x: 26, y: H() - 62, w: 170, h: 46 }; }
+    update() {
+        super.update();
+        const mx = TouchInput.x, my = TouchInput.y; let hov = null;
+        for (const q of this.relRects()) if (inR(mx, my, q)) hov = "r" + q.i;
+        for (const q of this.campoRects()) if (inR(mx, my, q)) hov = "c" + q.i;
+        if (inR(mx, my, this.back())) hov = "back";
+        if (hov !== this._hover) { this._hover = hov; this._dirty = true; }
+        if (Input.isTriggered("cancel") || TouchInput.isCancelled() || (TouchInput.isTriggered() && hov === "back")) { SoundManager.playCancel(); SceneManager.pop(); return; }
+        if (TouchInput.isTriggered() && hov) {
+            const e = GRE.equip(), i = +hov.slice(1);
+            if (hov[0] === "r") {
+                const r = RELIQUIAS[i];
+                if (!GRE.reliquiaGanha(r.nome)) SoundManager.playBuzzer();
+                else { e.reliquia = e.reliquia === r.nome ? null : r.nome; SoundManager.playEquip(); GRE.savePerfil(); }
+            } else { e.campo = CAMPOS[i].k; SoundManager.playEquip(); GRE.savePerfil(); }
+            this._dirty = true;
+        }
+        if (!this._ok && GRE.perfil && GRE.caps && GRE.caps.length) { this._ok = true; this._dirty = true; }
+        if (Graphics.frameCount % 20 === 0) this._dirty = true; // imagens chegando
+        if (this._dirty) this.draw();
+    }
+    draw() {
+        this._dirty = false;
+        const b = this._ui.bitmap, ctx = b.context, e = GRE.equip(); b.clear();
+        b.fontFace = $gameSystem ? $gameSystem.mainFontFace() : "rm-main"; b.outlineWidth = 4;
+        b.fontSize = 34; b.fontBold = true; b.textColor = GOLD; b.drawText("Equipamento", 0, 22, W(), 48, "center"); b.fontBold = false;
+        b.fontSize = 18; b.textColor = "#cfd8ff"; b.drawText("Relíquia do Milênio (uma por vez)", 26, 62, 560, 26);
+        for (const q of this.relRects()) {
+            const tem = GRE.reliquiaGanha(q.r.nome), on = e.reliquia === q.r.nome, hv = this._hover === "r" + q.i;
+            ctx.fillStyle = on ? "rgba(60,44,10,0.95)" : hv ? "rgba(30,36,70,0.95)" : "rgba(12,16,36,0.9)"; ctx.fillRect(q.x, q.y, q.w, q.h);
+            ctx.strokeStyle = on ? GOLD : tem ? "rgba(232,194,90,0.5)" : "rgba(120,120,140,0.35)"; ctx.lineWidth = on ? 3 : 2; ctx.strokeRect(q.x + 1, q.y + 1, q.w - 2, q.h - 2);
+            b.fontSize = 20; b.textColor = tem ? (on ? GOLD : "#ffffff") : "#7a7f95";
+            b.drawText((on ? "✔ " : tem ? "" : "🔒 ") + q.r.nome, q.x + 14, q.y + 4, q.w - 28, 28);
+            b.fontSize = 15; b.textColor = tem ? "#cfd8ff" : "#6f7489";
+            const dono = (GRE.caps || []).map(c => (c.reliqDono || {})[q.r.nome]).find(Boolean);
+        b.drawText(tem ? q.r.txt : dono ? "Vença " + dono + " para ganhar." : "Vença o chefe que guarda esta relíquia.", q.x + 14, q.y + 34, q.w - 28, 24);
+        }
+        b.fontSize = 18; b.textColor = "#cfd8ff"; b.drawText("Campo de duelo (vale no Duelo Livre)", 620, 86, 640, 26);
+        for (const q of this.campoRects()) {
+            const on = e.campo === q.c.k, hv = this._hover === "c" + q.i;
+            ctx.fillStyle = on ? "rgba(60,44,10,0.95)" : hv ? "rgba(30,36,70,0.95)" : "rgba(12,16,36,0.9)"; ctx.fillRect(q.x, q.y, q.w, q.h);
+            if (q.c.k !== "auto") { const bm = ImageManager.loadBitmap("img/gre/tabuleiros/", q.c.k); if (bm.isReady()) b.blt(bm, 0, 0, bm.width, bm.height, q.x + 8, q.y + 8, q.w - 16, q.h - 46); }
+            else { b.fontSize = 15; b.textColor = "#cfd8ff"; b.drawText("Egito na Era Atem, Moderno no GX,", q.x + 10, q.y + 30, q.w - 20, 22, "center"); b.drawText("Neutro no Duel Monsters", q.x + 10, q.y + 54, q.w - 20, 22, "center"); }
+            ctx.strokeStyle = on ? GOLD : "rgba(232,194,90,0.35)"; ctx.lineWidth = on ? 3 : 2; ctx.strokeRect(q.x + 1, q.y + 1, q.w - 2, q.h - 2);
+            b.fontSize = 18; b.textColor = on ? GOLD : "#ffffff"; b.drawText((on ? "✔ " : "") + q.c.nome, q.x, q.y + q.h - 36, q.w, 30, "center");
+        }
+        b.fontSize = 18; b.textColor = "#cfd8ff"; b.drawText("Verso das suas cartas", 620, 426, 640, 26);
+        const vb = ImageManager.loadBitmap("img/gre/", "verso"); if (vb.isReady()) b.blt(vb, 0, 0, vb.width, vb.height, 620, 458, 120, 175);
+        ctx.strokeStyle = GOLD; ctx.lineWidth = 3; ctx.strokeRect(619, 457, 122, 177);
+        b.fontSize = 18; b.textColor = GOLD; b.drawText("✔ Padrão", 756, 470, 480, 28);
+        b.fontSize = 15; b.textColor = "#aab4d8"; b.drawText("Novos versos vão aparecer aqui quando ficarem prontos.", 756, 504, 500, 24);
+        GRE.ui.button(b, this.back(), "Voltar", this._hover === "back", false);
+        b.baseTexture.update();
+    }
+}
+window.Scene_GREEquip = Scene_GREEquip;
+// botão "Equipamento" no menu (Coleção e menu do mapa)
+const _cartas = Scene_GREMenu.prototype.cartas;
+Scene_GREMenu.prototype.cartas = function() {
+    const l = _cartas.call(this); l[l.length - 1].push({ label: "Equipamento", go: () => SceneManager.push(Scene_GREEquip) }); return l;
+};
+
+// ---------------------------------------------------------------- poderes no duelo (só para você)
+const D = Scene_GREDuel.prototype;
+const REL_BTN = { x: 430, y: 0, w: 170, h: 38 }; // y é ajustado no create (faixa do meio)
+const _setup = D.setupDuel;
+D.setupDuel = function() {
+    const novo = !GRE.retomarDuelo;
+    if (novo && GRE.cfg.livre && GRE.perfil) { const c = GRE.equip().campo; if (c && c !== "auto") GRE.cfg.board = c; } // campo escolhido no Equipamento
+    _setup.call(this);
+    if (!novo || !this.p) return;
+    this.reliquia = GRE.reliquiaAtiva(); this.relUsed = false;
+    if (this.reliquia === "Cartucho do Faraó") { this.p[0].lp = 8500; this.lpShown = [8500, this.lpShown ? this.lpShown[1] : 8000]; }
+};
+const _create = D.create;
+D.create = function() {
+    _create.call(this);
+    this._relBtn = new Sprite(new Bitmap(REL_BTN.w, REL_BTN.h)); this._relBtn.visible = false; this.addChild(this._relBtn);
+};
+const ATIVA = { "Chave e Balança do Milênio": 1, "Cetro do Milênio": 1, "Enigma do Milênio": 1, "Olho do Milênio": 1 }; // Olho: uma vez por duelo (pedido do Roger, 23/12)
+D.relBtnRect = function() { return { x: REL_BTN.x, y: (this._relY || 0), w: REL_BTN.w, h: REL_BTN.h }; };
+D.relPode = function() { return this.reliquia && ATIVA[this.reliquia] && !this.relUsed && this.cur === 0 && !this.over && /main|battle/.test(this.phase || "") && !this.busy() && !this._choice && this._mode === "idle"; };
+D.usarReliquia = function() {
+    const me = this.p[0], op = this.p[1], r = this.reliquia;
+    if (r === "Enigma do Milênio") {
+        if (!me.deck.length) return this.toast("Seu deck está vazio");
+        this.relUsed = true; // você escolhe a carta do seu deck (pedido do Roger, 23/12)
+        const vistos = new Set(), L = [...me.deck].reverse().filter(c => !vistos.has(c.data.name) && vistos.add(c.data.name));
+        this.fx(this.choose(me, L, "Enigma do Milênio: escolha uma carta do seu deck", c => {
+            const i = me.deck.indexOf(c); if (i >= 0) me.deck.splice(i, 1);
+            c.zone = "hand"; c.drawT = this.turn; me.hand.push(c);
+            for (let k = me.deck.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [me.deck[k], me.deck[j]] = [me.deck[j], me.deck[k]]; } // embaralha
+            this.toast("Enigma do Milênio: " + GRE.ptName(c.data) + " foi para a sua mão!"); this._dirty = true; return null;
+        }, "cards"));
+        return;
+    }
+    if (r === "Olho do Milênio") {
+        if (!op.hand.length) return this.toast("O oponente não tem cartas na mão");
+        this.relUsed = true;
+        this._choice = { list: [...op.hand], title: "O Olho do Milênio vê a mão do oponente", kind: "cards", hover: -1, done: () => null, skip: () => null, skipLabel: "Fechar" }; this.drawChoice(); return;
+    }
+    if (r === "Chave e Balança do Milênio") {
+        const L = [...op.mon, ...op.spl].filter(c => c && !c.faceUp);
+        if (!L.length) return this.toast("O oponente não tem carta virada para baixo");
+        this.relUsed = true;
+        this.fx(this.choose(me, L, "Chave do Milênio: escolha a carta para revelar", c => {
+            this._choice = { list: [c], title: "A Chave do Milênio revelou:", kind: "cards", hover: -1, done: () => null, skip: () => null, skipLabel: "Fechar" }; this.drawChoice(); return null;
+        }, "field"));
+        return;
+    }
+    if (r === "Cetro do Milênio") {
+        const L = op.mon.filter(Boolean);
+        if (!L.length) return this.toast("O oponente não tem monstros");
+        this.relUsed = true;
+        this.fx(this.choose(me, L, "Cetro do Milênio: escolha o monstro para mudar de posição", t => {
+            t.pos = t.pos === "atk" ? "def" : "atk"; if (t.pos === "atk" && !t.faceUp) t.faceUp = true;
+            this.toast("Cetro do Milênio: " + (t.faceUp ? GRE.ptName(t.data) : "o monstro") + " foi para " + (t.pos === "atk" ? "ataque" : "defesa") + "!"); this._dirty = true; return null;
+        }, "field"));
+    }
+};
+const _upd = D.update;
+D.update = function() {
+    if (this.p && this._relBtn) {
+        if (this._relY == null) this._relY = (this._toast ? this._toast.y + 64 : 360) - 19; // mesma faixa dos botões da fase
+        const show = this.reliquia && ATIVA[this.reliquia] && this._mode !== "chain" && !this.over && !this._choice;
+        const pode = this.relPode(), key = (show ? 1 : 0) + "" + (pode ? 1 : 0) + (this.relUsed ? 1 : 0) + (this._relHov ? 1 : 0);
+        if (key !== this._relKey) {
+            this._relKey = key; const b = this._relBtn.bitmap; b.clear(); this._relBtn.visible = !!show;
+            if (show) { b.fontFace = $gameSystem.mainFontFace(); GRE.ui.button(b, { x: 0, y: 0, w: REL_BTN.w, h: REL_BTN.h }, this.relUsed ? "Relíquia usada" : "✦ " + this.reliquia.replace(" do Milênio", "").replace(" e Balança", ""), this._relHov && pode, !pode); b.baseTexture.update(); }
+            this._relBtn.x = REL_BTN.x; this._relBtn.y = this._relY;
+        }
+        const r = this.relBtnRect(); this._relHov = inR(TouchInput.x, TouchInput.y, r);
+        if (show && TouchInput.isTriggered() && this._relHov) { if (this.relPode()) { SoundManager.playOk(); this.usarReliquia(); } else if (!this.relUsed) this.toast("A relíquia só pode ser usada na sua fase principal ou de batalha"); TouchInput.clear(); }
+    }
+    _upd.call(this);
+};
+// Anel e Colar: depois da sua compra, mostram o que vem no topo do deck
+const _startTurn = D.startTurn;
+D.startTurn = function() {
+    _startTurn.apply(this, arguments);
+    const r = this.reliquia; if (this.cur !== 0 || !(r === "Anel do Milênio" || r === "Colar do Milênio")) return;
+    this._queue.push(() => {
+        const dk = this.p[0].deck, n = r === "Anel do Milênio" ? 1 : 3, L = dk.slice(-n).reverse();
+        if (L.length) this.toast((r === "Anel do Milênio" ? "Anel do Milênio — próxima compra: " : "Colar do Milênio — próximas: ") + L.map(c => GRE.ptName(c.data)).join(", "));
+        return 30;
+    });
+};
+// Olho do Milênio: a mão do oponente aparece virada para cima
+const _target = D.targetFor;
+D.targetFor = function(c) {
+    const t = _target.call(this, c);
+    if (t && c.zone === "hand" && c.owner === 1 && this.reliquia === "Olho do Milênio" && this._olhoAberto) t.face = true;
+    return t;
+};
+})();
