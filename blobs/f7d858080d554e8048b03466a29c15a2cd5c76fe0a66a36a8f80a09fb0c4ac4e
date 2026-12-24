@@ -1,0 +1,211 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Telas de ambiente (estilo Forbidden Memories)
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js (não ligar na lista de plugins).
+ * Pedido do Roger (24/12/2026): nada de andar por mapa simétrico com um tapete por duelista. Cada lugar da campanha
+ * vira uma imagem de ambiente em tela cheia, e os duelistas aparecem só como rostos; tocar num rosto abre a conversa
+ * (a mesma do evento do mapa: Duelar, Ver as cartas, Agora não). Os mapas dos capítulos continuam existindo por baixo,
+ * só para guardar os eventos, então estrelas, ordem dos duelos, chefes e relíquias funcionam como antes.
+ * Artes: img/gre/ambientes/<capítulo>_<lugar>.png (ou .jpg), ex.: ruinas_templo_de_ra.png. Sem a arte, o fundo é um
+ * recorte do mapa-múndi daquele lugar.
+ */
+(() => {
+"use strict";
+const GRE = window.GRE;
+const W = () => Graphics.width, H = () => Graphics.height;
+const slug = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+GRE.ambienteArquivo = (capId, nome) => capId + "_" + slug(nome);
+
+// Lugar atual: guardado no save ($gameSystem). Num mapa de capítulo sem lugar guardado, vale o primeiro lugar dele.
+GRE.ambienteDe = () => {
+    if (!$gameMap || !GRE.caps) return null;
+    const k = GRE.caps.findIndex(c => c.mapa === $gameMap.mapId()); if (k < 0) return null;
+    const c = GRE.caps[k], a = $gameSystem && $gameSystem._greAmb;
+    const i = a && a.cap === c.id && c.lugares[a.i] ? a.i : 0;
+    return c.lugares && c.lugares[i] ? { k, c, i, l: c.lugares[i] } : null;
+};
+GRE.irAmbiente = (capId, i) => { if ($gameSystem) $gameSystem._greAmb = { cap: capId, i }; };
+
+const hist = () => GRE.perfilDecks && GRE.perfilDecks() && GRE.perfilDecks().historia;
+const venceu = k => { const h = hist(); return !!(h && h.venceu[k]); };
+const inR = (x, y, r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+const eventoDe = k => $gameMap.events().find(e => { const m = /^(duelista|chefe)\s+(.+)$/.exec((e.event().note || "").trim()); return m && m[2] === k; });
+
+// Grafo de setas de um capítulo: pares de lugares mais próximos primeiro; cada lugar tem no máximo uma seta por direção,
+// e a ligação é de mão dupla (direita<->esquerda, cima<->baixo). Se sobrar lugar solto, liga pela 2ª direção.
+const OPOSTA = { direita: "esquerda", esquerda: "direita", cima: "baixo", baixo: "cima" }, cacheLig = {};
+GRE.ligacoesLugares = (capId, n) => {
+    if (cacheLig[capId]) return cacheLig[capId];
+    const P = [...Array(n)].map((_, j) => GRE.mundoPonto && GRE.mundoPonto(capId, j)), L = [...Array(n)].map(() => ({})), pares = [];
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { if (!P[i] || !P[j]) continue;
+        const dx = P[j].x - P[i].x, dy = P[j].y - P[i].y, h = dx > 0 ? "direita" : "esquerda", v = dy > 0 ? "baixo" : "cima";
+        const [d1, d2] = Math.abs(dx) >= Math.abs(dy) ? [h, v] : [v, h]; pares.push({ i, j, d1, d2, dist: Math.hypot(dx, dy) }); }
+    pares.sort((p, q) => p.dist - q.dist);
+    const liga = (i, j, d) => { if (L[i][d] !== undefined || L[j][OPOSTA[d]] !== undefined) return false; L[i][d] = j; L[j][OPOSTA[d]] = i; return true; };
+    const grupo = () => { const g = [...Array(n).keys()], acha = x => g[x] === x ? x : (g[x] = acha(g[x])); for (let i = 0; i < n; i++) for (const d in L[i]) g[acha(i)] = acha(L[i][d]); return acha; };
+    for (const p of pares) liga(p.i, p.j, p.d1);
+    for (const p of pares) { const acha = grupo(); if (acha(p.i) !== acha(p.j)) liga(p.i, p.j, p.d1) || liga(p.i, p.j, p.d2); } // ninguém fica sem caminho
+    return (cacheLig[capId] = L);
+};
+
+class Sprite_GREAmbiente extends Sprite {
+    constructor() {
+        super(); this._fundo = new Sprite(new Bitmap(W(), H())); this._ui = new Sprite(new Bitmap(W(), H()));
+        this.addChild(this._fundo); this.addChild(this._ui); this._chave = null; this._hov = null; this._dirty = true; this._sel = 0;
+    }
+    ativo() { return !!this._amb; }
+    update() {
+        super.update();
+        const a = GRE.ambienteDe(), ch = a ? a.c.id + ":" + a.i : null;
+        if (ch !== this._chave) { this._chave = ch; this._amb = a; this.visible = !!a; if (a) this.carregarFundo(); this._dirty = true; this._viz = null; }
+        if (!a) return;
+        this.esperarFundo();
+        if (this._dirty) this.desenhar();
+        if (this.animar()) return; // deslizando de um lugar para o outro
+        const livre = !this._anim && !$gameMap.isEventRunning() && !$gameMessage.isBusy() && !SceneManager.isSceneChanging() && SceneManager._scene instanceof Scene_Map && !GRE.waitingDuel;
+        if (livre !== this._livre) { this._livre = livre; this._dirty = true; }
+        if (livre) this.entrada();
+        if (this._t = (this._t || 0) + 1, this._t % 30 === 0) this._dirty = true; // estrelas e rostos que acabaram de chegar
+        if (this._dirty) this.desenhar();
+    }
+    // ---------------------------------------------------------------- fundo
+    carregarFundo() {
+        const a = this._amb, nome = GRE.ambienteArquivo(a.c.id, a.l.nome);
+        this._tentativas = ["png", "jpg"].map(e => "img/gre/ambientes/" + nome + "." + e); this._img = null; this._recorte = null;
+        this.proximaTentativa(); this.desenharRecorte();
+    }
+    proximaTentativa() { const u = this._tentativas.shift(); this._img = u ? Bitmap.load(u) : null; }
+    esperarFundo() {
+        if (this._img) {
+            if (this._img.isError && this._img.isError()) { this.proximaTentativa(); return; }
+            if (this._img.isReady()) { const b = this._fundo.bitmap; b.clear(); b.blt(this._img, 0, 0, this._img.width, this._img.height, 0, 0, W(), H()); this.sombra(); this._img = null; this._temArte = true; }
+            return;
+        }
+        if (this._recorte && this._recorte.isReady() && !this._temArte) { this.desenharRecorte(); this._recorte = null; }
+    }
+    desenharRecorte() { // sem arte: um pedaço do mapa-múndi em volta do lugar
+        this._temArte = false; const a = this._amb, p = GRE.mundoPonto && GRE.mundoPonto(a.c.id, a.i), b = this._fundo.bitmap, c = b.context;
+        b.clear(); const g = c.createLinearGradient(0, 0, 0, H()); g.addColorStop(0, "#2a2240"); g.addColorStop(1, "#0c0a18"); c.fillStyle = g; c.fillRect(0, 0, W(), H());
+        if (p && p.arte) {
+            const bm = ImageManager.loadBitmap("img/gre/mundo/", p.arte);
+            if (!bm.isReady()) this._recorte = bm;
+            else { const sx = bm.width / 860, sy = bm.height / 622, w = 300 * sx, h = 169 * sy;
+                const x = Math.max(0, Math.min(bm.width - w, p.x * sx - w / 2)), y = Math.max(0, Math.min(bm.height - h, p.y * sy - h * 0.6));
+                c.save(); c.filter = "blur(1px) saturate(1.1)"; c.drawImage(bm._image || bm._canvas, x, y, w, h, 0, 0, W(), H()); c.restore(); }
+        }
+        this.sombra();
+    }
+    sombra() {
+        const c = this._fundo.bitmap.context, v = c.createRadialGradient(W() / 2, H() / 2, H() * 0.3, W() / 2, H() / 2, W() * 0.7);
+        v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.5)"); c.fillStyle = v; c.fillRect(0, 0, W(), H()); this._fundo.bitmap.baseTexture.update();
+    }
+    // ---------------------------------------------------------------- rostos e botões
+    rostos() {
+        const a = this._amb, L = a.l.duelistas, n = L.length, porLinha = n > 6 ? Math.ceil(n / 2) : n, cw = 150, ch = 186, gap = 14, out = [];
+        L.forEach((d, j) => {
+            const lin = Math.floor(j / porLinha), col = j % porLinha, naLinha = Math.min(porLinha, n - lin * porLinha), larg = naLinha * cw + (naLinha - 1) * gap;
+            const chefe = a.l.chefe, vis = chefe || !GRE.duelistaVisivel || GRE.duelistaVisivel(d.k);
+            out.push({ d, chefe, vis, ok: chefe ? GRE.chefeVencido(a.k) : venceu(d.k), r: { x: (W() - larg) / 2 + col * (cw + gap), y: (n > 6 ? 120 : 190) + lin * (ch + 16), w: cw, h: ch } });
+        });
+        return out;
+    }
+    botoes() {
+        const B = [{ id: "mundo", r: { x: W() - 204, y: 72, w: 190, h: 46 }, txt: "Mapa-múndi", fn: () => GRE.portal() }];
+        for (const s of this.setas()) B.push(s);
+        return B;
+    }
+    // ---------------------------------------------------------------- setas: carrossel entre os lugares (pedido do Roger, 24/12)
+    // Cada seta leva ao lugar vizinho naquela direção, pela posição dos lugares no mapa-múndi.
+    vizinhos() { // ligações sempre de ida e volta: se a seta ▶ leva de A para B, em B a seta ◀ volta para A
+        if (this._viz) return this._viz; const a = this._amb;
+        return (this._viz = GRE.ligacoesLugares(a.c.id, a.c.lugares.length)[a.i] || {});
+    }    setas() {
+        const V = this.vizinhos(), a = this._amb, out = [], w = 64, h = 64;
+        const pos = { esquerda: { x: 14, y: H() / 2 - h / 2, s: "◀" }, direita: { x: W() - 14 - w, y: H() / 2 - h / 2, s: "▶" }, cima: { x: W() / 2 - w / 2, y: 14, s: "▲" }, baixo: { x: W() / 2 - w / 2, y: H() - 14 - h, s: "▼" } };
+        for (const d in V) { const p = pos[d]; out.push({ id: "seta_" + d, seta: d, para: V[d], nome: a.c.lugares[V[d]].nome, r: { x: p.x, y: p.y, w, h }, txt: p.s, fn: () => this.irPara(V[d], d) }); }
+        return out;
+    }
+    irPara(j, d) {
+        if (this._anim) return; SoundManager.playCursor();
+        const velho = new Bitmap(W(), H()); velho.blt(this._fundo.bitmap, 0, 0, W(), H(), 0, 0); velho.blt(this._ui.bitmap, 0, 0, W(), H(), 0, 0);
+        const sv = new Sprite(velho); this.addChildAt(sv, 0);
+        const D = { direita: [1, 0], esquerda: [-1, 0], cima: [0, -1], baixo: [0, 1] }[d];
+        this._anim = { sv, dx: D[0], dy: D[1], t: 0, espera: 0 }; this._hov = null;
+        GRE.irAmbiente(this._amb.c.id, j);
+    }
+    animar() {
+        const A = this._anim; if (!A) return false;
+        if (this._img && A.espera++ < 40) { this.posicao(0); return true; } // espera a imagem nova carregar (no máximo 40 quadros)
+        const e = Math.min(1, ++A.t / 26), q = 1 - Math.pow(1 - e, 3); this.posicao(q);
+        if (e >= 1) { this.removeChild(A.sv); A.sv.bitmap.destroy(); this._anim = null; this._fundo.x = this._fundo.y = this._ui.x = this._ui.y = 0; this._livre = null; this._dirty = true; }
+        return true;
+    }
+    posicao(q) { const A = this._anim, nx = A.dx * W() * (1 - q), ny = A.dy * H() * (1 - q); this._fundo.x = this._ui.x = nx; this._fundo.y = this._ui.y = ny; A.sv.x = -A.dx * W() * q; A.sv.y = -A.dy * H() * q; }
+    entrada() {
+        const x = TouchInput.x, y = TouchInput.y, R = this.rostos().filter(q => q.vis), B = this.botoes();
+        const hr = R.find(q => inR(x, y, q.r)), hb = B.find(q => inR(x, y, q.r)), hov = hr ? hr.d.k : hb ? hb.id : null;
+        if (hov !== this._hov && (hov || TouchInput.isTriggered())) { this._hov = hov; if (hr) this._sel = R.indexOf(hr); this._dirty = true; }
+        for (const s of this.setas()) { const k = { esquerda: "pageup", direita: "pagedown" }[s.seta]; if (k && Input.isTriggered(k)) return s.fn(); } // Q/W no teclado
+        if (Input.isRepeated("right") || Input.isRepeated("left")) { SoundManager.playCursor(); this._sel = (this._sel + (Input.isRepeated("right") ? 1 : R.length - 1)) % Math.max(1, R.length); this._hov = R[this._sel] && R[this._sel].d.k; this._dirty = true; }
+        if (TouchInput.isTriggered()) { if (hb) { hb.fn(); return; } if (hr) return this.falar(hr); }
+        if (Input.isTriggered("ok") && R[this._sel]) this.falar(R[this._sel]);
+    }
+    falar(q) {
+        const ev = eventoDe(q.d.k); if (!ev) { SoundManager.playBuzzer(); return; }
+        SoundManager.playOk(); ev.start(); this._dirty = true;
+    }
+    desenhar() {
+        this._dirty = false; const a = this._amb, b = this._ui.bitmap, c = b.context; b.clear();
+        b.fontFace = $gameSystem ? $gameSystem.mainFontFace() : "rm-main"; b.outlineColor = "rgba(0,0,0,0.85)"; b.outlineWidth = 5;
+        // título
+        c.fillStyle = "rgba(10,12,28,0.72)"; c.fillRect(0, 14, 520, a.c.estrelas ? 104 : 80); c.fillStyle = "#e0b040"; c.fillRect(0, 14, 6, a.c.estrelas ? 104 : 80);
+        b.fontSize = 32; b.fontBold = true; b.textColor = "#ffe7a0"; b.drawText(a.l.nome, 22, 20, 490, 40); b.fontBold = false;
+        b.fontSize = 18; b.textColor = "#c8d4ff"; b.drawText(a.c.nome + "  ·  " + a.c.era, 22, 58, 490, 26);
+        if (a.c.estrelas) { const h = hist(), n = h ? a.c.duelistas.filter(k => h.venceu[k]).length : 0, meta = a.c.estrelas * a.c.precisa;
+            b.fontSize = 20; b.textColor = "#ffd84a"; b.drawText("★ " + Math.min(meta, n * a.c.estrelas) + " de " + meta + " estrelas", 22, 86, 490, 28); }
+        const livre = this._livre;
+        for (const q of this.rostos()) {
+            const r = q.r, hov = livre && q.vis && this._hov === q.d.k;
+            c.save(); c.globalAlpha = livre ? 1 : 0.45;
+            c.fillStyle = hov ? "rgba(60,50,20,0.85)" : "rgba(10,12,28,0.72)"; c.fillRect(r.x, r.y, r.w, r.h);
+            c.lineWidth = hov ? 4 : 2; c.strokeStyle = q.chefe ? "#ff6a5a" : q.ok ? "#5fe07a" : hov ? "#ffe08a" : "#e0b040"; c.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+            const t = 128, fx = r.x + (r.w - t) / 2, fy = r.y + 10, ro = GRE.rosto && GRE.rosto(q.d.k);
+            if (ro) { const bm = ImageManager.loadFace(ro.f);
+                if (!bm.isReady()) bm.addLoadListener(() => { this._dirty = true; });
+                else { const i = ro.x ? 0 : ro.i; if (!q.vis) c.filter = "brightness(0) opacity(0.7)"; b.blt(bm, (i % 4) * 144, Math.floor(i / 4) * 144, 144, 144, fx, fy, t, t); c.filter = "none"; } }
+            b.fontSize = q.d.nome.length > 15 ? 14 : 16; b.fontBold = true; b.textColor = !q.vis ? "#8a84a8" : q.ok ? "#9dff9d" : q.chefe ? "#ff9a7a" : "#ffffff";
+            b.drawText(!q.vis ? "???" : (q.ok ? "✔ " : "") + q.d.nome, r.x + 4, r.y + 142, r.w - 8, 24, "center"); b.fontBold = false;
+            if (q.chefe) { b.fontSize = 13; b.textColor = "#ffb0a0"; b.drawText("♛ Chefe", r.x, r.y + 162, r.w, 18, "center"); }
+            else if (!q.vis) { b.fontSize = 12; b.textColor = "#a9a2c4"; b.drawText("ainda não chegou", r.x, r.y + 162, r.w, 18, "center"); }
+            c.restore();
+        }
+        if (livre) { b.fontSize = 16; b.textColor = "#e8e8ff"; b.drawText("Toque num duelista para conversar", 24, H() - 40, 420, 24, "left"); }
+        for (const q of this.botoes()) {
+            if (!q.seta) { GRE.ui.button(b, q.r, q.txt, livre && this._hov === q.id, !livre); continue; }
+            const r = q.r, hov = livre && this._hov === q.id, cx = r.x + r.w / 2, cy = r.y + r.h / 2; // seta redonda com o nome do lugar ao lado
+            c.save(); c.globalAlpha = livre ? 1 : 0.4; c.beginPath(); c.arc(cx, cy, r.w / 2, 0, Math.PI * 2); c.fillStyle = hov ? "rgba(90,70,20,0.92)" : "rgba(10,12,28,0.78)"; c.fill();
+            c.lineWidth = 3; c.strokeStyle = hov ? "#ffe08a" : "#e0b040"; c.stroke(); c.restore();
+            b.fontSize = 30; b.textColor = hov ? "#fff3c0" : "#ffe7a0"; b.drawText(q.txt, r.x, r.y + 12, r.w, 40, "center");
+            if (livre) { const lado = q.seta === "esquerda" ? [r.x, r.y + r.h + 2, 200, "left"] : q.seta === "direita" ? [r.x + r.w - 200, r.y + r.h + 2, 200, "right"] : q.seta === "cima" ? [cx + r.w / 2 + 8, r.y + 18, 300, "left"] : [cx + r.w / 2 + 8, r.y + 18, 300, "left"];
+                b.fontSize = 15; b.textColor = "#ffffff"; b.drawText(q.nome, lado[0], lado[1], lado[2], 24, lado[3]); }
+        }
+        b.baseTexture.update();
+    }
+}
+window.Sprite_GREAmbiente = Sprite_GREAmbiente;
+
+// No mapa: a tela de ambiente fica por cima do cenário e embaixo das janelas (fala, escolhas, botão Menu / Deck)
+const _createSpriteset = Scene_Map.prototype.createSpriteset;
+Scene_Map.prototype.createSpriteset = function() { _createSpriteset.call(this); this._greAmb = new Sprite_GREAmbiente(); this.addChild(this._greAmb); };
+const ambAtivo = () => { const s = SceneManager._scene; return !!(s && s._greAmb && GRE.ambienteDe()); };
+GRE.ambienteAtivo = ambAtivo;
+// o boneco não anda nem fala com ninguém pelo mapa enquanto a tela de ambiente está aberta
+const _canMove = Game_Player.prototype.canMove;
+Game_Player.prototype.canMove = function() { return !ambAtivo() && _canMove.call(this); };
+const _touch = Scene_Map.prototype.processMapTouch;
+Scene_Map.prototype.processMapTouch = function() { if (!ambAtivo()) _touch.call(this); };
+const _nome = Scene_Map.prototype.createMapNameWindow;
+Scene_Map.prototype.createMapNameWindow = function() { _nome.call(this); const w = this._mapNameWindow, o = w.open; w.open = function() { if (!ambAtivo()) o.call(this); }; };
+})();
