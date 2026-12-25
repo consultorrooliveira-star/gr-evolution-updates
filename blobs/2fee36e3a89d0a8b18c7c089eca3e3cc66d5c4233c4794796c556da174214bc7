@@ -1,0 +1,87 @@
+/*:
+ * @target MZ
+ * @plugindesc GR Evolution - decks do Chazz (Ojama e Armed Dragon / LV): efeitos (carregado pelo GRE_Duelo)
+ * @author Roger e Gustavo
+ *
+ * Pedido do Roger (24/12): decks Ojama, VWXYZ e Armed Dragon do Chazz Princeton.
+ * As uniões do VWXYZ estão no GRE_Monstros.js (junto das outras uniões).
+ * Como o jogo não tem sacrifício nem zonas bloqueadas, o Ojama King e o Ojama Knight
+ * ocupam os espaços do oponente com Fichas Ojama (cada ficha destruída tira 300 do dono).
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, K = GRE.K, H = K.h;
+const { SPELLS, TRAPS, EFX, nm, uniq, byAtk, shuffle, isFusion, atkOf, live } = K;
+const { N, is, race, mon, free, sorted, weakFirst, revivable } = H;
+const up = c => c.faceUp, spl = d => d.spl.filter(Boolean);
+const pick = (s, d, l, title, fn, kind) => (l.length ? s.choose(d, kind ? l : uniq(sorted(l)), title, fn, kind) : null);
+const ojama = c => mon(c) && /^ojama /i.test(c.data.name);
+const ojamaCard = c => /^ojama/i.test(c.data.name);
+const OJ = ["ojama green", "ojama yellow", "ojama black"];
+// ---------------------------------------------------------------- LV
+const LV = c => { const m = /^(.*) lv(\d+)$/i.exec(c.data.name); return m ? { base: m[1].toLowerCase(), n: +m[2] } : null; };
+const nextLv = (c, pool) => { const a = LV(c); if (!a) return []; const l = pool.filter(x => { const b = mon(x) && LV(x); return b && b.base === a.base && b.n > a.n; });
+    const n = Math.min(...l.map(x => LV(x).n)); return l.filter(x => LV(x).n === n); };
+// manda c ao cemitério e invoca o próximo LV da mão ou do deck
+const levelUp = (s, c, d, title) => { const l = nextLv(c, [...d.hand, ...d.deck]); if (!l.length) return null;
+    s.sendToGy(c); return pick(s, d, l, title || "Escolha o próximo LV", x => { const dk = x.zone === "deck"; if (!s.bring(d, x, { force: true })) return null; x.proper = true; if (dk) shuffle(d.deck); return N(x) + " subiu de nível!"; }); };
+const askLevel = (s, c, d) => (nextLv(c, [...d.hand, ...d.deck]).length ? s.ask(d, c, "Subir " + N(c) + " de nível?", () => levelUp(s, c, d)) : null);
+const ojTok = (s, o, n) => { let k = 0; for (let i = 0; i < n && o.freeSlot("mon") >= 0; i++) if (s.token(o, { name: "Ojama Token", nome: "Ficha Ojama", race: "Beast", attribute: "LIGHT", level: 2, atk: 0, def: 1000, cor: "#c8d84a", boom: 300 }, "def")) k++; return k; };
+// descarta 1 monstro da mão e usa o ATK dele
+const discMon = (s, d, title, then) => { const l = weakFirst(d.hand.filter(mon)); return l.length ? s.choose(d, l, title, x => { const v = x.data.atk || 0; s.discard(x, false); return then(v); }) : null; };
+const killAll = (s, d, l) => { let n = 0; for (const t of l) if (s.kill(t, d.idx)) n++; return n; };
+
+Object.assign(EFX, {
+"armed dragon lv3": { standby: (s, c, d) => askLevel(s, c, d) },
+"armed dragon lv5": {
+    act: { label: "Descartar 1 monstro: destruir 1 monstro dele com ATK menor ou igual", can: (s, c, d, o) => d.hand.some(mon) && o.monsters().some(up), ai: (s, c, d, o) => d.hand.some(x => mon(x) && o.monsters().some(t => up(t) && atkOf(t) <= (x.data.atk || 0))),
+        run: (s, c, d, o) => discMon(s, d, "Armed Dragon LV5: descarte 1 monstro", v => pick(s, d, byAtk(o.monsters().filter(t => up(t) && atkOf(t) <= v)), "Escolha o monstro para destruir", t => (s.kill(t, d.idx) ? N(t) + " foi destruído" : null), "field")) },
+    kills: (s, c) => { c.lvKill = s.turn; return null; },
+    endPhase: (s, c, d) => (c.lvKill === s.turn ? askLevel(s, c, d) : null) },
+"armed dragon lv7": {
+    act: { label: "Descartar 1 monstro: destruir os monstros dele com ATK menor ou igual", can: (s, c, d, o) => d.hand.some(mon) && o.monsters().some(up), ai: (s, c, d, o) => d.hand.some(x => mon(x) && o.monsters().some(t => up(t) && atkOf(t) <= (x.data.atk || 0))),
+        run: (s, c, d, o) => discMon(s, d, "Armed Dragon LV7: descarte 1 monstro", v => { const n = killAll(s, d, o.monsters().filter(t => up(t) && atkOf(t) <= v)); return n + " monstro(s) destruído(s)"; }) } },
+"armed dragon lv10": { noNormal: "Só com o Armed Dragon LV7 ou o Level Up!",
+    hand: { label: "Oferecer o Armed Dragon LV7 para invocar", can: (s, c, d) => d.monsters().some(x => up(x) && nm(x) === "armed dragon lv7"), ai: () => true,
+        run: (s, c, d) => pick(s, d, d.monsters().filter(x => up(x) && nm(x) === "armed dragon lv7"), "Escolha o Armed Dragon LV7", x => { s.sendToGy(x); if (!s.bring(d, c, { force: true })) return null; c.proper = true; return N(c) + " foi invocado!"; }, "field") },
+    act: { label: "Descartar 1 carta: destruir todos os monstros dele à vista", can: (s, c, d, o) => d.hand.length > 0 && o.monsters().some(up), ai: (s, c, d, o) => o.monsters().filter(up).length > 0,
+        run: (s, c, d, o) => { const l = weakFirst(d.hand); return s.choose(d, l, "Armed Dragon LV10: descarte 1 carta", x => { s.discard(x, false); return killAll(s, d, o.monsters().filter(up)) + " monstro(s) destruído(s)"; }); } } },
+"masked dragon": { destroyed: (s, c, d, o, k) => (k.battle && c.zone === "gy" && free(d) ? pick(s, d, d.deck.filter(x => mon(x) && race("Dragon")(x) && (x.data.atk || 0) <= 1500 && !isFusion(x.data)), "Dragão Mascarado: invoque 1 Dragão do deck", x => { s.bring(d, x); shuffle(d.deck); return N(x) + " entrou em campo"; }) : null) },
+// Ojamas
+"ojama red": { summon: (s, c, d) => { const l = d.hand.filter(ojama); const n = Math.min(4, l.length, d.mon.filter(x => !x).length); return n ? s.pickN(d, uniq(sorted(l)), n, "Ojama Vermelho: invoque Ojamas da mão", r => { for (const x of r) s.bring(d, x); return r.length + " Ojama(s) entraram em campo"; }) : null; } },
+"ojama blue": { destroyed: (s, c, d, o, k) => (k.battle ? s.pickN(d, uniq(sorted(d.deck.filter(ojamaCard))), 2, "Ojama Azul: pegue 2 cartas Ojama do deck", r => { for (const x of r) s.take(d, x); shuffle(d.deck); return r.length + " carta(s) Ojama foram para a mão"; }) : null) },
+"ojama king": { nota: "como não há zonas bloqueadas, ele ocupa até 3 espaços do oponente com Fichas Ojama.", summon: (s, c, d, o) => { const n = ojTok(s, o, 3); return n ? n + " Ficha(s) Ojama ocuparam o campo de " + o.name : null; } },
+"ojama knight": { nota: "como não há zonas bloqueadas, ele ocupa até 2 espaços do oponente com Fichas Ojama.", summon: (s, c, d, o) => { const n = ojTok(s, o, 2); return n ? n + " Ficha(s) Ojama ocuparam o campo de " + o.name : null; } },
+"light and darkness dragon": { nota: "a parte de anular efeitos ainda não vale no jogo.",
+    leave: (s, c, d) => { const l = d.gy.filter(x => x !== c && revivable(x)); if (!l.length) return null;
+        return pick(s, d, l, "Dragão da Luz e Trevas: escolha quem reviver (as suas cartas do campo serão destruídas)", x => { killAll(s, d, [...d.monsters(), ...spl(d)]); s.bring(d, x); return N(x) + " voltou ao campo"; }); } },
+});
+
+const hasAll = (d, names) => names.every(n => d.monsters().some(x => up(x) && nm(x) === n));
+Object.assign(SPELLS, {
+"level up!": { can: (s, d) => d.monsters().some(x => up(x) && nextLv(x, [...d.hand, ...d.deck]).length), ai: () => true,
+    run: (s, d) => { s.fx(pick(s, d, d.monsters().filter(x => up(x) && nextLv(x, [...d.hand, ...d.deck]).length), "Level Up!: escolha o monstro LV", x => levelUp(s, x, d), "field")); return {}; } },
+"level modulation": { can: (s, d) => free(d) && d.gy.some(x => LV(x) && mon(x)), ai: () => true,
+    run: (s, d, o) => { s.drawN(o, 2); s.fx(pick(s, d, d.gy.filter(x => LV(x) && mon(x)), "Modulação de Nível: reviva 1 monstro LV", x => { if (!s.bring(d, x, { force: true })) return null; x.proper = true; return N(x) + " voltou ao campo"; })); return { msg: o.name + " comprou 2 cartas" }; } },
+"ojama delta hurricane!!": { can: (s, d, o) => hasAll(d, OJ) && (o.monsters().length + spl(o).length) > 0, ai: () => true,
+    run: (s, d, o) => ({ msg: "Furacão Delta Ojama! " + killAll(s, d, [...o.monsters(), ...spl(o)]) + " carta(s) destruída(s)" }) },
+"ojamagic": { can: (s, d) => d.deck.some(x => OJ.includes(nm(x))), ai: () => true,
+    run: (s, d) => { let n = 0; for (const k of OJ) { const x = d.deck.find(y => nm(y) === k); if (x) { s.take(d, x); n++; } } shuffle(d.deck); return { msg: n + " Ojama(s) foram para a mão" }; } },
+"ojamuscle": { can: (s, d) => d.monsters().some(x => up(x) && nm(x) === "ojama king"), ai: (s, d, o) => [...d.monsters(), ...o.monsters()].some(x => ojama(x) && nm(x) !== "ojama king"),
+    run: (s, d, o) => { s.fx(pick(s, d, d.monsters().filter(x => up(x) && nm(x) === "ojama king"), "Ojamúsculo: escolha o Ojama King", t => {
+        const n = killAll(s, d, [...d.monsters(), ...o.monsters()].filter(x => ojama(x) && x !== t)); if (n) s.buff(t, { atk: 1000 * n }); return N(t) + " +" + 1000 * n + " de ATK"; }, "field")); return {}; } },
+"ojama country": { keep: true, ai: () => true, run: () => ({ keep: true, msg: "País Ojama: com um Ojama seu no campo, ATK e DEF trocam" }),
+    aura: (s, x, c, k) => { if (!c.faceUp || !mon(c) || !s.p[x.owner].monsters().some(y => up(y) && ojama(y))) return 0; const a = c.data.atk || 0, b = c.data.def || 0; return k === "atk" ? b - a : k === "def" ? a - b : 0; } },
+"frontline base": { keep: true, ai: () => true, run: () => ({ keep: true, msg: "Base da Linha de Frente: invoque Uniões da mão" }),
+    act: { label: "Invocar 1 União nível 4 ou menor da mão", can: (s, x, d) => free(d) && d.hand.some(y => /Union/.test(y.data.type) && (y.data.level || 0) <= 4), ai: () => true,
+        run: (s, x, d) => pick(s, d, d.hand.filter(y => /Union/.test(y.data.type) && (y.data.level || 0) <= 4), "Escolha a União", y => (s.bring(d, y) ? N(y) + " entrou em campo" : null)) } },
+"union attack": { can: (s, d) => d.monsters().some(t => up(t) && live(s).some(l => l.x.eq === t && l.m.union)), ai: () => true,
+    run: (s, d) => { s.fx(pick(s, d, d.monsters().filter(t => up(t) && live(s).some(l => l.x.eq === t && l.m.union)), "Ataque da União: escolha o monstro", t => {
+        const v = live(s).filter(l => l.x.eq === t && l.m.union).reduce((a, l) => a + (l.x.data.atk || 0), 0); s.buff(t, { atk: v, until: s.turn }); return N(t) + " +" + v + " de ATK neste turno"; }, "field")); return {}; } },
+});
+
+Object.assign(TRAPS, {
+"ojama trio": { free: true, can: (s, d, op) => op.freeSlot("mon") >= 0, ai: (s, d, op) => op.mon.filter(x => !x).length >= 2,
+    run: (s, d, op) => ({ msg: ojTok(s, op, 3) + " Ficha(s) Ojama no campo de " + op.name }) },
+});
+})();
