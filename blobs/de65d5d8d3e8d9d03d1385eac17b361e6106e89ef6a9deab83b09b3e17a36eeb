@@ -1,0 +1,212 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Rostos: quadro do jogador e do oponente no duelo, expressões nas mensagens
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js (não ligar na lista de plugins).
+ * A tabela de rostos fica em data/gre/rostos.json, feita por GR_EVOLUTION\rostos.py (rodando gerar_eras.py).
+ * Folhas com 8 expressões: 0 normal, 1 feliz, 2 triste, 3 bravo, 4 surpreso, 5 curioso, 6 vergonha, 7 machucado.
+ * Retratos de uma expressão só reagem mexendo o quadro (tremer, brilhar, escurecer).
+ */
+(() => {
+"use strict";
+const GRE = window.GRE;
+const NORMAL = 0, FELIZ = 1, TRISTE = 2, BRAVO = 3, SURPRESO = 4, CURIOSO = 5, MACHUCADO = 7;
+GRE.rostos = { chave: {}, nome: {}, jogador: { rosto: { f: "Yugi_Muto", i: 0, x: 1 } }, palavras: [] };
+(() => { const x = new XMLHttpRequest(); x.open("GET", "data/gre/rostos.json"); x.overrideMimeType("application/json");
+    x.onload = () => { if (x.status < 400) { GRE.rostos = JSON.parse(x.responseText); GRE.rostos.rx = GRE.rostos.palavras.map(([e, r]) => [e, new RegExp(r.replace(/\\b/g, ""), "i")]); } }; x.send(); })();
+
+GRE.rosto = quem => { const t = GRE.rostos; if (!quem) return null; const k = String(quem).split("|")[0]; return t.chave[k] || t.chave[t.nome[quem]] || null; };
+GRE.rostoJogador = () => (GRE.perfil && GRE.perfil.rosto && GRE.rosto(GRE.perfil.rosto)) || GRE.rostos.jogador.rosto;
+GRE.expressao = texto => { const t = (texto || "").toLowerCase(); for (const [e, r] of GRE.rostos.rx || []) if (r.test(t)) return e; return t.includes("!") ? FELIZ : NORMAL; };
+const frame = (r, e) => (r.x ? e : r.i);
+
+// save antigo: o jogador passa a usar o boneco e o rosto que estão no Actors.json (hoje, o Yugi)
+const _mapStart = Scene_Map.prototype.start;
+Scene_Map.prototype.start = function() {
+    const a = $gameActors.actor(1), d = $dataActors[1];
+    if (a && d && (a.characterName() !== d.characterName || a.faceName() !== d.faceName)) { a.setCharacterImage(d.characterName, d.characterIndex); a.setFaceImage(d.faceName, d.faceIndex); $gamePlayer.refresh(); }
+    _mapStart.call(this);
+};
+
+// ---------------------------------------------------------------- mensagens: quem fala sem rosto ganha o seu, com a expressão da fala
+const _startMsg = Window_Message.prototype.startMessage;
+Window_Message.prototype.startMessage = function() {
+    const m = $gameMessage, r = !m.faceName() && GRE.rosto(m.speakerName());
+    if (r) m.setFaceImage(r.f, frame(r, GRE.expressao(m.allText())));
+    _startMsg.call(this);
+};
+
+// ---------------------------------------------------------------- duelo
+const BOX = 88, POS = [{ x: 202, y: 432 }, { x: 991, y: 178 }]; // jogador embaixo à esquerda, oponente em cima à direita (vãos ao lado das fileiras)
+const D = window.Scene_GREDuel.prototype;
+D.criarRostos = function() {
+    const opp = GRE.cfg.opp === "yugi" ? "yugi" : GRE.cfg.opp;
+    this._rostos = [GRE.rostoJogador(), GRE.rosto(opp) || { f: "", i: 0, x: 0 }].map((r, side) => {
+        const box = new Sprite(); box.x = POS[side].x + BOX / 2; box.y = POS[side].y + BOX / 2;
+        const fundo = new Sprite(new Bitmap(BOX + 8, BOX + 8)); fundo.anchor.set(0.5, 0.5);
+        const b = fundo.bitmap, cx = b.context; cx.save(); cx.shadowColor = "rgba(0,0,0,0.8)"; cx.shadowBlur = 6;
+        const g = cx.createLinearGradient(0, 0, 0, BOX + 8); g.addColorStop(0, "#fff0a0"); g.addColorStop(0.5, "#d09a28"); g.addColorStop(1, "#6a4408");
+        cx.fillStyle = g; cx.fillRect(2, 2, BOX + 4, BOX + 4); cx.restore(); cx.fillStyle = "#101626"; cx.fillRect(5, 5, BOX - 2, BOX - 2); b.baseTexture.update();
+        const face = new Sprite(r.f ? ImageManager.loadFace(r.f) : new Bitmap(1, 1)); face.anchor.set(0.5, 0.5); face.scale.set((BOX - 4) / 144, (BOX - 4) / 144);
+        const brilho = new Sprite(new Bitmap(BOX + 8, BOX + 8)); brilho.anchor.set(0.5, 0.5); brilho.bitmap.fillRect(0, 0, BOX + 8, BOX + 8, "#ffffff"); brilho.opacity = 0; brilho.blendMode = 1;
+        box.addChild(fundo); box.addChild(face); box.addChild(brilho);
+        this.addChildAt(box, this.children.indexOf(this._handLayer));
+        const s = { r, box, face, brilho, exp: NORMAL, t: 0, shake: 0, glow: 0, pulo: 0 };
+        this.mostrarRosto(s, NORMAL); return s;
+    });
+};
+D.mostrarRosto = function(s, e) {
+    s.exp = e; const i = frame(s.r, e);
+    s.face.setFrame((i % 4) * 144, Math.floor(i / 4) * 144, 144, 144);
+    const tom = !s.r.x && e === TRISTE ? [-40, -40, -20, 60] : !s.r.x && (e === BRAVO || e === MACHUCADO) ? [50, -20, -20, 0] : [0, 0, 0, 0];
+    s.face.setColorTone(tom);
+};
+// reação: expressão por alguns quadros + efeito no quadro
+D.reagir = function(side, e, quadros) {
+    const s = this._rostos && this._rostos[side]; if (!s || this.over && e !== FELIZ && e !== TRISTE && e !== MACHUCADO) return;
+    this.mostrarRosto(s, e); s.t = quadros || 90;
+    if (e === MACHUCADO) { s.shake = 24; s.face.setBlendColor([255, 40, 40, 160]); }
+    else if (e === BRAVO) s.shake = 12;
+    else if (e === FELIZ) s.glow = 30;
+    else if (e === SURPRESO) s.pulo = 16;
+};
+D.rostoBase = function(side) {
+    if (this.over) return this.over.winner === side ? FELIZ : this.p[side].lp <= 0 ? MACHUCADO : TRISTE;
+    const me = this.p[side].lp, ele = this.p[1 - side].lp;
+    return me <= 2000 && ele > me ? TRISTE : ele <= 2000 && me > ele ? FELIZ : NORMAL;
+};
+D.atualizarRostos = function() {
+    if (!this._rostos) return;
+    this._rostos.forEach((s, side) => {
+        if (s.t > 0 && !--s.t || (!s.t && s.exp !== this.rostoBase(side))) this.mostrarRosto(s, this.rostoBase(side));
+        const bc = s.face.getBlendColor(); if (bc[3] > 0) s.face.setBlendColor([bc[0], bc[1], bc[2], Math.max(0, bc[3] - 8)]);
+        s.box.x = POS[side].x + BOX / 2 + (s.shake > 0 ? (s.shake-- % 2 ? 4 : -4) * Math.min(1, s.shake / 8 + 0.3) : 0);
+        s.box.y = POS[side].y + BOX / 2 - (s.pulo > 0 ? Math.sin((s.pulo-- / 16) * Math.PI) * 8 : 0);
+        s.brilho.opacity = s.glow > 0 ? Math.sin((s.glow-- / 30) * Math.PI) * 110 : 0;
+    });
+};
+const wrap = (nome, depois) => { const o = D[nome]; D[nome] = function(...a) { const antes = this.p ? [this.p[0].lp, this.p[1].lp] : null; const r = o.apply(this, a); try { depois.call(this, a, r, antes); } catch (e) { console.error(e); } return r; }; };
+wrap("create", function() { this.criarRostos(); });
+wrap("update", function() { this.atualizarRostos(); });
+wrap("start", function() { this._queue.push(() => { this.reagir(1, FELIZ, 70); return 0; }); });
+wrap("damage", function([idx], r, antes) {
+    const n = antes ? antes[idx] - this.p[idx].lp : 0; if (n <= 0) return;
+    this.reagir(idx, n >= 2000 ? MACHUCADO : n >= 800 ? BRAVO : SURPRESO, n >= 2000 ? 130 : 90);
+    if (!this.over) this.reagir(1 - idx, FELIZ, 90);
+});
+wrap("gain", function([d], r, antes) { if (antes && d && d.lp > antes[d.idx]) this.reagir(d.idx, FELIZ, 70); });
+wrap("summoned", function([c, , ritual]) {
+    const strong = c.data.atk >= 2400 || ritual || c.special;
+    if (strong) { this.reagir(c.owner, FELIZ, 90); this.reagir(1 - c.owner, SURPRESO, 80); }
+});
+wrap("activate", function([c]) {
+    if (c.data.type && /Trap/.test(c.data.type)) { this.reagir(c.owner, BRAVO, 80); this.reagir(1 - c.owner, SURPRESO, 80); }
+    else this.reagir(c.owner, CURIOSO, 80);
+});
+// ---------------------------------------------------------------- destaque do oponente (pedido do Roger, 25/12)
+// Quando o oponente invoca um monstro forte ou ativa uma magia importante, o duelo pausa um instante: o busto dele entra
+// grande numa faixa no meio da tela, com o nome e uma fala. Só acontece quando a jogada acontece, uma vez por carta no duelo.
+const MAGIAS_FORTES = new Set(["raigeki", "dark hole", "monster reborn", "pot of greed", "harpie's feather duster", "heavy storm", "change of heart", "snatch steal",
+    "brain control", "premature burial", "swords of revealing light", "power bond", "miracle fusion", "future fusion", "dark magic attack", "thousand knives",
+    "lightning vortex", "limiter removal", "megamorphosis", "card of sanctity", "graceful charity", "fissure", "black luster ritual", "contract with the abyss",
+    "giant trunade", "mystical space typhoon", "overload fusion", "dark fusion", "super polymerization", "cyber shadow gardna", "mirage of nightmare", "skill drain",
+    "the shallow grave", "magical mallet", "card destruction", "hammer shot", "smashing ground", "dimension fusion", "level limit - area b", "united we stand",
+    "mage power", "axe of despair", "riryoku field", "shrink", "book of moon", "ookazi", "tremendous fire", "o - oversoul", "hero's bond", "convert contact"]);
+const FALAS = {
+    mon: ["Contemple o poder de {c}!", "Apareça, {c}!", "Este é o meu trunfo: {c}!", "Prepare-se! {c} entra em campo!", "Agora você vai conhecer {c}!"],
+    mag: ["Ativo {c}!", "Sinta o efeito de {c}!", "Esta carta muda tudo: {c}!", "Você não esperava por {c}!"]
+};
+const forte = (c, special) => { const d = c.data, a = d.atk || 0; return a >= 2500 || (special && a >= 2000 && /Fusion|Ritual/.test(d.type || "")); };
+D.destaque = function(c, tipo) {
+    if (this.over || c.owner !== 1 || this._destaque) return;
+    const k = c.data.name; this._destaqueVisto = this._destaqueVisto || new Set(); if (this._destaqueVisto.has(k)) return; this._destaqueVisto.add(k);
+    const r = this._rostos && this._rostos[1].r, nome = (GRE.cfg && (GRE.cfg.oppName || GRE.cfg.nome)) || this.p[1].name || "";
+    const fala = FALAS[tipo][Math.floor(Math.random() * FALAS[tipo].length)].replace("{c}", GRE.ptName(c.data));
+    const W = Graphics.width, H = Graphics.height, cena = new Sprite(); cena.t = 0;
+    const fundo = new Sprite(new Bitmap(W, H)); fundo.bitmap.fillRect(0, 0, W, H, "rgba(0,0,0,0.55)"); cena.addChild(fundo);
+    const faixa = new Sprite(new Bitmap(W, 230)), fb = faixa.bitmap, fc = fb.context; faixa.y = 250;
+    const g = fc.createLinearGradient(0, 0, W, 0); g.addColorStop(0, "rgba(40,10,70,0.96)"); g.addColorStop(0.6, "rgba(20,6,40,0.94)"); g.addColorStop(1, "rgba(70,20,10,0.9)");
+    fc.fillStyle = g; fc.fillRect(0, 20, W, 190); fc.fillStyle = "#e8c25a"; fc.fillRect(0, 16, W, 4); fc.fillRect(0, 210, W, 4);
+    fc.fillStyle = "rgba(255,233,166,0.12)"; for (let x = -200; x < W; x += 60) { fc.beginPath(); fc.moveTo(x, 20); fc.lineTo(x + 30, 20); fc.lineTo(x + 130, 210); fc.lineTo(x + 100, 210); fc.fill(); }
+    fb.fontFace = $gameSystem.mainFontFace(); fb.outlineColor = "rgba(0,0,0,0.9)";
+    fb.fontSize = 26; fb.fontBold = true; fb.outlineWidth = 5; fb.textColor = "#e8c25a"; fb.drawText(nome, 60, 44, 760, 36);
+    fb.fontSize = 38; fb.textColor = "#ffffff"; fb.outlineWidth = 6; fb.drawText("“" + fala + "”", 60, 92, 780, 60); fb.fontBold = false;
+    fb.fontSize = 18; fb.outlineWidth = 3; fb.textColor = "#cfd8ff"; fb.drawText(tipo === "mon" ? "ATK " + (c.data.atk || 0) + " / DEF " + (c.data.def || 0) : "Magia", 60, 156, 600, 30);
+    fb.baseTexture.update(); faixa.x0 = 0; cena.addChild(faixa);
+    const bu = r && r.f && GRE.busto && GRE.busto(r.f);
+    let foto;
+    if (bu) { foto = new Sprite(bu); const s = 520 / bu.height; foto.scale.set(s, s); foto.anchor.set(0.5, 1); foto.y = 480; }
+    else if (r && r.f) { foto = new Sprite(ImageManager.loadFace(r.f)); const i = r.x ? FELIZ : r.i; foto.setFrame((i % 4) * 144, Math.floor(i / 4) * 144, 144, 144); foto.scale.set(1.5, 1.5); foto.anchor.set(0.5, 1); foto.y = 470; }
+    if (foto) { foto.xAlvo = W - 230; cena.addChild(foto); } cena.foto = foto; cena.faixa = faixa;
+    this.addChild(cena); this._destaque = cena; this.reagir(1, FELIZ, 120); this.reagir(0, SURPRESO, 100);
+    this._queue.unshift(() => 115); // o duelo espera o destaque
+};
+D.atualizarDestaque = function() {
+    const s = this._destaque; if (!s) return;
+    const t = ++s.t, W = Graphics.width, e = Math.min(1, t / 14), sai = t > 100 ? (t - 100) / 12 : 0;
+    s.opacity = 255 * (1 - sai); s.faixa.x = -W * Math.pow(1 - e, 3);
+    if (s.foto) s.foto.x = s.foto.xAlvo + 500 * Math.pow(1 - Math.min(1, t / 18), 3) - t * 0.3;
+    if (sai >= 1) { this.removeChild(s); this._destaque = null; }
+};
+wrap("update", function() { this.atualizarDestaque(); });
+wrap("summoned", function([c, , special]) { if (c && forte(c, special)) this.destaque(c, "mon"); });
+wrap("activate", function([c]) { if (c && c.data && /Spell/.test(c.data.type || "") && MAGIAS_FORTES.has(c.data.name.toLowerCase())) this.destaque(c, "mag"); });
+wrap("create", function() { const r = this._rostos && this._rostos[1].r; if (r && r.f && GRE.busto) GRE.busto(r.f); }); // já começa a carregar o busto
+wrap("kill", function([c], r) { if (r && c) this.reagir(c.owner, BRAVO, 70); });
+// ================================================================ Exodia: cena do Obliterar (pedido do Roger, 25/12)
+// As 5 peças na mão: as cartas voam para o centro montando o Proibido, brilho dourado, clarão e "OBLITERAR!"; só depois o duelo acaba.
+// Se existir img/gre/exodia_obliterar.png (imagem do Exodia lançando o Obliterar), ela aparece no clarão no lugar das cartas.
+const EXO = ["exodia the forbidden one", "left arm of the forbidden one", "right arm of the forbidden one", "left leg of the forbidden one", "right leg of the forbidden one"];
+const EXO_ARTE = "img/gre/exodia_obliterar.png", EXO_FIM = 175;
+D.checkExodia = function(d) {
+    if (this.over || this._exodia) return;
+    const names = d.hand.map(c => c.data.name.toLowerCase());
+    if (!EXO.every(n => names.includes(n))) return;
+    const sp = new Sprite(new Bitmap(Graphics.width, Graphics.height)); this.addChild(sp);
+    this._exodia = { d, t: 0, sp, bms: EXO.map(n => GRE.cardBitmap(GRE.data.byName[n])) };
+    if (GRE.opcional) GRE.opcional(EXO_ARTE);
+    this._queue.unshift(() => EXO_FIM + 5); // o duelo para durante a cena
+    SoundManager.playOk();
+};
+D.atualizarExodia = function() {
+    const e = this._exodia; if (!e) return;
+    const t = ++e.t, W = Graphics.width, H = Graphics.height, b = e.sp.bitmap, c = b.context, cx = W / 2, cy = H / 2 - 20;
+    if (t >= EXO_FIM) { this.removeChild(e.sp); this._exodia = null; this.finish(e.d.idx, "EXODIA! As 5 peças do Proibido estão na mão. OBLITERAR!"); return; }
+    const sai = t > EXO_FIM - 15 ? (EXO_FIM - t) / 15 : 1, ease = x => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+    const tremor = t > 96 && t < 150 ? (t % 2 ? 1 : -1) * 7 * (1 - (t - 96) / 54) : 0;
+    b.clear(); c.save(); c.globalAlpha = sai; c.translate(tremor, -tremor * 0.6);
+    c.fillStyle = "rgba(4,2,12," + Math.min(0.88, t / 20) + ")"; c.fillRect(-20, -20, W + 40, H + 40);
+    if (t > 55) { // brilho dourado atrás do Proibido
+        const g = c.createRadialGradient(cx, cy, 20, cx, cy, 420 + 30 * Math.sin(t * 0.2)), a = Math.min(0.75, (t - 55) / 40);
+        g.addColorStop(0, "rgba(255,226,120," + a + ")"); g.addColorStop(0.45, "rgba(230,140,30," + a * 0.5 + ")"); g.addColorStop(1, "rgba(0,0,0,0)");
+        c.fillStyle = g; c.fillRect(0, 0, W, H);
+    }
+    const arte = t > 96 && GRE.opcional ? GRE.opcional(EXO_ARTE) : null;
+    if (!arte || t < 110) { // as 5 cartas: cabeça no meio, braços dos lados, pernas mais fora
+        const POS = [[cx, cy, 190, 277, 0, -1], [cx - 215, cy - 50, 150, 219, -1, 0], [cx + 215, cy - 50, 150, 219, 1, 0], [cx - 390, cy + 80, 150, 219, -1, 1], [cx + 390, cy + 80, 150, 219, 1, 1]];
+        POS.forEach(([x, y, w, h, dx, dy], i) => {
+            const bm = e.bms[i]; if (!bm || !bm.isReady()) return;
+            const k = ease((t - 8 - i * 9) / 20); if (k <= 0) return;
+            const px = x + dx * (1 - k) * 700, py = y + dy * (1 - k) * 600 + (dx && !dy ? (1 - k) * 0 : 0);
+            c.save(); c.globalAlpha = sai * k * (arte ? Math.max(0, 1 - (t - 96) / 14) : 1);
+            c.shadowColor = "rgba(255,210,90,0.9)"; c.shadowBlur = t > 55 ? 26 : 8;
+            c.drawImage(bm._image || bm._canvas, px - w / 2, py - h / 2, w, h); c.restore();
+        });
+    }
+    if (arte) { // imagem do Exodia lançando o Obliterar
+        const k = ease((t - 96) / 16), s = Math.min(W * 0.92 / arte.width, H * 0.92 / arte.height) * (0.85 + 0.15 * k);
+        c.save(); c.globalAlpha = sai * k; c.drawImage(arte._image || arte._canvas, cx - arte.width * s / 2, H / 2 - arte.height * s / 2, arte.width * s, arte.height * s); c.restore();
+    }
+    if (t > 94 && t < 112) { c.fillStyle = "rgba(255,250,225," + (1 - (t - 94) / 18) + ")"; c.fillRect(-20, -20, W + 40, H + 40); } // clarão
+    if (t > 100) { // OBLITERAR!
+        const k = ease((t - 100) / 10), fs = Math.round(110 * (1.6 - 0.6 * k));
+        b.fontFace = $gameSystem.mainFontFace(); b.fontBold = true; b.fontSize = fs; b.outlineWidth = 12; b.outlineColor = "rgba(60,20,0,0.95)"; b.textColor = "#ffe27a";
+        c.globalAlpha = sai * k; b.drawText("OBLITERAR!", 0, H - 190 - fs / 2, W, fs + 20, "center"); b.fontBold = false;
+        b.fontSize = 26; b.outlineWidth = 5; b.textColor = "#ffffff"; b.drawText(e.d.idx === 0 ? "O Proibido foi invocado. Você vence o duelo!" : this.p[1].name + " invocou o Proibido!", 0, H - 92, W, 34, "center");
+    }
+    c.restore(); b.baseTexture.update();
+};
+wrap("update", function() { this.atualizarExodia(); });
+wrap("finish", function() { if (!this._rostos) return; this._rostos.forEach((s, side) => { s.t = 0; this.mostrarRosto(s, this.rostoBase(side)); if (this.over.winner === side) s.glow = 30; else s.shake = 24; }); });
+})();
