@@ -1,0 +1,980 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Menu principal (Duelo Livre e Biblioteca)
+ * @author Roger
+ * @base GRE_Duelo
+ * @orderAfter GRE_Duelo
+ *
+ * @help
+ * Novo Jogo abre o menu do GR Evolution:
+ *  - Campanha: Praça dos Duelistas, mapa com duelistas de DM e GX (fale com eles para duelar)
+ *  - Duelo Livre: escolhe o seu deck e o oponente entre os personagens do anime (DM e GX)
+ *  - Editor de Deck, Receitas, Loja e Biblioteca: ficam em GRE_Decks.js
+ * No mapa, o menu (Esc ou o botão do canto) é o Scene_GREPause, com as mesmas telas.
+ * Usa o mouse. Esc/botão direito volta.
+ */
+(() => {
+"use strict";
+const GRE = window.GRE;
+const W = () => Graphics.width, H = () => Graphics.height;
+const GOLD = "#e8c25a", INK = "#0b1020";
+
+function getJson(url, cb) {
+    const x = new XMLHttpRequest();
+    x.open("GET", url); x.overrideMimeType("application/json");
+    x.onload = () => x.status < 400 && cb(JSON.parse(x.responseText));
+    x.send();
+}
+GRE.indice = null;
+getJson("data/gre/decks/_indice.json", d => (GRE.indice = d));
+
+// No aplicativo de Android não há barra do navegador: usa a altura inteira da tela (o MZ deixa 10% de borda).
+if (location.hostname === "gre.local") Graphics._stretchHeight = () => window.innerHeight;
+
+// O MZ congela quando a tela perde o foco. No celular a janela de atualização tira o foco e ele pode não voltar: tela preta.
+// Fora do PC (NW.js) o jogo só para quando está mesmo escondido.
+if (!Utils.isNwjs()) SceneManager.isGameActive = () => document.visibilityState !== "hidden";
+
+const inR = (x, y, r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+
+// Fundo próprio: gradiente azul-noite com losangos dourados discretos.
+function paintBackground(b, seed) {
+    const c = b.context, w = b.width, h = b.height;
+    const g = c.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, "#101a3a"); g.addColorStop(0.55, "#0a0f24"); g.addColorStop(1, "#1d0f2c");
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.strokeStyle = "rgba(232,194,90,0.06)"; c.lineWidth = 1;
+    for (let y = -40; y < h + 40; y += 48) for (let x = (y / 48) % 2 ? 24 : 0; x < w + 40; x += 48) {
+        c.beginPath(); c.moveTo(x, y - 14); c.lineTo(x + 14, y); c.lineTo(x, y + 14); c.lineTo(x - 14, y); c.closePath(); c.stroke();
+    }
+    const r = c.createRadialGradient(w / 2, h * 0.42, 10, w / 2, h * 0.42, w * 0.6);
+    r.addColorStop(0, "rgba(90,140,255,0.18)"); r.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = r; c.fillRect(0, 0, w, h);
+}
+function button(b, r, label, hover, disabled) {
+    const c = b.context, { x, y, w, h } = r, k = Math.min(16, h * 0.3); // cantos chanfrados
+    const shape = o => { c.beginPath(); c.moveTo(x + k + o, y + o); c.lineTo(x + w - k - o, y + o); c.lineTo(x + w - o, y + k + o); c.lineTo(x + w - o, y + h - k - o);
+        c.lineTo(x + w - k - o, y + h - o); c.lineTo(x + k + o, y + h - o); c.lineTo(x + o, y + h - k - o); c.lineTo(x + o, y + k + o); c.closePath(); };
+    c.save();
+    if (!disabled) { c.shadowColor = hover ? "rgba(255,190,80,0.9)" : "rgba(150,70,255,0.45)"; c.shadowBlur = hover ? 18 : 8; }
+    const g = c.createLinearGradient(0, y, 0, y + h);
+    const cs = disabled ? ["#34343f", "#1c1c25"] : hover ? ["#ffe9a6", "#c98a1e"] : ["#3b2468", "#120a2a"];
+    g.addColorStop(0, cs[0]); g.addColorStop(1, cs[1]); c.fillStyle = g; shape(0); c.fill(); c.restore();
+    c.save(); shape(1); c.strokeStyle = disabled ? "#5c5c66" : hover ? "#fff6d8" : GOLD; c.lineWidth = 2; c.stroke();
+    if (h > 40) { shape(5); c.strokeStyle = disabled ? "rgba(255,255,255,0.08)" : hover ? "rgba(90,45,0,0.45)" : "rgba(232,194,90,0.35)"; c.lineWidth = 1; c.stroke(); }
+    c.fillStyle = "rgba(255,255,255," + (disabled ? 0.03 : 0.1) + ")"; c.fillRect(x + k, y + 3, w - k * 2, h * 0.36); // reflexo
+    c.restore();
+    b.fontBold = true; b.fontSize = Math.round(Math.min(28, h * 0.5));
+    while (b.fontSize > 12 && b.measureTextWidth(label) > w - 26) b.fontSize--;
+    b.textColor = disabled ? "#8a8a94" : hover ? "#2a1400" : "#ffffff";
+    b.outlineColor = hover ? "rgba(255,240,200,0.5)" : "rgba(10,0,30,0.9)"; b.outlineWidth = hover ? 2 : 4;
+    b.drawText(label, x, y, w, h, "center");
+    b.fontBold = false; b.outlineWidth = 3;
+}
+
+GRE.ui = { button, paintBackground };
+
+// ================================================================ cenário animado do título e do menu
+// Paisagem das Trevas + círculo mágico girando + cartas flutuando dos lados + faíscas. Imagens: GR_EVOLUTION\\gerar_logo.py
+const CARTAS_MENU = [ // nome, x, y, altura, inclinação (as de trás primeiro)
+    ["Red-Eyes Black Dragon", 300, 250, 250, -0.10], ["Elemental HERO Neos", 980, 250, 250, 0.10],
+    ["Dark Magician", 85, 330, 300, -0.26], ["Cyber End Dragon", 1195, 330, 300, 0.26],
+    ["Blue-Eyes White Dragon", 215, 470, 330, -0.13], ["Black Luster Soldier", 1065, 470, 330, 0.13]
+];
+// Título que muda com a campanha (pedido do Roger, 22/12/2026): mostra a era em que a pessoa está,
+// com o herói e o chefe daquela era (nos dois lugares de trás) e quatro cartas famosas dela na frente.
+const TEMAS = {
+    vila: { era: "ERA DO ATEM", cap: "Egito Antigo", bg: "wasteland", herois: ["atem", "egito_seto"],
+        cartas: ["Dark Magician", "Blue-Eyes White Dragon", "Celtic Guardian", "Mystical Elf"] },
+    reino: { era: "ERA DO YUGI", cap: "Reino dos Duelistas", bg: "forest", herois: ["yugi", "pegasus"],
+        cartas: ["Red-Eyes Black Dragon", "Relinquished", "Dark Magician", "Blue-Eyes White Dragon"] },
+    ruinas: { era: "ERA DO ATEM", cap: "Egito Destruído", bg: "wasteland", herois: ["atem", "egito_seto"],
+        cartas: ["Blue-Eyes White Dragon", "Dark Magician", "Mystical Elf", "Celtic Guardian"] },
+    egito: { era: "ERA DO ATEM", cap: "Santuário do Faraó", bg: "wasteland", herois: ["atem", "egito_heishin"],
+        cartas: ["Meteor Black Dragon", "Gate Guardian", "Black Luster Soldier", "Exodia the Forbidden One"] },
+    cidade: { era: "ERA DO YUGI", cap: "Cidade das Batalhas", bg: "yami", herois: ["yugi_anime", "yami_marik"],
+        cartas: ["Obelisk the Tormentor", "The Winged Dragon of Ra", "Slifer the Sky Dragon", "Dark Magician Girl"] },
+    dragoes: { era: "ERA DO YUGI", cap: "Despertar dos Dragões", bg: "umi", herois: ["yugi_anime", "dartz"],
+        cartas: ["Legendary Knight Critias", "The Eye of Timaeus", "Legendary Knight Timaeus", "Dark Magician"] },
+    academia: { era: "ERA GX", cap: "Academia de Duelos", bg: "sogen", herois: ["jaden_yuki", "kagemaru"],
+        cartas: ["Cyber End Dragon", "Winged Kuriboh", "Elemental HERO Flame Wingman", "Ancient Gear Golem"] },
+    sombria: { era: "ERA GX", cap: "Dimensão Sombria", bg: "yami", herois: ["jaden_yuki", "paradox"],
+        cartas: ["Rainbow Dragon", "Malefic Truth Dragon", "Elemental HERO Neos", "Yubel"] },
+    fim: { era: "TODAS AS ERAS", cap: "", bg: "yami", herois: ["yugi", "jaden_yuki"],
+        cartas: ["Dark Magician", "Cyber End Dragon", "Blue-Eyes White Dragon", "Black Luster Soldier"] },
+};
+// capítulo em que a pessoa está: o primeiro cujo chefe ainda não caiu (sem perfil ou campanha: o Egito Antigo)
+GRE.temaTitulo = () => {
+    if (!GRE.caps || !GRE.caps.length || !GRE.chefeVencido) return "vila";
+    const i = GRE.caps.findIndex((c, k) => !GRE.chefeVencido(k));
+    return i < 0 ? "fim" : GRE.caps[i].id;
+};
+function retrato(key, nome) { // rosto do personagem numa moldura dourada, com o nome embaixo
+    const W2 = 230, H2 = 268, b = new Bitmap(W2, H2), r = GRE.rosto && GRE.rosto(key);
+    const desenha = face => {
+        const c = b.context; b.clear();
+        c.save(); c.shadowColor = "rgba(255,190,80,0.8)"; c.shadowBlur = 16;
+        c.fillStyle = "#1c0b38"; c.fillRect(8, 8, W2 - 16, W2 - 16); c.restore();
+        if (face) { const f = r.x ? 0 : r.i; b.blt(face, (f % 4) * 144, Math.floor(f / 4) * 144, 144, 144, 14, 14, W2 - 28, W2 - 28); }
+        c.strokeStyle = GOLD; c.lineWidth = 4; c.strokeRect(10, 10, W2 - 20, W2 - 20);
+        c.strokeStyle = "rgba(255,240,200,0.5)"; c.lineWidth = 1; c.strokeRect(16, 16, W2 - 32, W2 - 32);
+        c.fillStyle = "rgba(12,4,30,0.92)"; c.fillRect(8, W2 - 2, W2 - 16, 34); c.strokeStyle = GOLD; c.lineWidth = 2; c.strokeRect(8, W2 - 2, W2 - 16, 34);
+        b.fontFace = $gameSystem ? $gameSystem.mainFontFace() : "rm-main"; b.fontSize = 20; b.fontBold = true; b.outlineWidth = 4; b.outlineColor = "rgba(0,0,0,0.9)"; b.textColor = "#fff2c8";
+        b.drawText(nome, 8, W2 - 1, W2 - 16, 32, "center"); b.fontBold = false;
+        b.baseTexture.update();
+    };
+    desenha(null);
+    if (r && r.f) { const face = ImageManager.loadFace(r.f); face.addLoadListener(() => desenha(face)); }
+    return b;
+}
+class Sprite_GREBackdrop extends Sprite {
+    constructor(logoY, logoScale) {
+        super();
+        this._t = 0; this._cards = []; this._sparks = [];
+        const bg = new Sprite(ImageManager.loadBitmap("img/gre/terrenos/", "paisagem_yami")); bg.anchor.set(0.5, 0.5); bg.x = W() / 2; bg.y = H() / 2; this._bg = bg; this.addChild(bg);
+        const v = new Sprite(new Bitmap(W(), H())), c = v.bitmap.context, g = c.createRadialGradient(W() / 2, H() * 0.45, 120, W() / 2, H() * 0.5, W() * 0.62);
+        g.addColorStop(0, "rgba(20,4,48,0.35)"); g.addColorStop(1, "rgba(3,0,12,0.88)"); c.fillStyle = g; c.fillRect(0, 0, W(), H()); v.bitmap.baseTexture.update(); this.addChild(v);
+        this._ring = this.ring(1.05, 150); this._ring2 = this.ring(0.6, 110);
+        this._cardLayer = new Sprite(); this.addChild(this._cardLayer);
+        const dot = new Bitmap(16, 16), dc = dot.context, dg = dc.createRadialGradient(8, 8, 0, 8, 8, 8);
+        dg.addColorStop(0, "rgba(255,240,190,1)"); dg.addColorStop(0.4, "rgba(255,180,80,0.7)"); dg.addColorStop(1, "rgba(160,60,255,0)"); dc.fillStyle = dg; dc.fillRect(0, 0, 16, 16); dot.baseTexture.update();
+        for (let i = 0; i < 46; i++) { const s = new Sprite(dot); s.anchor.set(0.5, 0.5); s.blendMode = 1; this.spark(s, true); this._sparks.push(s); this.addChild(s); }
+        this._logo = new Sprite(ImageManager.loadBitmap("img/gre/menu/", "logo")); this._logo.anchor.set(0.5, 0.5);
+        this._logo.x = W() / 2; this._logoY = logoY; this._logoScale = logoScale; this.addChild(this._logo);
+        this.update();
+    }
+    montarTema() {
+        const k = GRE.temaTitulo(), T = TEMAS[k] || TEMAS.fim; this._tema = k;
+        if (T.bg !== "yami") this._bg.bitmap = ImageManager.loadBitmap("img/gre/terrenos/", "paisagem_" + T.bg);
+        const nomeDe = key => { const n = Object.keys(GRE.rostos.nome || {}).find(x => GRE.rostos.nome[x] === key); return key === "yugi" ? "Yugi Muto" : n || key; };
+        CARTAS_MENU.forEach(([, x, y, h, rot], i) => {
+            let bm;
+            if (i < 2) bm = retrato(T.herois[i], nomeDe(T.herois[i]));
+            else { const data = GRE.data.byName[(T.cartas[i - 2] || "").toLowerCase()]; if (!data) return; bm = GRE.cardBitmap(data); }
+            const sh = new Sprite(bm), s = new Sprite(bm);
+            sh.setBlendColor([0, 0, 0, 255]);
+            for (const q of [sh, s]) { q.anchor.set(0.5, 0.5); q.opacity = 0; this._cardLayer.addChild(q); }
+            this._cards.push({ s, sh, x: i < 2 ? x + (x < W() / 2 ? -50 : 50) : x, y: i < 2 ? y - 25 : y, h: i < 2 ? 226 : h, rot: i < 2 ? rot * 0.5 : rot, i });
+        });
+        // nome da era no alto da tela
+        const e = new Sprite(new Bitmap(W(), 70)), b = e.bitmap, c = b.context;
+        const g = c.createLinearGradient(W() / 2 - 300, 0, W() / 2 + 300, 0);
+        g.addColorStop(0, "rgba(40,10,80,0)"); g.addColorStop(0.5, "rgba(40,10,80,0.85)"); g.addColorStop(1, "rgba(40,10,80,0)");
+        c.fillStyle = g; c.fillRect(W() / 2 - 300, 8, 600, T.cap ? 56 : 36); c.fillStyle = GOLD; c.fillRect(W() / 2 - 220, 8, 440, 1); c.fillRect(W() / 2 - 220, T.cap ? 63 : 43, 440, 1);
+        b.fontFace = $gameSystem ? $gameSystem.mainFontFace() : "rm-main"; b.outlineWidth = 4; b.outlineColor = "rgba(10,0,30,0.95)";
+        b.fontBold = true; b.fontSize = 24; b.textColor = "#ffe9a6"; b.drawText("✦  " + T.era + "  ✦", 0, 10, W(), 32, "center");
+        b.fontBold = false; b.fontSize = 17; b.textColor = "#d8cfee"; if (T.cap) b.drawText(T.cap, 0, 38, W(), 24, "center");
+        b.baseTexture.update(); e.opacity = 0; this._era = e; this.addChild(e);
+    }
+    ring(scale, op) {
+        const s = new Sprite(ImageManager.loadBitmap("img/gre/menu/", "circulo")); s.anchor.set(0.5, 0.5);
+        s.x = W() / 2; s.y = H() * 0.47; s.scale.set(scale, scale); s.blendMode = 1; s._op = op; this.addChild(s); return s;
+    }
+    spark(s, first) {
+        const R = Math.random; s.x = R() * W(); s.y = first ? R() * H() : H() + 10; s._v = 0.4 + R() * 1.1; s._p = R() * 6.28;
+        const k = 0.3 + R() * 0.8; s.scale.set(k, k); s._max = 90 + R() * 165;
+    }
+    update() {
+        super.update();
+        const t = ++this._t;
+        this._ring.rotation = t * 0.0022; this._ring2.rotation = -t * 0.004;
+        for (const r of [this._ring, this._ring2]) r.opacity = r._op * (0.75 + 0.25 * Math.sin(t * 0.03));
+        const z = 1.06 + 0.02 * Math.sin(t * 0.004); this._bg.scale.set(z, z);
+        const ls = this._logoScale * (1 + 0.012 * Math.sin(t * 0.035)); this._logo.scale.set(ls, ls); this._logo.y = this._logoY + 3 * Math.sin(t * 0.025);
+        for (const s of this._sparks) {
+            s.y -= s._v; s.x += Math.sin(t * 0.02 + s._p) * 0.4; s.opacity = s._max * (0.6 + 0.4 * Math.sin(t * 0.07 + s._p));
+            if (s.y < -12) this.spark(s);
+        }
+        // espera o perfil carregar (até ~3 s) para saber em que era a pessoa está
+        if (!this._cards.length && GRE.isReady() && GRE.rostos && Object.keys(GRE.rostos.chave || {}).length && (t > 180 || (GRE.perfil && GRE.caps && GRE.caps.length))) this.montarTema();
+        if (this._era && this._era.opacity < 255) this._era.opacity += 5;
+        this._cards.forEach(k => {
+            if (!k.s.bitmap.isReady() || !k.s.bitmap.height) return;
+            k.a = Math.min(1, (k.a || 0) + 0.02);
+            const e = 1 - Math.pow(1 - k.a, 3), side = k.x < W() / 2 ? -1 : 1, sc = k.h / k.s.bitmap.height; // entram pelos lados e ficam flutuando
+            k.s.x = k.x + side * (1 - e) * 260; k.s.y = k.y + Math.sin(t * 0.018 + k.i * 1.3) * 9;
+            k.s.rotation = k.rot + Math.sin(t * 0.012 + k.i) * 0.025; k.s.opacity = 255 * e;
+            k.s.scale.set(sc * Math.cos(Math.sin(t * 0.01 + k.i) * 0.22), sc);
+            k.sh.x = k.s.x + 10; k.sh.y = k.s.y + 14; k.sh.rotation = k.s.rotation; k.sh.scale.set(k.s.scale.x, k.s.scale.y); k.sh.opacity = 120 * e;
+        });
+    }
+}
+
+// ================================================================ tela de título
+// Pedido do Roger (22/12): o título é diferente do menu do jogo. Lista no estilo clássico, com as opções do jogo inteiro;
+// as telas de cartas (Inventário, Duelistas, Loja, Biblioteca, Missões) ficam em "Coleção" e no menu do mapa.
+Scene_Title.prototype.opcoes = function() {
+    return [
+        { label: "Iniciar Jogo", go: () => SceneManager.push(Scene_GREInicio) }, // o Simon Muran oferece 3 decks (estilo FM)
+        { label: "Continuar", off: !DataManager.isAnySavefileExists() && !(GRE.livreSalvo && GRE.livreSalvo()), go: () => { if (!(GRE.retomarLivre && GRE.retomarLivre())) SceneManager.push(Scene_Load); } }, // Duelo Livre pela metade volta direto
+        { label: "Duelo Livre", go: () => SceneManager.push(Scene_GREPick) },
+        { label: "Montar Deck", go: () => SceneManager.push(Scene_GREDeck) },
+        { label: "Coleção", go: () => SceneManager.push(Scene_GREMenu) },
+        { label: "Opções", go: () => SceneManager.push(Scene_Options) },
+    ];
+};
+Scene_Title.prototype.create = function() {
+    const aviso = document.getElementById("greCarregando"); if (aviso) aviso.remove(); // aviso do index.html
+    Scene_Base.prototype.create.call(this);
+    DataManager.setupNewGame(); // Duelo Livre e Coleção usam $gameSystem
+    this._drop = new Sprite_GREBackdrop(178, 0.74); this.addChild(this._drop);
+    this._ui = new Sprite(new Bitmap(W(), H())); this.addChild(this._ui);
+    this._ops = this.opcoes(); this._sel = this._ops.findIndex(o => !o.off && o.label === "Continuar"); if (this._sel < 0) this._sel = 0;
+    this._ops.forEach((o, i) => (o.r = { x: W() / 2 - 230, y: 318 + i * 56, w: 460, h: 50 }));
+    this._idioma = { x: 20, y: H() - 58, w: 160, h: 40 }; this._hov = -2; this._dirty = true;
+};
+Scene_Title.prototype.start = function() {
+    Scene_Base.prototype.start.call(this);
+    SceneManager.clearStack(); AudioManager.playBgm($dataSystem.titleBgm); AudioManager.stopBgs(); AudioManager.stopMe();
+    this.startFadeIn(this.fadeSpeed(), false);
+};
+Scene_Title.prototype.isBusy = function() { return Scene_Base.prototype.isBusy.call(this); };
+Scene_Title.prototype.update = function() {
+    Scene_Base.prototype.update.call(this);
+    if (this._going || this.isBusy()) return this.drawTitulo();
+    const mx = TouchInput.x, my = TouchInput.y, n = this._ops.length;
+    let h = this._ops.findIndex(o => inR(mx, my, o.r)); if (h < 0 && inR(mx, my, this._idioma)) h = -1; else if (h < 0) h = -2;
+    if (h !== this._hov && (TouchInput.isMoved() || TouchInput.isTriggered())) { this._hov = h; if (h >= 0 && h !== this._sel) { this._sel = h; SoundManager.playCursor(); } this._dirty = true; }
+    const mover = d => { let s = this._sel; do s = (s + d + n) % n; while (this._ops[s].off); this._sel = s; SoundManager.playCursor(); this._dirty = true; };
+    if (Input.isRepeated("down")) mover(1); if (Input.isRepeated("up")) mover(-1);
+    const escolher = o => { if (o.off) return SoundManager.playBuzzer(); SoundManager.playOk(); o.go(); };
+    if (TouchInput.isTriggered() && h >= 0) escolher(this._ops[h]);
+    else if (TouchInput.isTriggered() && h === -1) { SoundManager.playOk(); SceneManager.push(Scene_GREIdioma); }
+    else if (Input.isTriggered("ok")) escolher(this._ops[this._sel]);
+    this.drawTitulo();
+};
+Scene_Title.prototype.drawTitulo = function() {
+    const t = this._drop._t;
+    if (!this._dirty && t % 3) return; this._dirty = false; // o cursor pisca devagar
+    const b = this._ui.bitmap, c = b.context; b.clear();
+    b.fontFace = $gameSystem ? $gameSystem.mainFontFace() : "rm-main";
+    this._ops.forEach((o, i) => {
+        const r = o.r, sel = i === this._sel, cy = r.y + r.h / 2;
+        if (sel) { // faixa de luz atrás da opção escolhida, com losangos nas pontas
+            const g = c.createLinearGradient(r.x, 0, r.x + r.w, 0), a = 0.55 + 0.15 * Math.sin(t * 0.08);
+            g.addColorStop(0, "rgba(120,60,255,0)"); g.addColorStop(0.5, "rgba(120,60,255," + a + ")"); g.addColorStop(1, "rgba(120,60,255,0)");
+            c.fillStyle = g; c.fillRect(r.x, r.y + 4, r.w, r.h - 8);
+            c.fillStyle = "rgba(255,226,150," + (0.6 + 0.4 * Math.sin(t * 0.08)) + ")"; c.fillRect(r.x + 40, r.y + 4, r.w - 80, 1); c.fillRect(r.x + 40, r.y + r.h - 5, r.w - 80, 1);
+            const off = 4 * Math.sin(t * 0.12);
+            for (const [x, d] of [[r.x + 70 - off, 1], [r.x + r.w - 70 + off, -1]]) { c.beginPath(); c.moveTo(x, cy - 9); c.lineTo(x + 9 * d, cy); c.lineTo(x, cy + 9); c.lineTo(x - 9 * d, cy); c.closePath(); c.fillStyle = GOLD; c.fill(); }
+        }
+        b.fontBold = true; b.fontSize = sel ? 32 : 27; b.outlineWidth = 6; b.outlineColor = "rgba(20,0,50,0.95)";
+        b.textColor = o.off ? "#6e6a80" : sel ? "#fff2c8" : "#d8cfee";
+        b.drawText(o.label.toUpperCase(), r.x, r.y, r.w, r.h, "center");
+    });
+    b.fontBold = false; b.fontSize = 14; b.outlineWidth = 3; b.textColor = "rgba(230,220,255,0.6)";
+    b.drawText("Yu-Gi-Oh! GR Evolution  ·  fan game", 0, H() - 30, W() - 20, 22, "right");
+    button(b, this._idioma, "Idioma", this._hov === -1, false);
+    b.baseTexture.update();
+};
+Scene_Title.prototype.terminate = function() { Scene_Base.prototype.terminate.call(this); };
+
+// ================================================================ perfil do jogador: level, experiência e coleção
+// Um perfil só para o jogo todo (Campanha e Duelo Livre), gravado sozinho ao fim de cada duelo ("gre_perfil").
+// cards: { "nome da carta": quantidade }; a versão farmável de um ritual usa a chave "Nome (amarela)".
+const PERFIL = "gre_perfil", PERFIL_BAK = "gre_perfil_bak", MAX_LEVEL = 50; // level máximo (Roger)
+GRE.LEVEL_MISSAO_RITUAL = 40; // level mínimo das missões que dão os rituais farmáveis (decisão do Roger)
+GRE.perfil = null;
+GRE.cardKey = data => data.name + (data.versao ? " (" + data.versao + ")" : "");
+// Experiência para sair deste level: cada level pede mais que o anterior (1 -> 80 XP, 10 -> 2.530, 30 -> 13.145, 49 -> 27.440).
+GRE.xpNext = level => Math.round(80 * Math.pow(level, 1.5));
+GRE.MAX_LEVEL = MAX_LEVEL;
+// Perfis da regra antiga (subia rápido demais): soma a experiência que a pessoa tinha e refaz o level com a regra nova.
+GRE.migrarXp = migrarXp;
+function migrarXp(p) {
+    if (p.xpV === 2) return;
+    let total = p.xp || 0; for (let k = 1; k < p.level; k++) total += 100 + 20 * (k - 1);
+    p.level = 1; p.xp = 0; p.xpV = 2; p.xpAntes = total;
+    GRE.perfil = p; GRE.addXp(total);
+}
+GRE.owned = data => (GRE.perfil && GRE.perfil.cards[GRE.cardKey(data)]) || 0;
+GRE.totalCards = () => (GRE.perfil ? Object.values(GRE.perfil.cards).reduce((a, b) => a + b, 0) : 0);
+const okPerfil = p => { if (!p || !p.cards || !(p.level >= 1)) throw new Error("perfil inválido"); return p; };
+GRE.savePerfil = () => {
+    const now = JSON.parse(JSON.stringify(GRE.perfil)), last = GRE._perfilSalvo;
+    GRE._perfilSalvo = now;
+    GRE._saving = (GRE._saving || Promise.resolve()) // uma gravação por vez; a anterior fica de cópia
+        .then(() => (last ? StorageManager.saveObject(PERFIL_BAK, last) : null))
+        .then(() => StorageManager.saveObject(PERFIL, now))
+        .then(() => { GRE._registrar(now); })
+        .catch(e => console.error("GRE perfil: não gravou", e));
+    return GRE._saving;
+};
+// Registro das cartas que você já teve (Roger, 25/12): vender não apaga. Saves antigos começam com o que têm agora e com o que já ganharam de cada duelista.
+const vistas = () => { const p = GRE.perfil; if (!p) return {}; if (!p.vistas) { p.vistas = {}; for (const k in p.cards) if (p.cards[k] > 0) p.vistas[k] = 1; for (const d in p.ganhas || {}) for (const k in p.ganhas[d]) p.vistas[k] = 1; } return p.vistas; };
+GRE.jaTeve = data => { const k = GRE.cardKey(data); return !!vistas()[k] || GRE.owned(data) > 0; };
+GRE.addCard = (data, n = 1) => { const k = GRE.cardKey(data); GRE.perfil.cards[k] = (GRE.perfil.cards[k] || 0) + n; if (n > 0) vistas()[k] = 1; };
+GRE.addXp = n => { // devolve quantos levels subiu
+    const p = GRE.perfil; let up = 0;
+    if (p.level >= MAX_LEVEL) return 0;
+    p.xp += n;
+    while (p.level < MAX_LEVEL && p.xp >= GRE.xpNext(p.level)) { p.xp -= GRE.xpNext(p.level); p.level++; up++; }
+    if (p.level >= MAX_LEVEL) p.xp = 0;
+    return up;
+};
+function novoPerfil() { // coleção inicial: o deck do Yugi
+    const d = Object.values(GRE.data.decks.yugi.decks)[0];
+    GRE.perfil = { v: 1, xpV: 2, level: 1, xp: 0, wins: 0, losses: 0, beat: {}, cards: {} };
+    for (const n of [...(d.monstros || []), ...(d.magias || []), ...(d.armadilhas || [])]) { const c = GRE.data.byName[n.toLowerCase()]; if (c && c.type !== "Fusion Monster") GRE.addCard(c); }
+    GRE.perfil.novas = []; // as cartas do começo não levam o selo NEW
+    GRE.savePerfil();
+}
+function carregarPerfil() {
+    const pronto = f => (GRE.isReady() ? f() : setTimeout(() => pronto(f), 50));
+    StorageManager.loadObject(PERFIL).then(okPerfil).catch(() => StorageManager.loadObject(PERFIL_BAK).then(okPerfil))
+        .then(p => { migrarXp(p); GRE.perfil = p; vistas(); GRE._perfilSalvo = JSON.parse(JSON.stringify(p)); iniciarCampanhas(); })
+        .catch(() => pronto(() => { novoPerfil(); iniciarCampanhas(); }));
+}
+// ================================================================ campanhas separadas (pedido do Roger, 25/12)
+// Cada campanha tem o seu perfil (level, cartas, DP, decks, história) e o seu nome: "Save 1", "Save 2"...
+// O perfil ativo continua em "gre_perfil"; cada campanha também fica em "gre_perfil_c<id>", e a lista em "gre_campanhas".
+// Carregar um save troca para o perfil da campanha dele; o Duelo Livre mostra e troca qual save está usando.
+const CAMPS = "gre_campanhas";
+GRE.campanhas = {}; // id -> { nome, level, cartas, dp, quando }
+let _campsOk; GRE._campsPronto = new Promise(r => (_campsOk = r));
+GRE.campanhaId = () => (GRE.perfil && GRE.perfil.campanha) || 0; // 0 = perfil de antes de qualquer campanha
+GRE.nomeCampanha = id => {
+    if (id === undefined) id = GRE.campanhaId();
+    if (id === GRE.campanhaId() && GRE.perfil && GRE.perfil.nomeSave) return GRE.perfil.nomeSave;
+    return (GRE.campanhas[id] && GRE.campanhas[id].nome) || (id ? "Save " + id : "Perfil inicial");
+};
+GRE.listaCampanhas = () => { const ids = Object.keys(GRE.campanhas).map(Number); if (!ids.includes(GRE.campanhaId())) ids.push(GRE.campanhaId()); return ids.sort((a, b) => a - b); };
+GRE.proximaCampanha = () => Math.max(0, GRE.campanhaId(), ...Object.keys(GRE.campanhas).map(Number)) + 1;
+function registrar(p) { // guarda a cópia da campanha e atualiza a lista
+    const id = p.campanha; if (!id) return Promise.resolve();
+    if (!p.nomeSave) {
+        const usados = Object.values(GRE.campanhas).map(c => c.nome); let n = Object.keys(GRE.campanhas).length + 1;
+        while (usados.includes("Save " + n)) n++;
+        p.nomeSave = "Save " + n; if (GRE.perfil && GRE.perfil.campanha === id) GRE.perfil.nomeSave = p.nomeSave;
+    }
+    GRE.campanhas[id] = { nome: p.nomeSave, level: p.level, cartas: Object.values(p.cards || {}).reduce((a, b) => a + b, 0), dp: p.dp || 0, quando: Date.now() };
+    return StorageManager.saveObject("gre_perfil_c" + id, p).then(() => StorageManager.saveObject(CAMPS, GRE.campanhas)).catch(e => console.error("GRE: não guardou a campanha", e));
+}
+GRE._registrar = p => (GRE._regChain = (GRE._regChain || Promise.resolve()).then(() => GRE._campsPronto).then(() => registrar(p)));
+function iniciarCampanhas() {
+    if (GRE._campsIniciou) return; GRE._campsIniciou = true;
+    StorageManager.loadObject(CAMPS).catch(() => null).then(o => { GRE.campanhas = o || {}; })
+        .then(() => StorageManager.loadObject("gre_perfil_campanha_anterior").catch(() => null))
+        .then(a => { const p = GRE.perfil; if (a && a.cards && a.campanha && p && a.campanha !== p.campanha && !GRE.campanhas[a.campanha]) return registrar(a); }) // a campanha de antes vira o Save 1
+        .then(() => { const p = GRE.perfil; if (p && p.campanha && !GRE.campanhas[p.campanha]) return registrar(JSON.parse(JSON.stringify(p))); })
+        .catch(e => console.error("GRE: campanhas", e)).then(() => _campsOk());
+}
+GRE.trocarCampanha = id => {
+    if (id === GRE.campanhaId()) return Promise.resolve(true);
+    return Promise.all([GRE._saving, GRE._regChain]).then(() => StorageManager.loadObject("gre_perfil_c" + id)).then(okPerfil)
+        .then(p => { migrarXp(p); GRE.perfil = p; GRE._perfilSalvo = null; vistas(); return GRE.savePerfil(); }).then(() => true)
+        .catch(e => { console.error("GRE: não trocou de campanha", e); return false; });
+};
+// o save lembra a campanha; ao carregar, o perfil certo entra antes de ir para o mapa
+const _mkSave = DataManager.makeSaveContents;
+DataManager.makeSaveContents = function() { const c = _mkSave.call(this); c.greCampanha = GRE.campanhaId(); return c; };
+const _exSave = DataManager.extractSaveContents;
+DataManager.extractSaveContents = function(c) { _exSave.call(this, c); GRE._campanhaDoSave = c.greCampanha; };
+const _loadGame = DataManager.loadGame;
+DataManager.loadGame = function(id) {
+    return _loadGame.call(this, id).then(r => {
+        const c = GRE._campanhaDoSave; GRE._campanhaDoSave = null;
+        return c && c !== GRE.campanhaId() && GRE.campanhas[c] ? GRE.trocarCampanha(c).then(() => r) : r;
+    });
+};
+const _bootStart = Scene_Boot.prototype.start;
+Scene_Boot.prototype.start = function() { _bootStart.call(this); carregarPerfil(); };
+
+// ---------------------------------------------------------------- recompensa no fim do duelo
+// Quanto mais forte a carta, mais difícil ela sair. Rituais farmáveis nunca caem aqui: só por missão.
+const dropWeight = c => {
+    if (/^Ritual/.test(c.type)) return 0.5;
+    if (!/Monster/.test(c.type)) return 4;
+    const a = c.atk || 0; return a >= 2500 ? 1 : a >= 2000 ? 2 : a >= 1500 ? 5 : 10;
+};
+GRE.sortear = sortear;
+function sortear(pool) {
+    let r = Math.random() * pool.reduce((s, c) => s + dropWeight(c), 0);
+    for (const c of pool) { r -= dropWeight(c); if (r <= 0) return c; }
+    return pool[pool.length - 1];
+}
+const _setupDuel = Scene_GREDuel.prototype.setupDuel;
+Scene_GREDuel.prototype.setupDuel = function() {
+    _setupDuel.call(this);
+    this._drops = this.p[1].deck.map(c => c.data).filter(c => !c.versao);
+};
+const _finish = Scene_GREDuel.prototype.finish;
+Scene_GREDuel.prototype.finish = function(winner, reason) {
+    const first = !this.over;
+    _finish.call(this, winner, reason);
+    if (!first || !GRE.perfil) return;
+    const p = GRE.perfil, win = winner === 0, lp = Math.min(8000, Math.max(0, this.p[0].lp));
+    const r = { win, cards: [], de: p.level, xp: GRE.xpDuelo(win, lp) }; // depende da força do oponente (GRE_Decks.js)
+    if (win) {
+        p.wins++; p.beat[GRE.cfg.opp] = (p.beat[GRE.cfg.opp] || 0) + 1;
+        for (const k of GRE.premiar(GRE.cfg.opp, GRE.cfg.oppPhase, (lp >= 6000 ? 2 : 1) + Math.floor((p.level || 1) / 20), this._drops)) { r.cards.push({ data: k.data, dele: k.dele, nova: !GRE.owned(k.data) }); GRE.addCard(k.data); }
+        r.receita = GRE.contarVitoria(GRE.cfg.opp, GRE.cfg.oppPhase);
+        r.marco = GRE.marcoNovo && GRE.marcoNovo(); if (r.marco && r.marco.carta) { r.marco.nova = !GRE.owned(r.marco.carta); GRE.addCard(r.marco.carta); }
+    } else p.losses++;
+    GRE.perfilDecks(); r.dp = GRE.dpDuelo(win, lp); p.dp = (p.dp || 0) + r.dp;
+    if (GRE.historiaFim) GRE.historiaFim(win);
+    r.up = GRE.addXp(r.xp);
+    GRE.savePerfil();
+    this._reward = r; this.showReward();
+};
+Scene_GREDuel.prototype.showReward = function() {
+    if (!this._rewardSprite) { this._rewardSprite = new Sprite(new Bitmap(W(), H())); this.addChild(this._rewardSprite); }
+    const b = this._rewardSprite.bitmap, c = b.context, r = this._reward, p = GRE.perfil;
+    b.clear(); b.fontFace = $gameSystem.mainFontFace(); b.outlineWidth = 4;
+    const ex = r.receita ? 30 : 0, x = 340, h = (r.cards.length ? (ex ? 216 : 236) : 74) + ex, y = 708 - h, ch = ex ? 136 : 152, cw = ex ? 93 : 104, w = 600;
+    c.fillStyle = "rgba(10,14,32,0.96)"; c.fillRect(x, y, w, h); c.strokeStyle = GOLD; c.lineWidth = 2; c.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    b.fontSize = 20; b.textColor = r.up ? "#9dff9d" : "#ffffff";
+    b.drawText(r.up ? "SUBIU PARA O LEVEL " + p.level + "!" : "Level " + p.level, x + 18, y + 8, 340, 28, "left");
+    b.textColor = GOLD; b.drawText("+" + r.xp + " XP   +" + r.dp + " DP", x + w - 298, y + 8, 280, 28, "right");
+    const need = GRE.xpNext(p.level), f = p.level >= MAX_LEVEL ? 1 : p.xp / need;
+    c.fillStyle = "#1c2650"; c.fillRect(x + 18, y + 42, w - 36, 14); c.fillStyle = GOLD; c.fillRect(x + 18, y + 42, (w - 36) * f, 14);
+    if (ex) { b.fontSize = 18; b.textColor = r.receita.nova ? "#9dff9d" : "#ffd27a"; b.drawText(r.receita.texto, x + 18, y + 62, w - 36, 28, "center"); }
+    r.cards.forEach((k, i) => {
+        const cx = x + 18 + i * 286, cy = y + 70 + ex, bm = GRE.cardBitmap(k.data);
+        const put = () => { b.blt(bm, 0, 0, bm.width, bm.height, cx, cy, cw, ch); b.baseTexture.update(); };
+        bm.isReady() ? put() : bm.addLoadListener(put);
+        b.fontSize = 16; b.textColor = k.nova ? "#9dff9d" : "#cfd8ff"; b.drawText(k.nova ? "CARTA NOVA!" : "Você ganhou", cx + 114, cy + 4, 160, 22, "left");
+        if (k.dele) { b.fontSize = 14; b.textColor = GOLD; b.drawText("★ " + ["Comum", "Incomum", "Rara", "ULTRA RARA"][GRE.raridade(k.data)] + " do deck", cx + 114, cy + 24, 160, 18, "left"); c.strokeStyle = GOLD; c.lineWidth = 3; c.strokeRect(cx - 2, cy - 2, cw + 4, ch + 4); }
+        b.fontSize = 17; b.textColor = "#ffffff";
+        let line = "", ly = cy + 44;
+        for (const word of GRE.ptName(k.data).split(" ")) { if (line && b.measureTextWidth(line + word) > 158) { b.drawText(line, cx + 114, ly, 160, 24); ly += 23; line = ""; } line += word + " "; }
+        b.drawText(line, cx + 114, ly, 160, 24);
+        b.fontSize = 15; b.textColor = "#cfd8ff"; b.drawText("Você tem: " + GRE.owned(k.data), cx + 114, ly + 26, 160, 22, "left");
+    });
+    if (r.marco) { // comemoração do marco de vitórias, em cima da recompensa
+        const m = r.marco, my = y - 122, mh = 112;
+        c.save(); const g = c.createLinearGradient(x, my, x + w, my + mh); g.addColorStop(0, "rgba(90,50,8,0.97)"); g.addColorStop(1, "rgba(30,12,60,0.97)");
+        c.fillStyle = g; c.shadowColor = "rgba(255,200,80,0.9)"; c.shadowBlur = 18; c.fillRect(x, my, w, mh); c.restore();
+        c.strokeStyle = GOLD; c.lineWidth = 3; c.strokeRect(x + 1, my + 1, w - 2, mh - 2);
+        const tx = m.carta ? x + 92 : x + 18, tw = x + w - 18 - tx;
+        if (m.carta) { const bm = GRE.cardBitmap(m.carta), put = () => { b.blt(bm, 0, 0, bm.width, bm.height, x + 14, my + 10, 66, 92); b.baseTexture.update(); }; bm.isReady() ? put() : bm.addLoadListener(put); }
+        b.fontSize = 24; b.fontBold = true; b.textColor = GOLD; b.drawText("★ " + m.v + " VITÓRIAS!  " + m.titulo, tx, my + 8, tw, 32, "left"); b.fontBold = false;
+        b.fontSize = 17; b.textColor = m.nova ? "#9dff9d" : "#ffffff";
+        if (m.carta) b.drawText("Presente: " + GRE.ptName(m.carta) + " (" + ["Comum", "Incomum", "Rara", "Ultra rara"][m.rar] + ")" + (m.nova ? " · CARTA NOVA!" : ""), tx, my + 44, tw, 26, "left");
+        b.fontSize = 15; b.textColor = "#ffd27a"; b.drawText("Agora carta rara e ultra rara caem " + String(m.mult).replace(".", ",") + "x mais nos prêmios", tx, my + 74, tw, 24, "left");
+    }
+    b.baseTexture.update();
+};
+
+// ================================================================ menu principal
+class Scene_GREMenu extends Scene_Base {
+    create() {
+        super.create();
+        this._drop = new Sprite_GREBackdrop(118, 0.78); this.addChild(this._drop);
+        this._ui = new Sprite(new Bitmap(W(), H())); this.addChild(this._ui);
+        const bw = 620, bh = 60, gap = 13, x = (W() - bw) / 2, list = this.itens(), y0 = list.length > 4 ? 232 : 262;
+        this._items = [];
+        list.forEach((l, i) => l.forEach((it, j) => { const w = (bw - gap * (l.length - 1)) / l.length; this._items.push(Object.assign(it, { r: { x: x + j * (w + gap), y: y0 + i * (bh + gap), w, h: bh } })); }));
+        this._hover = -1; this._dirty = true;
+    }
+    itens() { // Coleção (aberta pelo título): as telas de cartas e Voltar
+        return [...this.cartas(), [{ label: "Voltar", go: () => SceneManager.pop() }]];
+    }
+    cartas() {
+        return [[{ label: "Editor de Deck", go: () => SceneManager.push(Scene_GREDeck) }, { label: "Inventário", go: () => SceneManager.push(Scene_GREInventory) }, { label: "Duelistas", go: () => SceneManager.push(Scene_GRERecipes) }],
+            [{ label: "Biblioteca", go: () => SceneManager.push(Scene_GRELibrary) }]]; // a Loja saiu do menu: só com a vendedora na Praça dos Duelistas (pedido do Roger, 23/12)
+    }
+    start() { super.start(); AudioManager.playBgm($dataSystem.titleBgm); this.startFadeIn(this.fadeSpeed(), false); }
+    update() {
+        super.update();
+        const mx = TouchInput.x, my = TouchInput.y;
+        const h = this._items.findIndex(it => inR(mx, my, it.r));
+        if (h !== this._hover) { this._hover = h; this._dirty = true; }
+        if (TouchInput.isTriggered() && h >= 0) {
+            const it = this._items[h];
+            SoundManager.playOk(); it.go();
+        }
+        if (!this._perfilOk && GRE.perfilDecks && GRE.perfilDecks()) { this._perfilOk = true; this._dirty = true; }
+        if (this._dirty) this.draw();
+        if (this.constructor === Scene_GREMenu && !SceneManager.isSceneChanging() && (Input.isTriggered("cancel") || TouchInput.isCancelled())) { SoundManager.playCancel(); SceneManager.pop(); }
+    }
+    draw() {
+        this._dirty = false;
+        const b = this._ui.bitmap; b.clear();
+        b.fontFace = $gameSystem ? $gameSystem.mainFontFace() : "rm-main";
+        this._items.forEach((it, i) => button(b, it.r, it.label, i === this._hover, false));
+        if (GRE.perfil) this.drawPerfil(b);
+        b.baseTexture.update();
+    }
+    drawPerfil(b, dx = 0, dy = 0) { // medalhão com o level, barra de experiência, cartas e vitórias
+        const p = GRE.perfil, c = b.context, w = 480, x = (W() - w) / 2 + dx, y = H() - 84 + dy, h = 62, f = p.level >= MAX_LEVEL ? 1 : p.xp / GRE.xpNext(p.level);
+        c.save(); c.fillStyle = "rgba(10,4,28,0.88)"; c.strokeStyle = GOLD; c.lineWidth = 2; c.fillRect(x + 30, y, w - 30, h); c.strokeRect(x + 30, y, w - 30, h);
+        const cx = x + 32, cy = y + h / 2, g = c.createRadialGradient(cx - 8, cy - 10, 3, cx, cy, 38);
+        g.addColorStop(0, "#fff3b8"); g.addColorStop(0.55, "#d99a26"); g.addColorStop(1, "#6a3c06");
+        c.beginPath(); c.arc(cx, cy, 38, 0, Math.PI * 2); c.fillStyle = g; c.shadowColor = "rgba(255,190,80,0.8)"; c.shadowBlur = 12; c.fill(); c.shadowBlur = 0;
+        c.beginPath(); c.arc(cx, cy, 29, 0, Math.PI * 2); c.fillStyle = "#1c0b38"; c.fill(); c.strokeStyle = "#ffe9a6"; c.stroke();
+        const bx = x + 84, bw = w - 100; c.fillStyle = "#24123f"; c.fillRect(bx, y + 34, bw, 14);
+        const bg = c.createLinearGradient(bx, 0, bx + bw, 0); bg.addColorStop(0, "#a04dff"); bg.addColorStop(1, "#ffcf6a"); c.fillStyle = bg; c.fillRect(bx, y + 34, bw * f, 14);
+        c.strokeStyle = "rgba(255,233,166,0.6)"; c.lineWidth = 1; c.strokeRect(bx, y + 34, bw, 14); c.restore();
+        b.outlineWidth = 3; b.outlineColor = "rgba(0,0,0,0.9)";
+        b.fontSize = 11; b.textColor = "#ffe9a6"; b.drawText("LEVEL", cx - 30, cy - 23, 60, 14, "center");
+        b.fontSize = 27; b.fontBold = true; b.textColor = "#ffffff"; b.drawText(String(p.level), cx - 30, cy - 12, 60, 32, "center"); b.fontBold = false;
+        b.fontSize = 17; b.textColor = "#ffffff"; b.drawText(GRE.totalCards() + " cartas  ·  " + (p.dp || 0) + " DP  ·  " + p.wins + (p.wins === 1 ? " vitória" : " vitórias"), bx, y + 6, 262, 24, "left");
+        b.textColor = GOLD; b.drawText(p.level < MAX_LEVEL ? "XP " + p.xp + " / " + GRE.xpNext(p.level) : "LEVEL MÁXIMO", bx + bw - 116, y + 6, 116, 24, "right");
+        const s = GRE.sorteVitorias && GRE.sorteVitorias(); // título pelas vitórias e quanto falta para o próximo
+        if (s) { b.fontSize = 12; b.outlineWidth = 2; b.textColor = s.titulo ? "#ffd27a" : "#cfd8ff";
+            b.drawText((s.titulo ? s.titulo + " · sorte " + String(s.mult).replace(".", ",") + "x" + (s.prox ? "  ·  " : "") : "") + (s.prox ? "faltam " + s.prox.falta + " vitórias para " + s.prox.titulo : ""), bx, y + 47, bw, 15, "left"); }
+    }
+}
+window.Scene_GREMenu = Scene_GREMenu;
+
+// Menu dentro do mapa (no lugar do menu padrão do RPG Maker)
+// Visual próprio (diferente do título): o mapa escurecido ao fundo, o perfil à esquerda e os botões numa coluna à direita.
+class Scene_GREPause extends Scene_GREMenu {
+    create() {
+        Scene_Base.prototype.create.call(this);
+        const fundo = new Sprite(SceneManager.backgroundBitmap()); fundo.filters = [new PIXI.filters.BlurFilter(4)]; this.addChild(fundo);
+        const v = new Sprite(new Bitmap(W(), H())), c = v.bitmap.context, g = c.createLinearGradient(0, 0, W(), 0);
+        g.addColorStop(0, "rgba(6,4,20,0.55)"); g.addColorStop(0.55, "rgba(6,4,20,0.7)"); g.addColorStop(1, "rgba(6,4,20,0.92)"); c.fillStyle = g; c.fillRect(0, 0, W(), H());
+        c.fillStyle = "rgba(14,10,40,0.9)"; c.fillRect(W() - 450, 0, 450, H()); c.fillStyle = GOLD; c.fillRect(W() - 452, 0, 2, H());
+        v.bitmap.baseTexture.update(); this.addChild(v);
+        this._ui = new Sprite(new Bitmap(W(), H())); this.addChild(this._ui);
+        this._items = this.itens().flat().map((it, i) => Object.assign(it, { r: { x: W() - 420, y: 70 + i * 62, w: 390, h: 52 } }));
+        this._hover = -1; this._dirty = true;
+    }
+    itens() {
+        const sair = () => { this.fadeOutAll(); SceneManager.goto(Scene_Title); };
+        return [[{ label: "Voltar ao mapa", go: () => SceneManager.pop() }], ...this.cartas(),
+            [{ label: "Salvar", go: () => SceneManager.push(Scene_Save) }, { label: "Tela de título", go: sair }]];
+    }
+    draw() {
+        this._dirty = false;
+        const b = this._ui.bitmap; b.clear();
+        b.fontFace = $gameSystem.mainFontFace();
+        b.fontSize = 30; b.fontBold = true; b.textColor = GOLD; b.outlineWidth = 5; b.drawText("MENU", W() - 420, 16, 390, 44, "center"); b.fontBold = false;
+        this._items.forEach((it, i) => button(b, it.r, it.label, i === this._hover, false));
+        if (GRE.perfil) { // perfil à esquerda, com o nome do lugar
+            b.fontSize = 34; b.fontBold = true; b.textColor = "#ffffff"; b.outlineWidth = 6; b.drawText($gameMap.displayName() || "", 40, 40, 760, 48); b.fontBold = false;
+            b.fontSize = 18; b.textColor = "#cfd8ff"; b.drawText("Deck em uso: " + ((GRE.perfilDecks() && GRE.perfilDecks().decks[GRE.perfilDecks().deck] || {}).nome || "-"), 40, 92, 760, 26);
+            this.drawPerfil(b, 40 - (W() - 480) / 2, -40);
+        }
+        b.baseTexture.update();
+    }
+    start() { Scene_Base.prototype.start.call(this); }
+    update() { super.update(); if (!SceneManager.isSceneChanging() && (Input.isTriggered("cancel") || TouchInput.isCancelled())) { SoundManager.playCancel(); SceneManager.pop(); } }
+}
+window.Scene_GREPause = Scene_GREPause;
+// Botão "Cartas" sempre visível no mapa (no lugar do botãozinho padrão)
+Scene_Map.prototype.createMenuButton = function() {
+    const s = this._menuButton = new Sprite_Clickable(), r = { x: 0, y: 0, w: 190, h: 50 };
+    s.bitmap = new Bitmap(190, 50); s.bitmap.fontFace = $gameSystem.mainFontFace(); button(s.bitmap, r, "Menu / Deck", false, false); s.bitmap.baseTexture.update();
+    s.x = W() - 204; s.y = 12; s.visible = false; s.onClick = () => { this.menuCalling = true; }; this.addWindow(s);
+};
+Scene_Map.prototype.callMenu = function() { SoundManager.playOk(); SceneManager.push(Scene_GREPause); $gameTemp.clearDestination(); this._mapNameWindow.hide(); this._waitCount = 2; };
+
+// ================================================================ Duelo Livre: grade de rostos no estilo do Forbidden Memories
+// Pedido do Roger (22/12): só os duelistas já vencidos na Campanha (ou numa missão) ficam liberados; os outros
+// aparecem como espaço escuro, com o nome apagado. Separados por era: Atem, Duel Monsters e GX.
+// O jogador usa o deck escolhido no Editor de Deck (dá para trocar aqui). Vitória dá cartas, XP e DP como na Campanha.
+class Scene_GREPick extends Scene_Base {
+    create() {
+        super.create();
+        this._bg = new Sprite(new Bitmap(W(), H())); paintBackground(this._bg.bitmap); this.addChild(this._bg);
+        this._ui = new Sprite(new Bitmap(W(), H())); this.addChild(this._ui);
+        this._scroll = 0; this._opp = null; this._hover = null; this._msg = null; this._faces = {}; this._dirty = true; this._go = false;
+    }
+    static liberado(key) {
+        const p = GRE.perfil; if (!p) return false;
+        if (p.beat && p.beat[key] > 0) return true;
+        const h = GRE.perfilDecks && GRE.perfilDecks() && GRE.perfilDecks().historia;
+        // duelistas do FM que não estão na campanha: liberam todos juntos ao vencer o Nitemare (fim da era do Atem). Pedido do Roger (24/12): dar para pegar todas as cartas.
+        if ((/^fm_/.test(key) || key === "egito_labirinto") && h && h.chefes && h.chefes.egito) return true; // os do torneio do FM também liberam ao vencer cada um na história (25/12)
+        return !!(h && h.venceu && Object.keys(h.venceu).some(k => k.split("|")[0] === key));
+    }
+    grupos() {
+        return [["ATEM", "Era Atem"], ["DM", "Era Duel Monsters"], ["GX", "Era GX"]]
+            .map(([era, label]) => ({ era, label, ps: (GRE.indice || []).filter(p => p.era === era) })).filter(g => g.ps.length);
+    }
+    // posições no conteúdo (antes da rolagem)
+    layout() {
+        if (this._lay && this._lay.n === (GRE.indice || []).length) return this._lay;
+        const COLS = 10, CW = 108, CH = 132, x0 = (W() - COLS * CW) / 2, cells = [], heads = []; let y = 0;
+        for (const g of this.grupos()) {
+            heads.push({ label: g.label, y, n: g.ps.length, livres: 0, era: g.era }); y += 36;
+            g.ps.forEach((p, i) => cells.push({ p, era: g.era, x: x0 + (i % COLS) * CW, y: y + Math.floor(i / COLS) * CH, w: CW - 8, h: CH - 6 }));
+            y += Math.ceil(g.ps.length / COLS) * CH + 14; // um espacinho entre as eras
+        }
+        return (this._lay = { cells, heads, h: y, n: (GRE.indice || []).length });
+    }
+    view() { return { top: 104, bottom: 636 }; }
+    maxScroll() { const v = this.view(); return Math.max(0, this.layout().h - (v.bottom - v.top)); }
+    rolar(d) { this._scroll = Math.max(0, Math.min(this.maxScroll(), this._scroll + d)); this._dirty = true; }
+    tela(c) { return { x: c.x, y: c.y - this._scroll + this.view().top, w: c.w, h: c.h }; }
+    back() { return { x: 24, y: H() - 66, w: 160, h: 48 }; }
+    deckBtns() { return [{ d: -1, r: { x: 760, y: H() - 66, w: 56, h: 48 } }, { d: 1, r: { x: 1200, y: H() - 66, w: 56, h: 48 } }]; }
+    arrows() { return [{ d: -264, l: "▲", r: { x: 1214, y: 110, w: 50, h: 46 } }, { d: 264, l: "▼", r: { x: 1214, y: 584, w: 50, h: 46 } }]; }
+    meusDecks() { return (GRE.perfil && GRE.perfil.decks) || []; } // o perfil guarda os decks (GRE.perfilDecks pode estar esperando um deck carregar)
+    trocarDeck(d) { const p = GRE.perfil, n = this.meusDecks().length; if (n < 2) return; p.deck = (p.deck + d + n) % n; GRE.savePerfil(); this._dirty = true; }
+    face(key) { // rosto normal do duelista (frame 0 nas folhas com expressões)
+        if (key in this._faces) return this._faces[key];
+        const r = GRE.rosto && GRE.rosto(key); if (!r || !r.f) return (this._faces[key] = null);
+        const bm = ImageManager.loadFace(r.f); if (!bm.isReady()) bm.addLoadListener(() => { this._dirty = true; });
+        return (this._faces[key] = { bm, i: r.i || 0 });
+    }
+    deckRects() { // até 4 numa coluna; mais que isso (decks da história), em duas colunas
+        const L = this._opp.decks, duas = L.length > 4, porCol = duas ? Math.ceil(L.length / 2) : L.length, h = duas && porCol > 5 ? 50 : 58, passo = h + (duas && porCol > 5 ? 8 : 14);
+        return L.map((d, i) => { const col = duas ? Math.floor(i / porCol) : 0, lin = duas ? i % porCol : i;
+            return { d, r: { x: duas ? W() / 2 - 500 + col * 510 : W() / 2 - 240, y: (duas ? 226 : 250) + lin * passo, w: duas ? 490 : 480, h } }; }); }
+    start() { super.start(); this._toqueAqui = false; } // voltando do duelo também: o dedo que fechou o duelo não abre outro
+    campBtns() { return GRE.listaCampanhas().length > 1 ? [{ c: -1, r: { x: 330, y: 16, w: 52, h: 44 } }, { c: 1, r: { x: 898, y: 16, w: 52, h: 44 } }] : []; }
+    trocarCampanha(d) { // Duelo Livre do Save 1, do Save 2...
+        const L = GRE.listaCampanhas(), i = L.indexOf(GRE.campanhaId()), id = L[(i + d + L.length) % L.length];
+        this._trocando = true; this._dirty = true;
+        GRE.trocarCampanha(id).then(ok => { this._trocando = false; this._lay = null; this._faces = {}; this._dirty = true; this.say(ok ? "Duelo Livre: " + GRE.nomeCampanha() : "Não deu para trocar de save."); });
+    }
+    say(t) { this._msg = { t, n: 150 }; this._dirty = true; }
+    update() {
+        super.update();
+        if (this._go || this._trocando) { if (this._dirty) this.draw(); return; }
+        const mx = TouchInput.x, my = TouchInput.y, v = this.view(); let hov = null;
+        if (inR(mx, my, this.back())) hov = "back";
+        if (this._opp) { for (const it of this.deckRects()) if (inR(mx, my, it.r)) hov = it.d; }
+        else {
+            for (const a of this.arrows()) if (inR(mx, my, a.r)) hov = a;
+            for (const b of this.deckBtns()) if (inR(mx, my, b.r)) hov = b;
+            for (const b of this.campBtns()) if (inR(mx, my, b.r)) hov = b;
+            if (my >= v.top && my < v.bottom) for (const c of this.layout().cells) if (inR(mx, my, this.tela(c))) hov = c;
+        }
+        if (hov !== this._hover) { this._hover = hov; this._dirty = true; }
+        if (!this._opp) {
+            if (TouchInput.wheelY) this.rolar(Math.sign(TouchInput.wheelY) * 132);
+            if (Input.isRepeated("down")) this.rolar(132); if (Input.isRepeated("up")) this.rolar(-132);
+            if (TouchInput.isPressed() && this._drag != null) { const d = this._drag - my; if (Math.abs(d) > 2) { this.rolar(d); this._arrastou = true; } this._drag = my; }
+            if (TouchInput.isTriggered()) { this._drag = my; this._arrastou = false; }
+            if (!TouchInput.isPressed()) this._drag = null;
+        }
+        if (TouchInput.isTriggered()) this._toqueAqui = true; // pedido do Roger (25/12): o toque que abriu esta tela (no título) não escolhe duelista ao soltar
+        const solto = TouchInput.isReleased() && this._toqueAqui; if (TouchInput.isReleased()) this._toqueAqui = false;
+        if (Input.isTriggered("cancel") || TouchInput.isCancelled() || (solto && hov === "back")) {
+            SoundManager.playCancel(); if (this._opp) { this._opp = null; this._dirty = true; } else SceneManager.pop(); return;
+        }
+        if (solto && hov && hov !== "back" && !this._arrastou) {
+            if (this._opp) { if (GRE.historiaAberto && !GRE.historiaAberto(this._opp.key, hov)) { SoundManager.playBuzzer(); this.say("Este deck abre no level " + GRE.historiaLv(this._opp.key, hov) + "."); } else { SoundManager.playOk(); this.startDuel(this._opp, hov); } }
+            else if (hov.l) { SoundManager.playCursor(); this.rolar(hov.d); }
+            else if (hov.c) { SoundManager.playCursor(); this.trocarCampanha(hov.c); }
+            else if (hov.r && hov.d) { SoundManager.playCursor(); this.trocarDeck(hov.d); }
+            else if (hov.p) {
+                if (!Scene_GREPick.liberado(hov.p.key)) { SoundManager.playBuzzer(); this.say("Vença " + hov.p.personagem + " na Campanha para liberar."); }
+                else { SoundManager.playOk(); GRE.loadDeck(hov.p.key); if (hov.p.decks.length > 1) { this._opp = hov.p; this._dirty = true; } else this.startDuel(hov.p, hov.p.decks[0]); }
+            }
+        }
+        if (this._msg && --this._msg.n <= 0) { this._msg = null; this._dirty = true; }
+        if (this._dirty) this.draw();
+    }
+    startDuel(opp, oppDeck) {
+        this._go = true; GRE.loadDeck(opp.key);
+        const go = () => { // espera o deck do oponente carregar antes de conferir o seu
+            if (!GRE.isReady() || !GRE.data.decks[opp.key]) return setTimeout(go, 50);
+            const nome = GRE.usarMeuDeck();
+            if (!nome) { SoundManager.playBuzzer(); this._go = false; this._opp = null; return this.say("Seu deck precisa ter de 40 a 60 cartas. Monte em Montar Deck."); }
+            Object.assign(GRE.cfg, { playerDeck: "meu", playerPhase: nome, opp: opp.key, oppPhase: oppDeck, board: { GX: "moderno", ATEM: "egito" }[opp.era] || "neutro", mapa: false, chefe: null, livre: true, chave: "livre|" + opp.key + "|" + oppDeck });
+            GRE.returnTo = "pop"; this._go = false; this._opp = null; this._faces = {}; SceneManager.push(Scene_GREDuel); // no fim do duelo volta para a grade
+        };
+        go();
+    }
+    draw() {
+        this._dirty = false;
+        const b = this._ui.bitmap, c = b.context, v = this.view(); b.clear();
+        b.fontFace = $gameSystem ? $gameSystem.mainFontFace() : "rm-main";
+        b.fontSize = 36; b.fontBold = true; b.textColor = GOLD; b.outlineWidth = 5; b.drawText("Duelo Livre · " + GRE.nomeCampanha(), 0, 14, W(), 50, "center"); b.fontBold = false;
+        for (const q of this.campBtns()) button(b, q.r, q.c < 0 ? "◀" : "▶", this._hover === q, this._trocando);
+        if (this._trocando) { b.fontSize = 22; b.textColor = "#fff"; b.drawText("Trocando de save...", 0, 300, W(), 30, "center"); b.baseTexture.update(); return; }
+        if (!GRE.indice || !GRE.perfil) { b.fontSize = 22; b.textColor = "#fff"; b.drawText("Carregando...", 0, 300, W(), 30, "center"); b.baseTexture.update(); return; }
+        const L = this.layout(), livres = L.cells.filter(x => Scene_GREPick.liberado(x.p.key)).length;
+        b.fontSize = 16; b.textColor = "#cfd8ff"; b.drawText(livres + " de " + L.cells.length + " duelistas liberados  ·  vença na Campanha para liberar mais", 0, 62, W(), 26, "center");
+        c.save(); c.beginPath(); c.rect(0, v.top, W(), v.bottom - v.top); c.clip();
+        for (const h of L.heads) { // cabeçalho de cada era
+            const y = h.y - this._scroll + v.top; if (y > v.bottom || y < v.top - 40) continue;
+            const x0 = L.cells[0].x, w = 10 * 108 - 8, g = c.createLinearGradient(x0, 0, x0 + w, 0);
+            g.addColorStop(0, "rgba(232,194,90,0.55)"); g.addColorStop(1, "rgba(232,194,90,0)"); c.fillStyle = g; c.fillRect(x0, y + 30, w, 2);
+            b.fontSize = 22; b.fontBold = true; b.textColor = GOLD; b.outlineWidth = 4; b.drawText(h.label, x0, y, 500, 30); b.fontBold = false;
+            const n = L.cells.filter(x => x.era === h.era && Scene_GREPick.liberado(x.p.key)).length;
+            b.fontSize = 15; b.textColor = "#cfd8ff"; b.drawText(n + " / " + h.n, x0 + w - 200, y + 4, 200, 26, "right");
+        }
+        for (const cell of L.cells) {
+            const r = this.tela(cell); if (r.y > v.bottom || r.y + r.h < v.top) continue;
+            const ok = Scene_GREPick.liberado(cell.p.key), hov = this._hover === cell, fs = 92, fx = r.x + (r.w - fs) / 2, fy = r.y + 4;
+            c.fillStyle = ok ? (hov ? "rgba(90,60,20,0.95)" : "rgba(16,14,40,0.92)") : "rgba(4,4,10,0.9)"; c.fillRect(r.x, r.y, r.w, r.h);
+            c.strokeStyle = ok ? (hov ? "#fff2c8" : GOLD) : "rgba(120,110,150,0.35)"; c.lineWidth = hov ? 3 : 2; c.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+            c.fillStyle = ok ? "#0b0b1a" : "#020206"; c.fillRect(fx, fy, fs, fs);
+            if (ok) { const f = this.face(cell.p.key); if (f && f.bm.isReady()) { c.imageSmoothingQuality = "high"; c.drawImage(f.bm._image || f.bm._canvas, (f.i % 4) * 144, Math.floor(f.i / 4) * 144, 144, 144, fx, fy, fs, fs); } }
+            c.strokeStyle = ok ? "rgba(232,194,90,0.6)" : "rgba(80,76,100,0.4)"; c.lineWidth = 1; c.strokeRect(fx, fy, fs, fs);
+            const nm = cell.p.personagem; b.fontSize = 14; while (b.fontSize > 10 && b.measureTextWidth(nm) > r.w - 6) b.fontSize--;
+            b.outlineWidth = 3; b.textColor = ok ? "#ffffff" : "#4a4660"; b.drawText(nm, r.x + 2, fy + fs + 3, r.w - 4, 22, "center");
+        }
+        c.restore();
+        if (this.maxScroll()) for (const a of this.arrows()) button(b, a.r, a.l, this._hover === a, (a.d < 0 && !this._scroll) || (a.d > 0 && this._scroll >= this.maxScroll()));
+        // seu deck, embaixo
+        const ds = this.meusDecks(), p = GRE.perfil, d = ds[p.deck || 0], n = d ? Object.values(d.cards).reduce((a, q) => a + q, 0) : 0;
+        for (const q of this.deckBtns()) button(b, q.r, q.d < 0 ? "◀" : "▶", this._hover === q, ds.length < 2);
+        c.fillStyle = "rgba(10,8,30,0.9)"; c.fillRect(822, H() - 66, 372, 48); c.strokeStyle = GOLD; c.lineWidth = 2; c.strokeRect(823, H() - 65, 370, 46);
+        b.fontSize = 13; b.textColor = "#cfd8ff"; b.drawText("SEU DECK", 832, H() - 66, 200, 20);
+        b.fontSize = 19; b.textColor = n >= 40 && n <= 60 ? "#ffffff" : "#ff9a7a"; b.drawText((d ? d.nome : "-") + "  (" + n + ")", 832, H() - 48, 352, 28);
+        button(b, this.back(), "Voltar", this._hover === "back", false);
+        if (this._opp) { // escolher qual deck do oponente
+            c.fillStyle = "rgba(3,1,14,0.86)"; c.fillRect(0, 0, W(), H());
+            b.fontSize = 30; b.fontBold = true; b.textColor = GOLD; b.drawText("Qual deck de " + this._opp.personagem + "?", 0, 170, W(), 44, "center"); b.fontBold = false;
+            for (const it of this.deckRects()) { const hl = GRE.historiaLv ? GRE.historiaLv(this._opp.key, it.d) : 0, fechado = hl && !GRE.historiaAberto(this._opp.key, it.d);
+                button(b, it.r, (hl ? "★ " : "") + it.d + (fechado ? "  (abre no Lv " + hl + ")" : hl ? "  (Lv " + hl + ")" : ""), this._hover === it.d, fechado); }
+            button(b, this.back(), "Voltar", this._hover === "back", false);
+        }
+        if (this._msg) { c.fillStyle = "rgba(8,4,24,0.96)"; c.fillRect(240, 330, 800, 56); b.fontSize = 21; b.textColor = "#ffd27a"; b.drawText(this._msg.t, 250, 330, 780, 56, "center"); }
+        b.baseTexture.update();
+    }
+}
+window.Scene_GREPick = Scene_GREPick;
+
+// ================================================================ mapa com duelistas
+// Chamado pelos eventos do mapa: GRE.mapDuel("chave_do_deck", "nome do deck", "tabuleiro")
+GRE.mapDuel = (opp, deck, board) => {
+    const mine = "meu", nome = GRE.usarMeuDeck(); // o deck escolhido em Editor de Deck
+    if (!nome) { $gameMessage.add("Seu deck precisa ter de 40 a 60 cartas.\nAbra o menu e entre em Editor de Deck."); return; }
+    GRE.loadDeck(opp);
+    Object.assign(GRE.cfg, { playerDeck: mine, playerPhase: nome, opp, oppPhase: deck, board: board || "egito", livre: false });
+    GRE.returnTo = "pop";
+    GRE.waitingDuel = true;
+    const go = () => {
+        if (!(SceneManager._scene instanceof Scene_Map)) { GRE.waitingDuel = false; return; }
+        if (GRE.isReady() && GRE.data.decks[opp] && GRE.data.decks[mine]) SceneManager.push(Scene_GREDuel); // waitingDuel só acaba quando o duelo fecha (GRE_Historia)
+        else setTimeout(go, 50);
+    };
+    go();
+};
+const _canMove = Game_Player.prototype.canMove;
+Game_Player.prototype.canMove = function() { return !GRE.waitingDuel && _canMove.call(this); };
+
+// Toque rápido no celular: o dedo já saiu da tela no mesmo quadro e o MZ ignorava o toque.
+const _isRepeated = TouchInput.isRepeated;
+TouchInput.isRepeated = function() { return this.isTriggered() || _isRepeated.call(this); };
+const _processMapTouch = Scene_Map.prototype.processMapTouch;
+Scene_Map.prototype.processMapTouch = function() {
+    if (TouchInput.isTriggered() && !TouchInput.isPressed() && !this.isAnyButtonPressed()) { this._touchCount = 0; this.onMapTouch(); }
+    else _processMapTouch.call(this);
+};
+
+// Nome do duelista em cima do personagem (eventos com a nota "duelista").
+const _initMembers = Sprite_Character.prototype.setCharacter;
+Sprite_Character.prototype.setCharacter = function(character) {
+    _initMembers.call(this, character);
+    const ev = character instanceof Game_Event && character.event(), nm = ev && GRE.nomeNoMapa(ev);
+    if (!nm) return;
+    const s = new Sprite(new Bitmap(220, 26));
+    s.bitmap.fontFace = $gameSystem.mainFontFace(); s.bitmap.fontSize = 17; s.bitmap.outlineWidth = 4; s.bitmap.textColor = nm.cor;
+    s.bitmap.drawText(nm.texto, 0, 0, 220, 26, "center");
+    s.anchor.set(0.5, 1); s.y = -48; this.addChild(s);
+};
+
+// ================================================================ salvar e carregar (pedido do Roger, 25/12: nada de tela padrão do RPG Maker)
+// Cartões animados: automático + 8 espaços. Cada um mostra o rosto da era, o lugar, level, cartas, DP, tempo de jogo e data.
+const SLOTS = 9, CW = 392, CH = 178;
+const _mkInfo = DataManager.makeSavefileInfo;
+DataManager.makeSavefileInfo = function() {
+    const info = _mkInfo.call(this), p = GRE.perfil, tema = TEMAS[GRE.temaTitulo ? GRE.temaTitulo() : "vila"] || TEMAS.vila;
+    info.gre = { lugar: ($gameMap && $gameMap.displayName()) || "", era: tema.era, cap: tema.cap, heroi: tema.herois[0], level: p ? p.level : 1, cartas: GRE.totalCards(), dp: p ? p.dp || 0 : 0,
+        deck: (GRE.perfilDecks && GRE.perfilDecks() && (GRE.perfilDecks().decks[GRE.perfilDecks().deck] || {}).nome) || "", save: GRE.nomeCampanha() };
+    return info;
+};
+const dois = n => String(n).padStart(2, "0");
+function cartaoSave(b, id, info, st) { // st: { hov, modo, confirma, t }
+    const c = b.context, w = b.width, h = b.height, auto = id === 0; b.clear();
+    c.save(); c.shadowColor = st.confirma ? "rgba(255,110,80,0.9)" : st.hov ? "rgba(255,200,90,0.85)" : "rgba(120,60,255,0.35)"; c.shadowBlur = st.hov || st.confirma ? 16 : 6;
+    const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, info ? "#2a1a55" : "#1a1630"); g.addColorStop(1, info ? "#0f0a26" : "#0c0a18");
+    c.fillStyle = g; c.fillRect(8, 8, w - 16, h - 16); c.restore();
+    c.strokeStyle = st.confirma ? "#ff8a6a" : st.hov ? "#fff0c0" : auto ? "#7fd0ff" : GOLD; c.lineWidth = st.hov ? 3 : 2; c.strokeRect(9, 9, w - 18, h - 18);
+    c.fillStyle = auto ? "rgba(40,120,200,0.9)" : "rgba(120,80,20,0.9)"; c.fillRect(9, 9, 150, 26);
+    b.fontFace = $gameSystem.mainFontFace(); b.outlineWidth = 3; b.outlineColor = "rgba(0,0,0,0.85)";
+    b.fontSize = 15; b.fontBold = true; b.textColor = "#ffffff"; b.drawText(auto ? "⟳ AUTOMÁTICO" : "ESPAÇO " + id, 16, 10, 140, 24); b.fontBold = false;
+    if (!info) {
+        b.fontSize = 26; b.textColor = "#8f88b8"; b.drawText("Vazio", 0, 58, w, 36, "center");
+        b.fontSize = 16; b.textColor = "#a9a2c4"; b.drawText(st.modo === "save" ? (auto ? "O jogo salva aqui sozinho" : "Toque para salvar aqui") : "Nada salvo", 0, 96, w, 24, "center");
+        return;
+    }
+    const q = info.gre || {}; if (q.save) { b.fontSize = 17; b.fontBold = true; b.textColor = GOLD; b.drawText(q.save, 170, 10, w - 190, 24, "right"); b.fontBold = false; }
+    const r = (q.heroi && GRE.rosto && GRE.rosto(q.heroi)) || (GRE.rostos && GRE.rostos.jogador && GRE.rostos.jogador.rosto);
+    c.fillStyle = "#12082a"; c.fillRect(20, 44, 116, 116); c.strokeStyle = GOLD; c.lineWidth = 2; c.strokeRect(20, 44, 116, 116);
+    if (r && r.f) { const face = ImageManager.loadFace(r.f); if (face.isReady()) { const f = r.x ? 0 : r.i; b.blt(face, (f % 4) * 144, Math.floor(f / 4) * 144, 144, 144, 22, 46, 112, 112); } else face.addLoadListener(() => st.redraw && st.redraw()); }
+    const x = 150, tw = w - x - 18;
+    b.fontSize = 22; b.fontBold = true; b.textColor = "#ffffff"; b.drawText(q.lugar || q.cap || "Praça dos Duelistas", x, 40, tw, 30); b.fontBold = false;
+    b.fontSize = 14; b.textColor = GOLD; b.drawText(q.era || "", x, 68, tw, 20);
+    b.fontSize = 16; b.textColor = "#dfe6ff"; b.drawText(info.gre ? "Level " + (q.level || 1) + "  ·  " + (q.cartas || 0) + " cartas  ·  " + (q.dp || 0) + " DP" : "Save antigo (sem detalhes)", x, 90, tw, 22);
+    if (q.deck) { b.fontSize = 14; b.textColor = "#b9b2dc"; b.drawText(/^deck/i.test(q.deck) ? q.deck : "Deck: " + q.deck, x, 112, tw, 20); }
+    const d = new Date(info.timestamp || 0);
+    b.fontSize = 14; b.textColor = "#9fd7ff"; b.drawText("⏱ " + (info.playtime || "00:00:00"), x, 136, 120, 22);
+    b.textColor = "#cfc8ee"; b.drawText(dois(d.getDate()) + "/" + dois(d.getMonth() + 1) + "  " + dois(d.getHours()) + ":" + dois(d.getMinutes()), x + 110, 136, tw - 110, 22, "right");
+    if (st.confirma) { c.fillStyle = "rgba(60,10,10,0.82)"; c.fillRect(150, 40, w - 168, 118); b.fontSize = 18; b.fontBold = true; b.textColor = "#ffd0b8"; b.drawText(st.modo === "save" ? "Toque de novo para substituir" : "Toque de novo para carregar", 150, 70, w - 168, 30, "center"); b.fontBold = false;
+        b.fontSize = 14; b.textColor = "#ffffff"; b.drawText(st.modo === "save" ? "O save antigo será apagado" : "O jogo atual não salvo se perde", 150, 102, w - 168, 22, "center"); }
+}
+const FILE = Scene_File.prototype;
+FILE.create = function() {
+    Scene_Base.prototype.create.call(this);
+    const naMapa = !!(SceneManager._stack && SceneManager._stack.some(s => s === Scene_Map));
+    const bg = new Sprite(naMapa && SceneManager.backgroundBitmap() ? SceneManager.backgroundBitmap() : new Bitmap(W(), H()));
+    if (naMapa && SceneManager.backgroundBitmap()) bg.filters = [new PIXI.filters.BlurFilter(5)]; else paintBackground(bg.bitmap);
+    this.addChild(bg);
+    const v = new Sprite(new Bitmap(W(), H())), vc = v.bitmap.context; vc.fillStyle = naMapa ? "rgba(6,4,20,0.72)" : "rgba(6,4,20,0.15)"; vc.fillRect(0, 0, W(), H()); v.bitmap.baseTexture.update(); this.addChild(v);
+    this._modo = this instanceof Scene_Save ? "save" : "load";
+    this._top = new Sprite(new Bitmap(W(), 90)); this.addChild(this._top);
+    this._cards = []; this._t = 0; this._hov = -1; this._conf = -1; this._busy = false;
+    for (let i = 0; i < SLOTS; i++) {
+        const s = new Sprite(new Bitmap(CW, CH)); s.id = i; s.x0 = 44 + (i % 3) * (CW + 2); s.y0 = 92 + Math.floor(i / 3) * (CH + 8); s.x = s.x0; s.y = s.y0 + 40; s.opacity = 0;
+        this._cards.push(s); this.addChild(s);
+    }
+    this._voltar = { x: W() / 2 - 120, y: H() - 52, w: 240, h: 44 }; this._bot = new Sprite(new Bitmap(W(), 60)); this._bot.y = H() - 60; this.addChild(this._bot);
+    DataManager.loadAllSavefileImages && DataManager.loadAllSavefileImages();
+    this.desenharTopo(); this.redesenhar();
+};
+FILE.start = function() { Scene_Base.prototype.start.call(this); this.startFadeIn(12, false); };
+FILE.activateListWindow = function() { this._busy = false; this._conf = -1; this.redesenhar(); };
+FILE.desenharTopo = function() {
+    const b = this._top.bitmap; b.clear(); b.fontFace = $gameSystem.mainFontFace(); b.outlineWidth = 6; b.outlineColor = "rgba(0,0,0,0.9)";
+    b.fontSize = 36; b.fontBold = true; b.textColor = GOLD; b.drawText(this._modo === "save" ? "SALVAR JOGO" : "CONTINUAR", 0, 14, W(), 46, "center"); b.fontBold = false;
+    b.fontSize = 16; b.textColor = "#cfd8ff"; b.outlineWidth = 3; b.drawText(this._modo === "save" ? "Escolha um espaço. O automático é gravado sozinho antes de cada duelo e ao trocar de mapa." : "Escolha o save. O mais novo está marcado.", 0, 58, W(), 24, "center");
+};
+FILE.redesenhar = function() {
+    const novo = this._modo === "load" ? this.firstSavefileId() : -1;
+    for (const s of this._cards) cartaoSave(s.bitmap, s.id, DataManager.savefileInfo(s.id), { hov: s.id === this._hov || s.id === novo && this._hov < 0, modo: this._modo, confirma: s.id === this._conf, redraw: () => this.redesenhar() });
+    const b = this._bot.bitmap; b.clear(); b.fontFace = $gameSystem.mainFontFace(); button(b, { x: this._voltar.x, y: 6, w: this._voltar.w, h: this._voltar.h }, "Voltar", this._hov === -9, false); b.baseTexture.update();
+};
+FILE.update = function() {
+    Scene_Base.prototype.update.call(this); this._t++;
+    this._cards.forEach((s, i) => { const k = Math.max(0, Math.min(1, (this._t - i * 3) / 14)), e = 1 - Math.pow(1 - k, 3); // entram um depois do outro
+        s.opacity = 255 * e; s.y = s.y0 + 40 * (1 - e) + (s.id === this._hov ? -4 : 0); s.x = s.x0; });
+    if (this._busy || SceneManager.isSceneChanging()) return;
+    const mx = TouchInput.x, my = TouchInput.y; let h = -1;
+    for (const s of this._cards) if (inR(mx, my, { x: s.x0 + 8, y: s.y0 + 8, w: CW - 16, h: CH - 16 })) h = s.id;
+    if (inR(mx, my, this._voltar)) h = -9;
+    if (h !== this._hov) { this._hov = h; if (h !== this._conf && h >= 0) this._conf = -1; this.redesenhar(); }
+    if (Input.isTriggered("cancel") || TouchInput.isCancelled()) { SoundManager.playCancel(); this.popScene(); return; }
+    if (!TouchInput.isTriggered() || h === -1) return;
+    if (h === -9) { SoundManager.playCancel(); this.popScene(); return; }
+    const info = DataManager.savefileInfo(h);
+    if (this._modo === "save") {
+        if (h === 0) { SoundManager.playBuzzer(); return; }
+        if (info && this._conf !== h) { SoundManager.playCursor(); this._conf = h; this.redesenhar(); return; }
+        this._busy = true; SoundManager.playOk(); this.executeSave(h);
+    } else {
+        if (!info) { SoundManager.playBuzzer(); return; }
+        this._busy = true; SoundManager.playOk(); this.executeLoad(h);
+    }
+};
+// ================================================================ opções (no lugar da lista padrão do RPG Maker)
+const OPC = [
+    { k: "bgmVolume", nome: "Música", info: "Trilha dos mapas e dos duelos", ico: "♫" },
+    { k: "bgsVolume", nome: "Ambiente", info: "Vento, água, multidão", ico: "≋" },
+    { k: "seVolume", nome: "Efeitos", info: "Cartas, ataques, botões", ico: "✦", som: true },
+    { k: "meVolume", nome: "Vinhetas", info: "Fanfarra de vitória e derrota", ico: "♪" },
+    { k: "alwaysDash", nome: "Sempre correr", info: "Anda mais rápido nos mapas", ico: "»", liga: true }
+];
+const OP = Scene_Options.prototype, PX = W => (W - 820) / 2, BAR = { x: 360, w: 330 };
+OP.create = function() {
+    Scene_Base.prototype.create.call(this);
+    const naMapa = !!(SceneManager._stack && SceneManager._stack.some(s => s === Scene_Map)), bmp = SceneManager.backgroundBitmap();
+    const bg = new Sprite(naMapa && bmp ? bmp : new Bitmap(W(), H())); if (naMapa && bmp) bg.filters = [new PIXI.filters.BlurFilter(5)]; else paintBackground(bg.bitmap); this.addChild(bg);
+    this._ui = new Sprite(new Bitmap(W(), H())); this.addChild(this._ui);
+    this._rows = OPC.map((o, i) => Object.assign({}, o, { y: 150 + i * 84 })); this._hov = -1; this._drag = -1; this._t = 0;
+    this._voltar = { x: W() / 2 - 130, y: H() - 78, w: 260, h: 50 }; this.desenhar();
+};
+OP.start = function() { Scene_Base.prototype.start.call(this); this.startFadeIn(10, false); };
+OP.desenhar = function() {
+    const b = this._ui.bitmap, c = b.context, x0 = PX(W()); b.clear(); b.fontFace = $gameSystem.mainFontFace(); b.outlineColor = "rgba(0,0,0,0.9)";
+    c.save(); c.fillStyle = "rgba(8,4,26,0.86)"; c.shadowColor = "rgba(120,60,255,0.5)"; c.shadowBlur = 18; c.fillRect(x0, 40, 820, H() - 140); c.restore();
+    c.strokeStyle = GOLD; c.lineWidth = 2; c.strokeRect(x0 + 1, 41, 818, H() - 142);
+    b.fontSize = 36; b.fontBold = true; b.textColor = GOLD; b.outlineWidth = 6; b.drawText("OPÇÕES", x0, 56, 820, 46, "center"); b.fontBold = false;
+    for (const [i, r] of this._rows.entries()) {
+        const hov = i === this._hov || i === this._drag, y = r.y;
+        if (hov) { c.fillStyle = "rgba(120,80,210,0.28)"; c.fillRect(x0 + 20, y - 6, 780, 70); }
+        c.fillStyle = "#1c0b38"; c.beginPath(); c.arc(x0 + 58, y + 28, 24, 0, Math.PI * 2); c.fill(); c.strokeStyle = GOLD; c.lineWidth = 2; c.stroke();
+        b.outlineWidth = 3; b.fontSize = 24; b.textColor = "#ffe9a6"; b.drawText(r.ico, x0 + 34, y + 12, 48, 32, "center");
+        b.fontSize = 22; b.fontBold = true; b.textColor = "#ffffff"; b.drawText(r.nome, x0 + 96, y + 2, 250, 30); b.fontBold = false;
+        b.fontSize = 14; b.textColor = "#b9b2dc"; b.drawText(r.info, x0 + 96, y + 32, 250, 22);
+        const bx = x0 + BAR.x, v = ConfigManager[r.k];
+        if (r.liga) { // chave liga/desliga
+            const on = !!v, sx = bx + BAR.w - 90; c.fillStyle = on ? "#c98a1e" : "#2a2440"; c.beginPath(); c.arc(sx + 18, y + 28, 18, Math.PI / 2, Math.PI * 1.5); c.arc(sx + 72, y + 28, 18, -Math.PI / 2, Math.PI / 2); c.closePath(); c.fill(); c.strokeStyle = GOLD; c.stroke();
+            c.fillStyle = "#fff6d8"; c.beginPath(); c.arc(on ? sx + 72 : sx + 18, y + 28, 14, 0, Math.PI * 2); c.fill();
+            b.fontSize = 18; b.textColor = on ? "#9dff9d" : "#a9a2c4"; b.drawText(on ? "LIGADO" : "DESLIGADO", bx + BAR.w + 6, y + 14, 110, 28, "right");
+        } else { // barra deslizante
+            const f = v / 100; c.fillStyle = "#24123f"; c.fillRect(bx, y + 22, BAR.w, 12);
+            const g = c.createLinearGradient(bx, 0, bx + BAR.w, 0); g.addColorStop(0, "#a04dff"); g.addColorStop(1, "#ffcf6a"); c.fillStyle = g; c.fillRect(bx, y + 22, BAR.w * f, 12);
+            c.strokeStyle = "rgba(255,233,166,0.6)"; c.lineWidth = 1; c.strokeRect(bx, y + 22, BAR.w, 12);
+            c.save(); c.shadowColor = "rgba(255,190,80,0.9)"; c.shadowBlur = hov ? 14 : 6; c.fillStyle = "#fff3b8"; c.beginPath(); c.arc(bx + BAR.w * f, y + 28, hov ? 13 : 11, 0, Math.PI * 2); c.fill(); c.restore();
+            b.fontSize = 20; b.fontBold = true; b.textColor = v ? "#ffffff" : "#8f88b8"; b.drawText(v ? v + "%" : "MUDO", bx + BAR.w + 6, y + 14, 110, 28, "right"); b.fontBold = false;
+        }
+    }
+    button(b, this._voltar, "Voltar", this._hov === -9, false); b.baseTexture.update();
+};
+OP.update = function() {
+    Scene_Base.prototype.update.call(this);
+    if (SceneManager.isSceneChanging()) return;
+    const mx = TouchInput.x, my = TouchInput.y, x0 = PX(W()); let h = -1;
+    this._rows.forEach((r, i) => { if (mx >= x0 + 20 && mx < x0 + 800 && my >= r.y - 6 && my < r.y + 64) h = i; });
+    if (inR(mx, my, this._voltar)) h = -9;
+    if (h !== this._hov) { this._hov = h; this.desenhar(); }
+    if (Input.isTriggered("cancel") || TouchInput.isCancelled()) { SoundManager.playCancel(); this.popScene(); return; }
+    const muda = (r, v) => { if (ConfigManager[r.k] === v) return; ConfigManager[r.k] = v; if (r.som) SoundManager.playCursor(); this.desenhar(); };
+    if (TouchInput.isTriggered()) {
+        if (h === -9) { SoundManager.playCancel(); this.popScene(); return; }
+        const r = this._rows[h]; if (!r) return;
+        if (r.liga) { SoundManager.playOk(); muda(r, !ConfigManager[r.k]); return; }
+        if (mx >= x0 + BAR.x - 20) this._drag = h; else { muda(r, ConfigManager[r.k] >= 100 ? 0 : ConfigManager[r.k] + 20); }
+    }
+    if (this._drag >= 0) {
+        const r = this._rows[this._drag]; if (!TouchInput.isPressed()) { this._drag = -1; SoundManager.playCursor(); this.desenhar(); return; }
+        muda(r, Math.round(Math.max(0, Math.min(1, (mx - x0 - BAR.x) / BAR.w)) * 20) * 5);
+    }
+};
+// ================================================================ janelas (fala, escolhas, nome, números): moldura do GRE no lugar da azul padrão
+// O fundo e a borda da skin ficam escondidos; um painel próprio é desenhado no mesmo lugar (e abre junto com a janela).
+function painelGRE(b, w, h) {
+    const c = b.context, k = 12; b.clear();
+    const shape = o => { c.beginPath(); c.moveTo(k + o, o); c.lineTo(w - k - o, o); c.lineTo(w - o, k + o); c.lineTo(w - o, h - k - o); c.lineTo(w - k - o, h - o); c.lineTo(k + o, h - o); c.lineTo(o, h - k - o); c.lineTo(o, k + o); c.closePath(); };
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "rgba(34,18,70,0.74)"); g.addColorStop(1, "rgba(10,6,28,0.84)"); /* o busto fica atrás da caixa: precisa aparecer */
+    shape(2); c.fillStyle = g; c.fill();
+    c.fillStyle = "rgba(255,255,255,0.05)"; c.fillRect(k, 5, w - k * 2, Math.min(18, h * 0.25));
+    shape(2); c.strokeStyle = GOLD; c.lineWidth = 2; c.stroke();
+    if (h > 50) { shape(7); c.strokeStyle = "rgba(232,194,90,0.3)"; c.lineWidth = 1; c.stroke(); }
+    c.fillStyle = "#ffe9a6"; for (const [x, y] of [[w / 2, 2], [w / 2, h - 2]]) { c.beginPath(); c.moveTo(x, y - 5); c.lineTo(x + 7, y); c.lineTo(x, y + 5); c.lineTo(x - 7, y); c.closePath(); c.fill(); }
+    b.baseTexture.update();
+}
+Window_Base.prototype.updateTone = function() { this.setTone(0, 0, 0); }; // o tom azul do banco de dados pintava a moldura
+const _wUpd = Window.prototype.update;
+Window.prototype.update = function() {
+    _wUpd.call(this);
+    if (!this._container || !this._backSprite) return;
+    this._backSprite.visible = false; this.frameVisible = false; /* o MZ religa a borda em _updateFrame a cada quadro */
+    let s = this._grePainel; if (!s) { s = this._grePainel = new Sprite(); this._container.addChildAt(s, 0); }
+    const w = Math.ceil(this._width), h = Math.ceil(this._height);
+    s.alpha = this.backOpacity / 192 > 1 ? 1 : Math.max(0.6, this.backOpacity / 192);
+    if (w > 0 && h > 0 && (s._w !== w || s._h !== h)) { s._w = w; s._h = h; if (!s.bitmap || s.bitmap.width !== w || s.bitmap.height !== h) s.bitmap = new Bitmap(w, h); painelGRE(s.bitmap, w, h); }
+};
+Window.prototype._refreshCursor = function() { // seleção dourada (no lugar do retângulo da skin)
+    const r = this._cursorRect, s = this._cursorSprite;
+    for (const ch of s.children) if (ch !== s._gre) ch.visible = false;
+    if (!s._gre) { s._gre = new Sprite(); s.addChild(s._gre); }
+    s.x = r.x; s.y = r.y; s._gre.visible = r.width > 0 && r.height > 0; if (!s._gre.visible) return;
+    const b = new Bitmap(r.width, r.height), c = b.context, g = c.createLinearGradient(0, 0, r.width, 0);
+    g.addColorStop(0, "rgba(255,200,90,0.42)"); g.addColorStop(1, "rgba(160,77,255,0.18)"); c.fillStyle = g; c.fillRect(0, 0, r.width, r.height);
+    c.strokeStyle = "#ffe9a6"; c.lineWidth = 2; c.strokeRect(1, 1, r.width - 2, r.height - 2);
+    c.fillStyle = "#ffe9a6"; c.beginPath(); c.moveTo(4, r.height / 2 - 6); c.lineTo(11, r.height / 2); c.lineTo(4, r.height / 2 + 6); c.closePath(); c.fill();
+    b.baseTexture.update(); s._gre.bitmap = b;
+};
+
+// aviso animado quando o jogo salva sozinho no mapa (no lugar de salvar sem dizer nada)
+const _auto = Scene_Base.prototype.executeAutosave;
+Scene_Base.prototype.executeAutosave = function() { _auto.call(this); if (this instanceof Scene_Map) this.avisoSalvo(); };
+Scene_Map.prototype.avisoSalvo = function() {
+    if (this._salvoSpr) this.removeChild(this._salvoSpr);
+    const s = this._salvoSpr = new Sprite(new Bitmap(230, 44)), b = s.bitmap, c = b.context;
+    c.fillStyle = "rgba(10,6,30,0.85)"; c.fillRect(0, 0, 230, 44); c.strokeStyle = GOLD; c.lineWidth = 2; c.strokeRect(1, 1, 228, 42);
+    b.fontFace = $gameSystem.mainFontFace(); b.fontSize = 18; b.outlineWidth = 3; b.textColor = "#fff2c8"; b.drawText("✦ Jogo salvo", 50, 0, 170, 44);
+    s.x = W() - 250; s.y = 84; s.opacity = 0; s.t = 0; s.ico = new Sprite(new Bitmap(36, 36)); s.ico.anchor.set(0.5, 0.5); s.ico.x = 28; s.ico.y = 22;
+    const ic = s.ico.bitmap.context; ic.strokeStyle = GOLD; ic.lineWidth = 3; ic.beginPath(); ic.arc(18, 18, 12, 0.3, Math.PI * 1.7); ic.stroke(); ic.fillStyle = GOLD; ic.beginPath(); ic.moveTo(30, 6); ic.lineTo(31, 16); ic.lineTo(22, 12); ic.fill();
+    s.addChild(s.ico); this.addChild(s);
+};
+const _mapUpd = Scene_Map.prototype.update;
+Scene_Map.prototype.update = function() {
+    _mapUpd.call(this);
+    const s = this._salvoSpr; if (!s) return;
+    s.t++; s.ico.rotation += 0.15; s.opacity = s.t < 12 ? s.t * 21 : s.t > 90 ? Math.max(0, 255 - (s.t - 90) * 17) : 255; s.x = W() - 250 + (s.t < 12 ? (12 - s.t) * 6 : 0);
+    if (s.t > 106) { this.removeChild(s); this._salvoSpr = null; }
+};
+})();
