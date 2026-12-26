@@ -1,0 +1,66 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Músicas do duelo e do Egito
+ * @author Roger
+ * @help
+ * Carregado sozinho pelo GRE_Duelo.js (não precisa ligar no Gerenciador de Plugins).
+ *  - duelo comum: sorteia uma das músicas de DUELO;  chefe: DECISIVO;
+ *  - sua vida chega a 2000 ou menos e você está atrás: entra VIRADA (fica até o fim do duelo);
+ *  - fim do duelo: música de vitória ou de derrota; ao sair, volta a música que tocava antes;
+ *  - MAPAS: música de cada mapa (número do mapa: arquivo), no lugar da que está no editor.
+ */
+(() => {
+"use strict";
+const GRE = window.GRE;
+const DUELO = ["GR_Duelo1", "GR_Duelo2"], DECISIVO = "GR_DueloDecisivo", VIRADA = "GR_Virada", LP_VIRADA = 2000;
+const MAPAS = { 5: "GR_Mapa_Egito", 8: "GR_Mapa_Egito" }; // Egito Destruído e Egito Antigo
+const som = (name, volume) => ({ name, volume, pitch: 100, pan: 0 });
+
+// ---------------------------------------------------------------- duelo
+const D = Scene_GREDuel.prototype;
+let antes = null; // o que tocava antes do duelo (a revanche não troca)
+const _start = D.start;
+D.start = function() {
+    if (!antes) antes = AudioManager.saveBgm();
+    this._virada = false;
+    AudioManager.playBgm(som(typeof GRE.cfg.chefe === "number" ? DECISIVO : DUELO[Math.floor(Math.random() * DUELO.length)], 80));
+    _start.call(this);
+};
+const _update = D.update;
+D.update = function() {
+    _update.call(this);
+    if (this._virada || this.over || !this.p) return;
+    const eu = this.p[0].lp;
+    if (eu > 0 && eu <= LP_VIRADA && eu < this.p[1].lp) { this._virada = true; AudioManager.playBgm(som(VIRADA, 80)); }
+};
+const _finish = D.finish;
+D.finish = function(...a) {
+    const ja = !!this.over; _finish.apply(this, a);
+    if (ja || !this.over) return;
+    AudioManager.fadeOutBgm(1);
+    AudioManager.playMe(som(this.over.winner === 0 ? "GR_Vitoria" : "GR_Derrota", 85));
+};
+const _terminate = D.terminate;
+D.terminate = function() {
+    _terminate.call(this);
+    AudioManager.stopMe();
+    if (SceneManager._nextScene instanceof Scene_GREDuel) return; // revanche
+    const b = antes; antes = null;
+    if (b && b.name) AudioManager.replayBgm(b); else AudioManager.stopBgm();
+};
+
+// ---------------------------------------------------------------- mapas
+const _autoplay = Game_Map.prototype.autoplay;
+Game_Map.prototype.autoplay = function() {
+    const m = MAPAS[this.mapId()]; if (!m) return _autoplay.call(this);
+    AudioManager.playBgm(som(m, 80));
+    if ($dataMap.autoplayBgs) AudioManager.playBgs($dataMap.bgs);
+};
+// save antigo, gravado com a música de antes: troca ao entrar no mapa
+const _mapa = Scene_Map.prototype.start;
+Scene_Map.prototype.start = function() {
+    _mapa.call(this);
+    const m = MAPAS[$gameMap.mapId()], c = AudioManager._currentBgm;
+    if (m && c && c.name === $dataMap.bgm.name) AudioManager.playBgm(som(m, 80));
+};
+})();
