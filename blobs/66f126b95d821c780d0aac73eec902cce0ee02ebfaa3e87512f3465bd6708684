@@ -1,0 +1,100 @@
+{
+ "personagem": "Jim Crocodile Cook",
+ "era": "GX",
+ "fonte": "Yugipedia - Jim Crocodile Cook's Decks (anime)",
+ "decks": {
+  "Fossil Deck": {
+   "monstros": [
+    "Flint Cragger",
+    "Fossil Dyna Pachycephalo",
+    "Gaia Plate the Earth Giant",
+    "Shell Knight",
+    "Weathering Soldier"
+   ],
+   "magias": [
+    "Fossil Fusion",
+    "Fossil Fusion",
+    "Miracle Rupture",
+    "Pot of Avarice",
+    "Specimen Inspection",
+    "Time Stream",
+    "Time Stream"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Sakuretsu Armor"
+   ],
+   "extra": [
+    "Fossil Dragon Skullgar",
+    "Fossil Dragon Skullgios",
+    "Fossil Machine Skull Buggy",
+    "Fossil Machine Skull Convoy",
+    "Fossil Machine Skull Wagon",
+    "Fossil Warrior Skull Bone",
+    "Fossil Warrior Skull King",
+    "Fossil Warrior Skull Knight"
+   ],
+   "rituais": [],
+   "faltando": [
+    "Sample Fossil",
+    "Uluru's Guardian",
+    "Dowsing Burn",
+    "Fossil Hammer",
+    "Half Life",
+    "Sacred Defense Barrier",
+    "Uluru the Guardian Spirit"
+   ],
+   "fiel": {
+    "monstros": [
+     "Fossil Dyna Pachycephalo",
+     "Fossil Dyna Pachycephalo",
+     "Fossil Dyna Pachycephalo",
+     "Fossil Tusker",
+     "Fossil Tusker",
+     "Fossil Tusker",
+     "Gaia Plate the Earth Giant",
+     "Gaia Plate the Earth Giant",
+     "Gaia Plate the Earth Giant",
+     "Gigantes",
+     "Gigantes",
+     "Gigantes",
+     "Golem Sentry",
+     "Golem Sentry",
+     "Golem Sentry",
+     "Legendary Jujitsu Master",
+     "Legendary Jujitsu Master",
+     "Legendary Jujitsu Master",
+     "Lost Guardian",
+     "Megarock Dragon",
+     "Morphing Jar",
+     "Flint Cragger",
+     "Shell Knight",
+     "Weathering Soldier"
+    ],
+    "magias": [
+     "Card Destruction",
+     "Fossil Fusion",
+     "Fossil Fusion",
+     "Fossil Fusion",
+     "Time Stream"
+    ],
+    "armadilhas": [
+     "Call of the Haunted",
+     "Call of the Haunted",
+     "Gozen Match",
+     "Gozen Match",
+     "Release from Stone",
+     "Release from Stone",
+     "Rivalry of Warlords",
+     "Rivalry of Warlords",
+     "Rock Bombardment",
+     "Rock Bombardment",
+     "Rock Bombardment"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Tag Force - Today's Strongest Deck!"
+   }
+  }
+ }
+}

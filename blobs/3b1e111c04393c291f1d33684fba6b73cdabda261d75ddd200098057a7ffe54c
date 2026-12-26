@@ -1,0 +1,63 @@
+{
+ "personagem": "Bastion Misawa",
+ "era": "GX",
+ "fonte": "Yugipedia - Bastion Misawa's Decks (anime)",
+ "decks": {
+  "Earth Deck": {
+   "monstros": [],
+   "magias": [],
+   "armadilhas": [],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Conduction Warrior Linear Magnum ±",
+    "Magnet Warrior Ω－",
+    "Magnet Warrior Σ－",
+    "Magnet Warrior Σ＋",
+    "Magnet Conductor Plus",
+    "Power Off",
+    "Magnet Force Minus",
+    "One Hundred Thousand Gauss"
+   ],
+   "fiel": {
+    "monstros": [
+     "Gene-Warped Warwolf",
+     "Gene-Warped Warwolf",
+     "Gene-Warped Warwolf",
+     "Giant Soldier of Stone",
+     "Giant Soldier of Stone",
+     "Giant Soldier of Stone",
+     "Skull Dog Marron",
+     "Skull Dog Marron",
+     "Skull Dog Marron",
+     "The Dragon Dwelling in the Cave",
+     "The Dragon Dwelling in the Cave",
+     "The Dragon Dwelling in the Cave",
+     "Breaker the Magical Warrior"
+    ],
+    "magias": [
+     "Berserker Soul",
+     "Fissure",
+     "Giant Trunade",
+     "Gold Sarcophagus",
+     "Heart of the Underdog",
+     "Heart of the Underdog",
+     "Heart of the Underdog",
+     "Heavy Storm",
+     "Monster Reborn",
+     "Mystical Space Typhoon",
+     "Premature Burial",
+     "Raigeki",
+     "Smashing Ground"
+    ],
+    "armadilhas": [
+     "Mirror Force",
+     "Torrential Tribute"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Tag Force - Dueling Soul"
+   }
+  }
+ }
+}

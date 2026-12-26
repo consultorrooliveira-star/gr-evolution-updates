@@ -1,0 +1,172 @@
+{
+ "personagem": "Mai Valentine",
+ "era": "DM",
+ "fonte": "Yugipedia - Mai Valentine's Decks (anime)",
+ "decks": {
+  "Deck 1": {
+   "monstros": [
+    "Dark Witch",
+    "Harpie Lady",
+    "Harpie Lady",
+    "Harpie Lady",
+    "Harpie Lady Sisters",
+    "Harpie's Pet Dragon"
+   ],
+   "magias": [
+    "Cyber Shield",
+    "Cyber Shield",
+    "De-Spell",
+    "Elegant Egotist",
+    "Harpie's Feather Duster",
+    "Harpie's Feather Duster",
+    "Monster Reborn"
+   ],
+   "armadilhas": [
+    "Shadow of Eyes",
+    "Mirror Wall"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Rose Whip"
+   ],
+   "fiel": {
+    "monstros": [
+     "Harpie Girl",
+     "Birdface",
+     "Birdface",
+     "Harpie Lady 1",
+     "Harpie Lady 1",
+     "Harpie Lady 1",
+     "Harpie Channeler",
+     "Harpie Channeler",
+     "Harpie Channeler",
+     "Harpie Dancer",
+     "Harpie Dancer",
+     "Harpie Dancer",
+     "Harpie Lady Sisters",
+     "Harpie Lady Sisters",
+     "Harpie Lady Sisters",
+     "Harpie's Pet Baby Dragon",
+     "Harpie Queen",
+     "Harpie Queen",
+     "Harpie Queen",
+     "Harpie's Pet Dragon",
+     "Harpie's Pet Dragon",
+     "Harpie's Pet Dragon"
+    ],
+    "magias": [
+     "Cyber Shield",
+     "Cyber Shield",
+     "Cyber Shield",
+     "De-Spell",
+     "De-Spell",
+     "Elegant Egotist",
+     "Elegant Egotist",
+     "Elegant Egotist",
+     "Harpie's Feather Duster",
+     "Monster Reborn",
+     "Hysteric Sign",
+     "Hysteric Sign",
+     "Harpie Lady Phoenix Formation",
+     "Harpies' Hunting Ground"
+    ],
+    "armadilhas": [
+     "Hysteric Party",
+     "Shadow of Eyes",
+     "Shadow of Eyes",
+     "Mirror Wall"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "Deck 2": {
+   "monstros": [
+    "Harpie Lady",
+    "Harpie Lady",
+    "Cyber Harpie Lady",
+    "Cyber Harpie Lady",
+    "Cyber Harpie Lady",
+    "Harpie Lady Sisters",
+    "Harpie's Pet Dragon"
+   ],
+   "magias": [
+    "Amazoness Spellcaster",
+    "Card of Sanctity",
+    "The Claw of Hermos",
+    "Elegant Egotist",
+    "Harpie's Feather Duster",
+    "Harpie Lady Phoenix Formation",
+    "Monster Reborn",
+    "Spell Reproduction",
+    "The Seal of Orichalcos"
+   ],
+   "armadilhas": [
+    "Fairy's Hand Mirror",
+    "Harpie's Feather Storm",
+    "Mirror Wall",
+    "Trap Jammer"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Aero Nail",
+    "Harpie Lady Sparrow Formation",
+    "Nighmare Tri-Mirror"
+   ],
+   "fiel": {
+    "monstros": [
+     "Harpie Lady",
+     "Harpie Lady",
+     "Cyber Harpie Lady",
+     "Harpie Channeler",
+     "Harpie Channeler",
+     "Harpie Channeler",
+     "Harpie Dancer",
+     "Harpie Dancer",
+     "Harpie Dancer",
+     "Harpie Harpist",
+     "Harpie Harpist",
+     "Harpie Harpist",
+     "Harpie Lady Sisters",
+     "Harpie Lady Sisters",
+     "Harpie Lady Sisters",
+     "Harpie Queen",
+     "Harpie Queen",
+     "Harpie Queen",
+     "Harpie's Pet Dragon",
+     "Harpie's Pet Dragon",
+     "Harpie's Pet Dragon"
+    ],
+    "magias": [
+     "Cyber Shield",
+     "Cyber Shield",
+     "Cyber Shield",
+     "Elegant Egotist",
+     "Elegant Egotist",
+     "Elegant Egotist",
+     "Harpie Lady Phoenix Formation",
+     "Harpie Lady Phoenix Formation",
+     "Harpie Lady Phoenix Formation",
+     "Hysteric Sign",
+     "Terraforming",
+     "Terraforming",
+     "Terraforming",
+     "The Seal of Orichalcos",
+     "The Seal of Orichalcos",
+     "The Seal of Orichalcos"
+    ],
+    "armadilhas": [
+     "Breakthrough Skill",
+     "Trap Jammer",
+     "Trap Jammer"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  }
+ }
+}

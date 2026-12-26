@@ -1,0 +1,174 @@
+{
+ "personagem": "Adrian Gecko",
+ "era": "GX",
+ "fonte": "Yugipedia - Adrian Gecko's Decks (anime)",
+ "decks": {
+  "Cloud Deck": {
+   "monstros": [
+    "Cloudian - Eye of the Typhoon",
+    "Cloudian - Ghost Fog",
+    "Cloudian - Nimbusman",
+    "Cloudian - Poison Cloud",
+    "Cloudian - Sheep Cloud",
+    "Cloudian - Sheep Cloud"
+   ],
+   "magias": [
+    "Diamond-Dust Cyclone",
+    "Lucky Cloud",
+    "Pot of Avarice",
+    "Quick Summon",
+    "Summon Cloud"
+   ],
+   "armadilhas": [
+    "Natural Disaster",
+    "Rain Storm"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Big Summon Cloud",
+    "Exploding Cloud",
+    "Wonder Cloud",
+    "Mirage Target"
+   ],
+   "fiel": {
+    "monstros": [
+     "Cloudian - Acid Cloud",
+     "Cloudian - Acid Cloud",
+     "Cloudian - Acid Cloud",
+     "Cloudian - Altus",
+     "Cloudian - Altus",
+     "Cloudian - Altus",
+     "Cloudian - Cirrostratus",
+     "Cloudian - Cirrostratus",
+     "Cloudian - Cirrostratus",
+     "Cloudian - Eye of the Typhoon",
+     "Cloudian - Eye of the Typhoon",
+     "Cloudian - Ghost Fog",
+     "Cloudian - Ghost Fog",
+     "Cloudian - Ghost Fog",
+     "Cloudian - Nimbusman",
+     "Cloudian - Nimbusman",
+     "Cloudian - Nimbusman",
+     "Cloudian - Sheep Cloud",
+     "Cloudian - Sheep Cloud",
+     "Cloudian - Sheep Cloud",
+     "Cloudian - Poison Cloud",
+     "Cloudian - Poison Cloud",
+     "Cloudian - Poison Cloud",
+     "Cloudian - Storm Dragon",
+     "Cloudian - Storm Dragon",
+     "Cloudian - Storm Dragon"
+    ],
+    "magias": [
+     "Cloudian Squall",
+     "Cloudian Squall",
+     "Diamond-Dust Cyclone",
+     "Diamond-Dust Cyclone",
+     "Diamond-Dust Cyclone",
+     "Lucky Cloud",
+     "Pot of Avarice",
+     "Summon Cloud",
+     "Summon Cloud"
+    ],
+    "armadilhas": [
+     "Natural Disaster",
+     "Natural Disaster",
+     "Natural Disaster",
+     "Rain Storm",
+     "Rain Storm"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "Exodia Deck": {
+   "monstros": [
+    "Left Arm of the Forbidden One",
+    "Left Leg of the Forbidden One",
+    "Right Arm of the Forbidden One",
+    "Right Leg of the Forbidden One",
+    "Deep Diver",
+    "Exodia the Forbidden One",
+    "Exodius the Ultimate Forbidden Lord",
+    "Fog King",
+    "Vortex Trooper"
+   ],
+   "magias": [
+    "A Feather of the Phoenix",
+    "Burden of the Mighty",
+    "Magical Mallet"
+   ],
+   "armadilhas": [
+    "Backup Soldier",
+    "Break the Seal",
+    "Break the Seal",
+    "Break the Seal",
+    "Dimensional Prison"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Exploding Cloud",
+    "Fog Castle",
+    "Rage of the Forbidden One",
+    "Ritual of the Ultimate Forbidden Lord",
+    "Royal Sword",
+    "Crest Burn",
+    "Defense Seal Wall"
+   ],
+   "fiel": {
+    "monstros": [
+     "Left Arm of the Forbidden One",
+     "Left Leg of the Forbidden One",
+     "Right Arm of the Forbidden One",
+     "Right Leg of the Forbidden One",
+     "Beast King Barbaros",
+     "Beast King Barbaros",
+     "Beast King Barbaros",
+     "Deep Diver",
+     "Deep Diver",
+     "Exodia the Forbidden One",
+     "Exodius the Ultimate Forbidden Lord",
+     "Exodius the Ultimate Forbidden Lord",
+     "Fog King",
+     "Fog King",
+     "Morphing Jar",
+     "Sangan",
+     "Vortex Trooper",
+     "Vortex Trooper",
+     "Vortex Trooper"
+    ],
+    "magias": [
+     "Brain Control",
+     "Burden of the Mighty",
+     "Burden of the Mighty",
+     "Card Destruction",
+     "Dark Factory of Mass Production",
+     "Dark Factory of Mass Production",
+     "Diffusion Wave-Motion",
+     "Heavy Storm",
+     "Monster Reborn",
+     "Monster Reincarnation",
+     "Mystical Space Typhoon",
+     "Premature Burial",
+     "Swords of Revealing Light",
+     "Terraforming",
+     "Terraforming"
+    ],
+    "armadilhas": [
+     "Backup Soldier",
+     "Dimensional Prison",
+     "Dimensional Prison",
+     "Dimensional Prison",
+     "Mirror Force",
+     "Torrential Tribute"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Tag Force - Release from the Seal"
+   }
+  }
+ }
+}

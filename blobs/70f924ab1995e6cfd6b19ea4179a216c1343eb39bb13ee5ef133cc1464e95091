@@ -1,0 +1,118 @@
+{
+ "personagem": "Alexis Rhodes",
+ "era": "GX",
+ "fonte": "Yugipedia - Alexis Rhodes's Decks (anime)",
+ "decks": {
+  "Cyber Girl Deck": {
+   "monstros": [
+    "Blade Skater",
+    "Cyber Gymnast",
+    "Cyber Petit Angel",
+    "Cyber Prima",
+    "Cyber Tutu",
+    "Etoile Cyber",
+    "Mind on Air"
+   ],
+   "magias": [
+    "De-Fusion",
+    "Fulfillment of the Contract",
+    "Fusion Gate",
+    "Fusion Recovery",
+    "Fusion Weapon",
+    "Machine Angel Ritual",
+    "Machine Angel Ritual",
+    "Mystical Space Typhoon",
+    "Polymerization",
+    "Pot of Greed",
+    "Prima Light",
+    "Raregold Armor",
+    "Ritual Sanctuary",
+    "Ritual Weapon",
+    "Scapegoat",
+    "The Warrior Returning Alive",
+    "White Veil"
+   ],
+   "armadilhas": [
+    "A Rival Appears!",
+    "Destruction Punch",
+    "Doble Passe",
+    "Hallowed Life Barrier",
+    "Meteorain",
+    "Solemn Judgment",
+    "Spell Shield Type-8",
+    "Spirit Barrier",
+    "Synthetic Seraphim"
+   ],
+   "extra": [
+    "Cyber Blader",
+    "Cyber Blader"
+   ],
+   "rituais": [
+    "Cyber Angel Benten",
+    "Cyber Angel Dakini",
+    "Cyber Angel Idaten"
+   ],
+   "faltando": [
+    "Allegro Toile",
+    "Angel Wing",
+    "Angel Blast",
+    "Pure Pupil"
+   ],
+   "fiel": {
+    "monstros": [
+     "Blade Skater",
+     "Blade Skater",
+     "Blade Skater",
+     "Cyber Gymnast",
+     "Cyber Gymnast",
+     "Cyber Prima",
+     "Cyber Tutu",
+     "Cyber Tutu",
+     "Cyber Tutu",
+     "Etoile Cyber",
+     "Etoile Cyber",
+     "Etoile Cyber",
+     "Magic Hole Golem",
+     "Magic Hole Golem",
+     "Magic Hole Golem",
+     "Mind on Air",
+     "Cyber Gymnast",
+     "Cyber Petit Angel"
+    ],
+    "magias": [
+     "Fusion Gate",
+     "Fusion Gate",
+     "Fusion Sage",
+     "Mystical Space Typhoon",
+     "Mystical Space Typhoon",
+     "Mystical Space Typhoon",
+     "Pot of Greed",
+     "Raregold Armor",
+     "Raregold Armor",
+     "Raregold Armor",
+     "Reinforcement of the Army",
+     "Reinforcement of the Army",
+     "Scapegoat",
+     "Scapegoat",
+     "Scapegoat",
+     "The Warrior Returning Alive",
+     "The Warrior Returning Alive"
+    ],
+    "armadilhas": [
+     "Doble Passe",
+     "Doble Passe",
+     "Doble Passe",
+     "Meteorain",
+     "Meteorain"
+    ],
+    "extra": [
+     "Cyber Blader",
+     "Cyber Blader",
+     "Cyber Blader"
+    ],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  }
+ }
+}

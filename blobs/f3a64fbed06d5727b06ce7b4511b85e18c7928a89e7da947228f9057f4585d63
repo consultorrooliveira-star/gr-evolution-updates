@@ -1,0 +1,226 @@
+{
+ "personagem": "Seto Kaiba",
+ "era": "DM",
+ "fonte": "Yugipedia - Seto Kaiba's Decks (anime)",
+ "decks": {
+  "Deck 1": {
+   "monstros": [
+    "Blue-Eyes White Dragon",
+    "Blue-Eyes White Dragon",
+    "Blue-Eyes White Dragon",
+    "Grappler",
+    "Gyakutenno Megami",
+    "Hitotsu-Me Giant",
+    "Judge Man",
+    "La Jinn the Mystical Genie of the Lamp",
+    "Mystic Horseman",
+    "Rude Kaiser",
+    "Ryu-Kishin Powered",
+    "Saggi the Dark Clown",
+    "Battle Ox",
+    "Swordstalker",
+    "Ancient Lamp"
+   ],
+   "magias": [
+    "De-Spell",
+    "Mesmeric Control",
+    "Monster Reborn",
+    "Polymerization"
+   ],
+   "armadilhas": [
+    "Gift of The Mystical Elf",
+    "Negate Attack",
+    "Shadow Spell"
+   ],
+   "extra": [
+    "Blue-Eyes Ultimate Dragon",
+    "Rabid Horseman"
+   ],
+   "rituais": [],
+   "faltando": [
+    "Negative Energy Generator",
+    "Crush Card",
+    "Defense Paralysis"
+   ],
+   "fiel": {
+    "monstros": [
+     "Aqua Madoor",
+     "Aqua Madoor",
+     "Battle Ox",
+     "Battle Ox",
+     "Battle Ox",
+     "Blue-Eyes White Dragon",
+     "Blue-Eyes White Dragon",
+     "Blue-Eyes White Dragon",
+     "Grappler",
+     "Grappler",
+     "Gyakutenno Megami",
+     "Hitotsu-Me Giant",
+     "Hitotsu-Me Giant",
+     "Judge Man",
+     "La Jinn the Mystical Genie of the Lamp",
+     "La Jinn the Mystical Genie of the Lamp",
+     "Rude Kaiser",
+     "Ryu-Kishin",
+     "Saggi the Dark Clown",
+     "Swordstalker",
+     "Ancient Lamp",
+     "Trap Master",
+     "Wall of Illusion"
+    ],
+    "magias": [
+     "Ancient Rules",
+     "Ancient Rules",
+     "Ancient Rules",
+     "De-Spell",
+     "Mesmeric Control",
+     "Pot of Greed",
+     "Stop Defense",
+     "Summoner's Art"
+    ],
+    "armadilhas": [
+     "Crush Card Virus",
+     "Gift of The Mystical Elf",
+     "Gift of The Mystical Elf",
+     "Gift of The Mystical Elf",
+     "Negate Attack",
+     "Negate Attack",
+     "Negate Attack",
+     "Shadow Spell",
+     "Shadow Spell"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "Deck 2": {
+   "monstros": [
+    "Battle Ox",
+    "Blue-Eyes White Dragon",
+    "Blue-Eyes White Dragon",
+    "Blue-Eyes White Dragon",
+    "Gadget Soldier",
+    "Hyozanryu",
+    "La Jinn the Mystical Genie of the Lamp",
+    "Ryu-Kishin Powered",
+    "Saggi the Dark Clown",
+    "Vorse Raider",
+    "X-Head Cannon",
+    "Blade Knight",
+    "Kaiser Glider",
+    "Kaiser Sea Horse",
+    "Lord of D.",
+    "Masked Beast Des Gardius",
+    "Obelisk the Tormentor",
+    "Swordstalker",
+    "Thunder Dragon",
+    "Thunder Dragon",
+    "Thunder Dragon",
+    "Y-Dragon Head",
+    "Z-Metal Tank",
+    "Card Guard"
+   ],
+   "magias": [
+    "Card of Demise",
+    "Cost Down",
+    "Enemy Controller",
+    "Fiend's Sanctuary",
+    "Lullaby of Obedience",
+    "Monster Reborn",
+    "Polymerization",
+    "Pot of Greed",
+    "Ring of Defense",
+    "Shrink",
+    "Silent Doom",
+    "Soul Exchange",
+    "Stop Defense",
+    "The Flute of Summoning Dragon",
+    "The Flute of Summoning Dragon"
+   ],
+   "armadilhas": [
+    "Interdimensional Matter Transporter",
+    "Virus Cannon",
+    "Attack Guidance Armor",
+    "Cloning",
+    "Crush Card Virus",
+    "Final Attack Orders",
+    "Magical Trick Mirror",
+    "Ring of Destruction"
+   ],
+   "extra": [
+    "Blue-Eyes Ultimate Dragon",
+    "Twin-Headed Thunder Dragon",
+    "XY-Dragon Cannon",
+    "XYZ-Dragon Cannon"
+   ],
+   "rituais": [],
+   "faltando": [
+    "Dark Gremlin",
+    "Sword of Soul",
+    "Absorb Spell",
+    "Command Silencer",
+    "Quick Attack",
+    "Spell Sanctuary",
+    "Thirst for Compensation",
+    "Power Balance"
+   ],
+   "fiel": {
+    "monstros": [
+     "Blue-Eyes White Dragon",
+     "Blue-Eyes White Dragon",
+     "Blue-Eyes White Dragon",
+     "Vorse Raider",
+     "X-Head Cannon",
+     "X-Head Cannon",
+     "X-Head Cannon",
+     "Blade Knight",
+     "Blade Knight",
+     "Kaiser Glider",
+     "Kaiser Sea Horse",
+     "Kaiser Sea Horse",
+     "Kaiser Sea Horse",
+     "Lord of D.",
+     "Lord of D.",
+     "Lord of D.",
+     "Obelisk the Tormentor",
+     "Obelisk the Tormentor",
+     "Obelisk the Tormentor",
+     "Y-Dragon Head",
+     "Y-Dragon Head",
+     "Y-Dragon Head",
+     "Z-Metal Tank",
+     "Z-Metal Tank",
+     "Z-Metal Tank",
+     "Battle Ox"
+    ],
+    "magias": [
+     "Cost Down",
+     "Enemy Controller",
+     "Monster Reborn",
+     "Pot of Greed",
+     "Silent Doom",
+     "Soul Exchange",
+     "Soul Exchange",
+     "Soul Exchange",
+     "Summoner's Art",
+     "The Flute of Summoning Dragon",
+     "The Flute of Summoning Dragon"
+    ],
+    "armadilhas": [
+     "Cloning",
+     "Final Attack Orders",
+     "Interdimensional Matter Transporter"
+    ],
+    "extra": [
+     "Blue-Eyes Ultimate Dragon",
+     "XYZ-Dragon Cannon",
+     "XYZ-Dragon Cannon",
+     "XYZ-Dragon Cannon"
+    ],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  }
+ }
+}

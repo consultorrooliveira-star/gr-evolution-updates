@@ -1,0 +1,90 @@
+{
+ "personagem": "Thelonious Viper",
+ "era": "GX",
+ "fonte": "Yugipedia - Thelonious Viper's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Serpentine Princess",
+    "Vennominaga the Deity of Poisonous Snakes",
+    "Vennominon the King of Poisonous Snakes",
+    "Venom Boa",
+    "Venom Boa",
+    "Venom Boa",
+    "Venom Snake",
+    "Venom Snake",
+    "Venom Snake",
+    "Venom Serpent",
+    "Venom Serpent",
+    "Venom Serpent"
+   ],
+   "magias": [
+    "Snake Rain",
+    "Snake Rain",
+    "Venom Shot",
+    "Venom Swamp"
+   ],
+   "armadilhas": [
+    "Damage = Reptile",
+    "Snake Deity's Command",
+    "Snake Whistle"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Rise of the Sacred Deity"
+   ],
+   "fiel": {
+    "monstros": [
+     "Venom Cobra",
+     "Venom Cobra",
+     "Venom Cobra",
+     "Cobra Jar",
+     "Cobra Jar",
+     "Serpentine Princess",
+     "Serpentine Princess",
+     "Vennominaga the Deity of Poisonous Snakes",
+     "Vennominon the King of Poisonous Snakes",
+     "Vennominon the King of Poisonous Snakes",
+     "Vennominon the King of Poisonous Snakes",
+     "Venom Boa",
+     "Venom Boa",
+     "Venom Serpent",
+     "Venom Serpent",
+     "Venom Serpent",
+     "Venom Snake",
+     "Venom Snake",
+     "Venom Snake"
+    ],
+    "magias": [
+     "Mystical Space Typhoon",
+     "Nobleman of Crossout",
+     "Premature Burial",
+     "Snake Rain",
+     "Snatch Steal",
+     "Terraforming",
+     "Terraforming",
+     "Venom Shot",
+     "Venom Swamp",
+     "Venom Swamp",
+     "Venom Swamp"
+    ],
+    "armadilhas": [
+     "Call of the Haunted",
+     "Damage = Reptile",
+     "Damage Condenser",
+     "Rise of the Snake Deity",
+     "Rise of the Snake Deity",
+     "Snake Deity's Command",
+     "Snake Deity's Command",
+     "Snake Deity's Command",
+     "Snake Whistle",
+     "Torrential Tribute"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Tag Force - Snake Bite"
+   }
+  }
+ }
+}

@@ -1,0 +1,172 @@
+{
+ "personagem": "Yami Bakura",
+ "era": "DM",
+ "fonte": "Yugipedia - Yami Bakura's Decks (anime)",
+ "decks": {
+  "Disruption Deck": {
+   "monstros": [
+    "Lady of Faith",
+    "Electric Lizard",
+    "Man-Eater Bug",
+    "Morphing Jar",
+    "Morphing Jar",
+    "White Magical Hat"
+   ],
+   "magias": [
+    "Chain Energy",
+    "Change of Heart"
+   ],
+   "armadilhas": [
+    "Just Desserts"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Ancient Jar",
+     "Earthbound Spirit",
+     "Headless Knight",
+     "Headless Knight",
+     "Lady of Faith",
+     "Lady of Faith",
+     "Lady of Faith",
+     "Minomushi Warrior",
+     "Minomushi Warrior",
+     "Stone Ghost",
+     "Stone Ghost",
+     "The Earl of Demise",
+     "The Earl of Demise",
+     "The Earl of Demise",
+     "The Gross Ghost of Fled Dreams",
+     "The Gross Ghost of Fled Dreams",
+     "Electric Lizard",
+     "Electric Lizard",
+     "Electric Lizard",
+     "Man-Eater Bug",
+     "Man-Eater Bug",
+     "Man-Eater Bug",
+     "Morphing Jar",
+     "Morphing Jar",
+     "Morphing Jar",
+     "White Magical Hat",
+     "White Magical Hat",
+     "White Magical Hat"
+    ],
+    "magias": [
+     "Change of Heart",
+     "Change of Heart",
+     "Change of Heart",
+     "Graceful Charity"
+    ],
+    "armadilhas": [
+     "Coffin Seller",
+     "Coffin Seller",
+     "Coffin Seller",
+     "Just Desserts",
+     "Just Desserts",
+     "Just Desserts",
+     "Robbin' Goblin",
+     "Robbin' Goblin"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "Anime Deck - Season 2": {
+   "monstros": [
+    "Earthbound Spirit",
+    "Gernia",
+    "Goblin Zombie",
+    "Headless Knight",
+    "Souls of the Forgotten",
+    "The Earl of Demise",
+    "The Gross Ghost of Fled Dreams",
+    "The Portrait's Secret",
+    "Dark Necrofear",
+    "Jowgen the Spiritualist",
+    "Puppet Master",
+    "Sangan"
+   ],
+   "magias": [
+    "Dark Designator",
+    "Dark Sanctuary",
+    "Ectoplasmer",
+    "Exchange",
+    "Monster Reborn",
+    "Premature Burial",
+    "Spirit Message \"A\"",
+    "Spirit Message \"I\"",
+    "Spirit Message \"L\"",
+    "Spirit Message \"N\"",
+    "The Dark Door",
+    "The Shallow Grave"
+   ],
+   "armadilhas": [
+    "Dark Spirit of the Silent",
+    "Dark Spirit of the Silent",
+    "Destiny Board",
+    "Multiple Destruction"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "The Dark Ruler",
+    "Spiritualistic Medium",
+    "Fearful Earthbound"
+   ],
+   "fiel": {
+    "monstros": [
+     "Earthbound Spirit",
+     "Earthbound Spirit",
+     "Earthbound Spirit",
+     "Headless Knight",
+     "Headless Knight",
+     "Headless Knight",
+     "Souls of the Forgotten",
+     "Souls of the Forgotten",
+     "Souls of the Forgotten",
+     "The Gross Ghost of Fled Dreams",
+     "The Gross Ghost of Fled Dreams",
+     "The Gross Ghost of Fled Dreams",
+     "The Portrait's Secret",
+     "The Portrait's Secret",
+     "The Portrait's Secret",
+     "A Cat of Ill Omen",
+     "A Cat of Ill Omen",
+     "A Cat of Ill Omen",
+     "Dark Necrofear",
+     "Dark Necrofear",
+     "Dark Necrofear",
+     "Jowgen the Spiritualist",
+     "Jowgen the Spiritualist",
+     "Sangan",
+     "Sangan",
+     "Sangan",
+     "Viser Des"
+    ],
+    "magias": [
+     "Change of Heart",
+     "Graceful Charity",
+     "Nightmare's Steelcage",
+     "Nightmare's Steelcage",
+     "One Day of Peace",
+     "Spirit Message \"A\"",
+     "Spirit Message \"I\"",
+     "Spirit Message \"L\"",
+     "Spirit Message \"N\""
+    ],
+    "armadilhas": [
+     "Dark Spirit of the Silent",
+     "Destiny Board",
+     "Destiny Board",
+     "Destiny Board"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  }
+ }
+}

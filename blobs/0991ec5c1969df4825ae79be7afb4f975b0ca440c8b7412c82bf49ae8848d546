@@ -1,0 +1,237 @@
+{
+ "personagem": "Joey Wheeler",
+ "era": "DM",
+ "fonte": "Yugipedia - Joey Wheeler's Decks (anime)",
+ "decks": {
+  "Deck 1": {
+   "monstros": [
+    "Anthrosaurus",
+    "Armored Lizard",
+    "Axe Raider",
+    "Baby Dragon",
+    "Battle Steer",
+    "Battle Warrior",
+    "Claw Reacher",
+    "Destroyer Golem",
+    "Garoozis",
+    "Kagemusha of the Blue Flame",
+    "Kageningen",
+    "Kojikocy",
+    "Leogun",
+    "M-Warrior #1",
+    "M-Warrior #2",
+    "Masaki the Legendary Swordsman",
+    "Meotoko",
+    "Red-Eyes Black Dragon",
+    "Rock Ogre Grotto #1",
+    "Rude Kaiser",
+    "Skull Stalker",
+    "Stone Armadiller",
+    "Tiger Axe",
+    "The Furious Sea King",
+    "Kuriboh",
+    "Lava Battleguard",
+    "Swamp Battleguard",
+    "Red-Eyes Black Metal Dragon",
+    "Copycat",
+    "Time Wizard"
+   ],
+   "magias": [
+    "Dragon Nails",
+    "Salamandra",
+    "Shield & Sword"
+   ],
+   "armadilhas": [
+    "Graverobber",
+    "Kunai with Chain",
+    "Trap Hole"
+   ],
+   "extra": [
+    "Flame Swordsman",
+    "Giltia the D. Knight",
+    "Thousand Dragon",
+    "Black Skull Dragon"
+   ],
+   "rituais": [],
+   "faltando": [
+    "Glassman",
+    "Chasm of Spikes"
+   ],
+   "fiel": {
+    "monstros": [
+     "Armored Lizard",
+     "Axe Raider",
+     "Baby Dragon",
+     "Baby Dragon",
+     "Battle Warrior",
+     "Flame Manipulator",
+     "Flame Manipulator",
+     "Garoozis",
+     "Guardian of the Labyrinth",
+     "Guardian of the Labyrinth",
+     "Kojikocy",
+     "Masaki the Legendary Swordsman",
+     "Masaki the Legendary Swordsman",
+     "Protector of the Throne",
+     "Protector of the Throne",
+     "Red-Eyes Black Dragon",
+     "Red-Eyes Black Dragon",
+     "Red-Eyes Black Dragon",
+     "Copycat",
+     "Lava Battleguard",
+     "Red-Eyes Black Metal Dragon",
+     "Swamp Battleguard",
+     "Time Wizard",
+     "Time Wizard",
+     "Time Wizard",
+     "Anthrosaurus",
+     "Armored Lizard",
+     "Axe Raider"
+    ],
+    "magias": [
+     "Graceful Charity",
+     "Mystical Space Typhoon",
+     "Pot of Greed",
+     "Salamandra"
+    ],
+    "armadilhas": [
+     "Graverobber",
+     "Kunai with Chain",
+     "Metalmorph",
+     "Metalmorph",
+     "Metalmorph",
+     "Mirror Force",
+     "Sakuretsu Armor",
+     "Trap Hole"
+    ],
+    "extra": [
+     "Flame Swordsman",
+     "Flame Swordsman",
+     "Giltia the D. Knight",
+     "Giltia the D. Knight",
+     "Thousand Dragon",
+     "Thousand Dragon",
+     "Thousand Dragon"
+    ],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "Waking the Dragons Deck": {
+   "monstros": [
+    "Alligator's Sword",
+    "Battle Warrior",
+    "Cyber-Tech Alligator",
+    "Red-Eyes Black Dragon",
+    "Swordsman of Landstar",
+    "Blue Flame Swordsman",
+    "Fiber Jar",
+    "Gearfried the Iron Knight",
+    "Gearfried the Swordmaster",
+    "Gilford the Lightning",
+    "Jinzo",
+    "Marauding Captain",
+    "Neko Mane King",
+    "Panther Warrior",
+    "Rocket Warrior",
+    "The Fiend Megacyber",
+    "Time Wizard"
+   ],
+   "magias": [
+    "Dark Dragon Ritual",
+    "Monster Reborn",
+    "Pot of Greed",
+    "Red-Eyes Transmigration",
+    "Release Restraint",
+    "Scapegoat",
+    "The Warrior Returning Alive",
+    "The Claw of Hermos"
+   ],
+   "armadilhas": [
+    "Skull Dice",
+    "Double Magical Arm Bind",
+    "Drop Off",
+    "Graverobber",
+    "Kunai with Chain",
+    "Magical Arm Shield",
+    "Metalmorph"
+   ],
+   "extra": [
+    "Flame Swordsman",
+    "Red-Eyes Black Dragon Sword",
+    "Rocket Hermos Cannon",
+    "Time Magic Hammer"
+   ],
+   "rituais": [
+    "Lord of the Red"
+   ],
+   "faltando": [
+    "Brigadier of Landstar",
+    "Knight of Dark Dragon",
+    "Roll of Fate",
+    "Star Blaster",
+    "Big Bang Dragon Blow",
+    "Aura Armor",
+    "Celebration of Creation",
+    "Compensation Mediation",
+    "Take One Chance",
+    "Vow of Tribe"
+   ],
+   "fiel": {
+    "monstros": [
+     "Alligator's Sword",
+     "Alligator's Sword",
+     "Alligator's Sword",
+     "Battle Warrior",
+     "Blue Flame Swordsman",
+     "Copycat",
+     "Copycat",
+     "Copycat",
+     "Fiber Jar",
+     "Marauding Captain",
+     "Neko Mane King",
+     "Panther Warrior",
+     "Panther Warrior",
+     "Panther Warrior",
+     "Rocket Warrior",
+     "Rocket Warrior",
+     "Rocket Warrior",
+     "The Fiend Megacyber",
+     "The Fiend Megacyber",
+     "The Fiend Megacyber",
+     "Time Wizard",
+     "Time Wizard",
+     "Time Wizard"
+    ],
+    "magias": [
+     "Graceful Dice",
+     "Monster Reborn",
+     "Monster Reborn",
+     "Monster Reborn",
+     "Pot of Greed",
+     "Pot of Greed",
+     "Pot of Greed",
+     "Scapegoat",
+     "Scapegoat",
+     "The Claw of Hermos",
+     "The Claw of Hermos",
+     "The Claw of Hermos"
+    ],
+    "armadilhas": [
+     "Drop Off",
+     "Drop Off",
+     "Skull Dice",
+     "Skull Dice",
+     "Skull Dice"
+    ],
+    "extra": [
+     "Time Magic Hammer",
+     "Time Magic Hammer",
+     "Time Magic Hammer"
+    ],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  }
+ }
+}

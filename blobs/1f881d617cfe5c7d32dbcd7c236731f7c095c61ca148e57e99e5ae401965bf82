@@ -1,0 +1,82 @@
+{
+ "personagem": "Odion",
+ "era": "DM",
+ "fonte": "Yugipedia - Odion's Decks (anime)",
+ "decks": {
+  "Anime Deck": {
+   "monstros": [
+    "The Winged Dragon of Ra"
+   ],
+   "magias": [
+    "Swords of Revealing Light",
+    "Temple of the Kings"
+   ],
+   "armadilhas": [
+    "Embodiment of Apophis",
+    "Embodiment of Apophis",
+    "Embodiment of Apophis",
+    "Judgment of Anubis",
+    "Magic Jammer"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Mystical Beast Serket",
+    "Cup of Sealed Soul",
+    "Seal of Serket",
+    "Eye of Ujat"
+   ],
+   "fiel": {
+    "monstros": [
+     "A Cat of Ill Omen",
+     "A Cat of Ill Omen",
+     "A Cat of Ill Omen",
+     "Mystical Beast of Serket",
+     "Mystical Beast of Serket",
+     "Mystical Beast of Serket",
+     "Phantom of Chaos",
+     "Phantom of Chaos",
+     "The Winged Dragon of Ra"
+    ],
+    "magias": [
+     "Gold Sarcophagus",
+     "Graceful Charity",
+     "March of the Monarchs",
+     "March of the Monarchs",
+     "March of the Monarchs",
+     "Soul Exchange",
+     "Soul Exchange",
+     "Soul Exchange",
+     "Swords of Revealing Light",
+     "Swords of Revealing Light",
+     "Temple of the Kings",
+     "Temple of the Kings",
+     "Temple of the Kings"
+    ],
+    "armadilhas": [
+     "Embodiment of Apophis",
+     "Embodiment of Apophis",
+     "Embodiment of Apophis",
+     "Judgment of Anubis",
+     "Judgment of Anubis",
+     "Magic Jammer",
+     "Magic Jammer",
+     "Magic Jammer",
+     "Magical Arm Shield",
+     "Swamp Mirrorer",
+     "Swamp Mirrorer",
+     "Swamp Mirrorer",
+     "Tiki Curse",
+     "Tiki Curse",
+     "Tiki Curse",
+     "Tiki Soul",
+     "Tiki Soul",
+     "Tiki Soul"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  }
+ }
+}

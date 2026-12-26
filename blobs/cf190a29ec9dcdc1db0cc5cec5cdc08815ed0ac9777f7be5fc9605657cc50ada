@@ -1,0 +1,200 @@
+{
+ "personagem": "Weevil Underwood",
+ "era": "DM",
+ "fonte": "Yugipedia - Weevil Underwood's Decks (anime)",
+ "decks": {
+  "Anime Deck - Season 1": {
+   "monstros": [
+    "Basic Insect",
+    "Big Insect",
+    "Gokibore",
+    "Hercules Beetle",
+    "Kamakiriman",
+    "Killer Needle",
+    "Serpent Night Dragon",
+    "Cocoon of Evolution",
+    "Great Moth",
+    "Larvae Moth"
+   ],
+   "magias": [
+    "Eradicating Aerosol",
+    "Laser Cannon Armor"
+   ],
+   "armadilhas": [
+    "Bottomless Trap Hole"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "The Dark Ruler",
+    "Armor with Laser Cannon",
+    "Lev. 2 Power Boost",
+    "Parasite Worm",
+    "Vortex"
+   ],
+   "fiel": {
+    "monstros": [
+     "Basic Insect",
+     "Big Insect",
+     "Big Insect",
+     "Big Insect",
+     "Gokibore",
+     "Gokibore",
+     "Gokibore",
+     "Hercules Beetle",
+     "Hercules Beetle",
+     "Kamakiriman",
+     "Kamakiriman",
+     "Killer Needle",
+     "Petit Moth",
+     "Petit Moth",
+     "Petit Moth",
+     "Cocoon of Evolution",
+     "Cocoon of Evolution",
+     "Cocoon of Evolution",
+     "Great Moth",
+     "Great Moth",
+     "Howling Insect",
+     "Howling Insect",
+     "Man-Eater Bug",
+     "Man-Eater Bug",
+     "Perfectly Ultimate Great Moth",
+     "Perfectly Ultimate Great Moth",
+     "Resonance Insect"
+    ],
+    "magias": [
+     "Forest",
+     "Forest",
+     "Forest",
+     "Amulet of Ambition",
+     "Graceful Charity",
+     "Graceful Charity",
+     "Pot of Greed",
+     "Laser Cannon Armor",
+     "Laser Cannon Armor",
+     "Swords of Revealing Light",
+     "Swords of Revealing Light",
+     "Terraforming"
+    ],
+    "armadilhas": [
+     "Waboku",
+     "Waboku"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "Deck 2": {
+   "monstros": [
+    "Acid Crawler",
+    "Basic Insect",
+    "Basic Insect",
+    "Big Insect",
+    "Big Insect",
+    "Flying Kamakiri #2",
+    "Giant Flea",
+    "Giant Flea",
+    "Giant Scorpion of the Tundra",
+    "Hercules Beetle",
+    "Hercules Beetle",
+    "Hunter Spider",
+    "Kamakiriman",
+    "Kattapillar",
+    "Korogashi",
+    "Killer Needle",
+    "Nightmare Scorpion",
+    "Petit Moth",
+    "Spiked Snail",
+    "Spiked Snail",
+    "Cocoon of Evolution",
+    "Jirai Gumo",
+    "Jirai Gumo",
+    "Larvae Moth",
+    "Man-Eater Bug",
+    "Man-Eater Bug",
+    "Man-Eater Bug",
+    "Needle Worm",
+    "Needle Worm",
+    "Needle Worm",
+    "Perfectly Ultimate Great Moth"
+   ],
+   "magias": [
+    "Change of Heart",
+    "Dark Hole",
+    "Megamorph",
+    "Megamorph",
+    "Pot of Greed",
+    "Raigeki",
+    "Swords of Revealing Light"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Negate Attack",
+    "Negate Attack",
+    "Torrential Tribute",
+    "Trap Hole",
+    "Trap Hole",
+    "Widespread Ruin",
+    "Widespread Ruin"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Kuwagata Alpha"
+   ],
+   "fiel": {
+    "monstros": [
+     "Basic Insect",
+     "Big Insect",
+     "Big Insect",
+     "Big Insect",
+     "Gokibore",
+     "Gokibore",
+     "Gokibore",
+     "Hercules Beetle",
+     "Hercules Beetle",
+     "Kamakiriman",
+     "Kamakiriman",
+     "Killer Needle",
+     "Petit Moth",
+     "Petit Moth",
+     "Petit Moth",
+     "Cocoon of Evolution",
+     "Cocoon of Evolution",
+     "Cocoon of Evolution",
+     "Great Moth",
+     "Great Moth",
+     "Howling Insect",
+     "Howling Insect",
+     "Man-Eater Bug",
+     "Man-Eater Bug",
+     "Perfectly Ultimate Great Moth",
+     "Perfectly Ultimate Great Moth",
+     "Resonance Insect"
+    ],
+    "magias": [
+     "Forest",
+     "Forest",
+     "Forest",
+     "Amulet of Ambition",
+     "Graceful Charity",
+     "Graceful Charity",
+     "Pot of Greed",
+     "Laser Cannon Armor",
+     "Laser Cannon Armor",
+     "Swords of Revealing Light",
+     "Swords of Revealing Light",
+     "Terraforming"
+    ],
+    "armadilhas": [
+     "Waboku",
+     "Waboku"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  }
+ }
+}

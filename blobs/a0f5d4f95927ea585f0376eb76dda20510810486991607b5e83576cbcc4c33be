@@ -1,0 +1,80 @@
+{
+ "personagem": "Umbra",
+ "era": "DM",
+ "fonte": "Yugipedia - Umbra's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Rogue Doll",
+    "Shining Abyss",
+    "Masked Beast Des Gardius"
+   ],
+   "magias": [
+    "Curse of the Masked Beast"
+   ],
+   "armadilhas": [],
+   "extra": [],
+   "rituais": [
+    "The Masked Beast"
+   ],
+   "faltando": [
+    "Mask of Impregnability",
+    "Masked Doll",
+    "Masquerade (card)",
+    "Spell Transfer"
+   ],
+   "fiel": {
+    "monstros": [
+     "Shining Abyss",
+     "Shining Abyss",
+     "Shining Abyss",
+     "Breaker the Magical Warrior",
+     "Kycoo the Ghost Destroyer",
+     "Manju of the Ten Thousand Hands",
+     "Manju of the Ten Thousand Hands",
+     "Mask of Darkness",
+     "Night Assailant",
+     "Night Assailant",
+     "Nuvia the Wicked",
+     "Sangan",
+     "Spirit Reaper",
+     "Spirit Reaper",
+     "Vampire Lord",
+     "Vampire Lord",
+     "Wall of Illusion",
+     "Wall of Illusion",
+     "Witch of the Black Forest",
+     "Zombyra the Dark",
+     "Zombyra the Dark"
+    ],
+    "magias": [
+     "Curse of the Masked Beast",
+     "Delinquent Duo",
+     "Graceful Charity",
+     "Mask of Brutality",
+     "Mask of Dispel",
+     "Mask of the Accursed",
+     "Mask of the Accursed",
+     "Mask of the Accursed",
+     "Mystic Plasma Zone",
+     "Mystic Plasma Zone",
+     "Pot of Greed",
+     "Premature Burial"
+    ],
+    "armadilhas": [
+     "Call of the Haunted",
+     "Compulsory Evacuation Device",
+     "Metal Reflect Slime",
+     "Metal Reflect Slime",
+     "Ring of Destruction"
+    ],
+    "extra": [],
+    "rituais": [
+     "The Masked Beast",
+     "The Masked Beast"
+    ],
+    "fonte": "Nightmare Troubadour - Mask of Shadow"
+   }
+  }
+ }
+}

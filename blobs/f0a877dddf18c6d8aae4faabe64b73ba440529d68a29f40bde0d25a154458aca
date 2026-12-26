@@ -1,0 +1,79 @@
+{
+ "personagem": "Titan",
+ "era": "GX",
+ "fonte": "Yugipedia - Titan's Decks (anime)",
+ "decks": {
+  "Chess Archfiend Deck": {
+   "monstros": [
+    "Desrook Archfiend",
+    "Desrook Archfiend",
+    "Desrook Archfiend",
+    "Infernalqueen Archfiend",
+    "Skull Archfiend of Lightning",
+    "Terrorking Archfiend"
+   ],
+   "magias": [
+    "Archfiend's Oath",
+    "Double Spell",
+    "Pandemonium"
+   ],
+   "armadilhas": [
+    "Battle-Scarred"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Archfiend Emperor, the First Lord of Horror",
+     "Archfiend Heiress",
+     "Archfiend Heiress",
+     "Archfiend Heiress",
+     "Darkbishop Archfiend",
+     "Darkbishop Archfiend",
+     "Darkbishop Archfiend",
+     "Desrook Archfiend",
+     "Desrook Archfiend",
+     "Desrook Archfiend",
+     "Infernalqueen Archfiend",
+     "Infernalqueen Archfiend",
+     "Infernalqueen Archfiend",
+     "Skull Archfiend of Lightning",
+     "Skull Archfiend of Lightning",
+     "Skull Archfiend of Lightning",
+     "Terrorking Archfiend",
+     "Terrorking Archfiend",
+     "Terrorking Archfiend"
+    ],
+    "magias": [
+     "Archfiend Palabyrinth",
+     "Archfiend Palabyrinth",
+     "Archfiend's Oath",
+     "Double Spell",
+     "Double Spell",
+     "Monster Reborn",
+     "Mystical Space Typhoon",
+     "Pandemonium",
+     "Pandemonium",
+     "Pandemonium",
+     "Terraforming",
+     "Terraforming",
+     "Terraforming"
+    ],
+    "armadilhas": [
+     "Archfiend's Roar",
+     "Archfiend's Roar",
+     "Battle-Scarred",
+     "Battle-Scarred",
+     "Battle-Scarred",
+     "Life Absorbing Machine",
+     "Life Absorbing Machine",
+     "Life Absorbing Machine"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  }
+ }
+}

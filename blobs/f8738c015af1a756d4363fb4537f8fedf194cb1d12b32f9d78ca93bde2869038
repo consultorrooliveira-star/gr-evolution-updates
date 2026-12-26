@@ -1,0 +1,78 @@
+{
+ "personagem": "Tania",
+ "era": "GX",
+ "fonte": "Yugipedia - Tania's Decks (anime)",
+ "decks": {
+  "Deck of Knowledge": {
+   "monstros": [
+    "Amazoness Blowpiper",
+    "Amazoness Paladin",
+    "Amazoness Swords Woman",
+    "Amazoness Swords Woman",
+    "Amazoness Tiger"
+   ],
+   "magias": [
+    "Amazoness Spellcaster"
+   ],
+   "armadilhas": [
+    "Amazoness Archers",
+    "Dramatic Rescue"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Pride of Tribe"
+   ],
+   "fiel": {
+    "monstros": [
+     "Amazoness Blowpiper",
+     "Amazoness Blowpiper",
+     "Amazoness Chain Master",
+     "Amazoness Chain Master",
+     "Amazoness Fighter",
+     "Amazoness Fighter",
+     "Amazoness Paladin",
+     "Amazoness Paladin",
+     "Amazoness Paladin",
+     "Amazoness Swords Woman",
+     "Amazoness Swords Woman",
+     "Amazoness Swords Woman",
+     "Amazoness Tiger",
+     "Amazoness Tiger",
+     "Giant Rat",
+     "Giant Rat",
+     "Amazoness Blowpiper",
+     "Amazoness Tiger"
+    ],
+    "magias": [
+     "Amazoness Spellcaster",
+     "Amazoness Spellcaster",
+     "Heavy Storm",
+     "Mystical Space Typhoon",
+     "Pot of Greed",
+     "Scapegoat",
+     "Shrink",
+     "Shrink",
+     "Amazoness Spellcaster"
+    ],
+    "armadilhas": [
+     "Amazoness Archers",
+     "Amazoness Archers",
+     "Blast with Chain",
+     "Blast with Chain",
+     "Dramatic Rescue",
+     "Dramatic Rescue",
+     "Kunai with Chain",
+     "Kunai with Chain",
+     "Light of Intervention",
+     "Light of Intervention",
+     "Amazoness Archers",
+     "Dramatic Rescue"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Tag Force - Pride of the Amazon"
+   }
+  }
+ }
+}

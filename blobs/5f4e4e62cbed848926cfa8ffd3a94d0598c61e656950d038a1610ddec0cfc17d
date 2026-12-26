@@ -1,0 +1,93 @@
+{
+ "personagem": "Strings",
+ "era": "DM",
+ "fonte": "Yugipedia - Strings's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Humanoid Slime",
+    "Humanoid Slime",
+    "Worm Drake",
+    "Revival Jam",
+    "Slifer the Sky Dragon"
+   ],
+   "magias": [
+    "Card of Safe Return",
+    "Card of Safe Return",
+    "Infinite Cards",
+    "Jam Breeding Machine",
+    "Jam Breeding Machine",
+    "Nightmare's Steelcage",
+    "Polymerization",
+    "Pot of Greed"
+   ],
+   "armadilhas": [
+    "Jam Defender",
+    "Jam Defender"
+   ],
+   "extra": [
+    "Humanoid Worm Drake",
+    "Humanoid Worm Drake"
+   ],
+   "rituais": [],
+   "faltando": [
+    "Quick Attack"
+   ],
+   "fiel": {
+    "monstros": [
+     "Humanoid Slime",
+     "Humanoid Slime",
+     "Humanoid Slime",
+     "Worm Drake",
+     "Worm Drake",
+     "Worm Drake",
+     "Majioshaleon",
+     "Majioshaleon",
+     "Majioshaleon",
+     "Majiosheldon",
+     "Majiosheldon",
+     "Majiosheldon",
+     "Revival Jam",
+     "Revival Jam",
+     "Revival Jam",
+     "Slifer the Sky Dragon",
+     "Slifer the Sky Dragon",
+     "Slifer the Sky Dragon"
+    ],
+    "magias": [
+     "Card of Safe Return",
+     "Card of Safe Return",
+     "Infinite Cards",
+     "Infinite Cards",
+     "Jam Breeding Machine",
+     "Nightmare's Steelcage",
+     "Nightmare's Steelcage",
+     "Nightmare's Steelcage",
+     "One Day of Peace",
+     "Pot of Greed",
+     "The Dark Door",
+     "The Dark Door",
+     "The Dark Door",
+     "Card of Safe Return",
+     "Infinite Cards",
+     "Jam Breeding Machine"
+    ],
+    "armadilhas": [
+     "Call of the Haunted",
+     "Call of the Haunted",
+     "Call of the Haunted",
+     "Jam Defender",
+     "Jam Defender",
+     "Jam Defender"
+    ],
+    "extra": [
+     "Humanoid Worm Drake",
+     "Humanoid Worm Drake",
+     "Humanoid Worm Drake"
+    ],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  }
+ }
+}

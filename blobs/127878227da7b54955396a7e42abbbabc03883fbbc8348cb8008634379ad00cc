@@ -1,0 +1,83 @@
+{
+ "personagem": "Lumis",
+ "era": "DM",
+ "fonte": "Yugipedia - Lumis's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Grand Tiki Elder",
+    "Melchid the Four-Face Beast"
+   ],
+   "magias": [
+    "Chosen One",
+    "Mask of Brutality",
+    "Mask of Brutality",
+    "Mask of Dispel",
+    "Mask of the Accursed",
+    "Pot of Greed",
+    "The Mask of Remnants"
+   ],
+   "armadilhas": [
+    "Mask of Restrict",
+    "Mask of Weakness"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Card Exchange",
+    "Curse Transfer"
+   ],
+   "fiel": {
+    "monstros": [
+     "Dunames Dark Witch",
+     "Dunames Dark Witch",
+     "Grand Tiki Elder",
+     "Grand Tiki Elder",
+     "Melchid the Four-Face Beast",
+     "Melchid the Four-Face Beast",
+     "Airknight Parshath",
+     "Airknight Parshath",
+     "Banisher of the Light",
+     "Banisher of the Light",
+     "Copycat",
+     "Copycat",
+     "Copycat",
+     "D.D. Warrior Lady",
+     "Maha Vailo",
+     "Maha Vailo",
+     "Moisture Creature",
+     "Reflect Bounder",
+     "Sangan",
+     "Shining Angel",
+     "Shining Angel"
+    ],
+    "magias": [
+     "Delinquent Duo",
+     "Graceful Charity",
+     "Luminous Spark",
+     "Mask of Brutality",
+     "Mask of Brutality",
+     "Mask of Brutality",
+     "Mask of Dispel",
+     "Mask of the Accursed",
+     "Mask of the Accursed",
+     "Pot of Greed",
+     "The Forceful Sentry"
+    ],
+    "armadilhas": [
+     "Call of the Haunted",
+     "Compulsory Evacuation Device",
+     "Graverobber's Retribution",
+     "Mask of Restrict",
+     "Mask of Weakness",
+     "Ring of Destruction",
+     "Solemn Wishes",
+     "Solemn Wishes"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Nightmare Troubadour - Mask of Light"
+   }
+  }
+ }
+}

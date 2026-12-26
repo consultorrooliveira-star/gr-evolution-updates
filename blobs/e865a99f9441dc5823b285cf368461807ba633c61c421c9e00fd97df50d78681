@@ -1,0 +1,97 @@
+{
+ "personagem": "Yubel",
+ "era": "GX",
+ "fonte": "Yugipedia - Yubel's Decks (anime)",
+ "decks": {
+  "Fiend/Plant Deck": {
+   "monstros": [
+    "Chaos Core",
+    "Dark Summoning Beast",
+    "Gate Guardian",
+    "Giant Germ",
+    "Grave Squirmer",
+    "Infernal Flame Emperor",
+    "Infernal Incinerator",
+    "Lava Golem",
+    "Maju Garzett",
+    "Phantom of Chaos",
+    "Raviel, Lord of Phantasms",
+    "Regenerating Rose",
+    "Samsara Lotus",
+    "Yubel",
+    "Yubel - Terror Incarnate",
+    "Yubel - The Ultimate Nightmare"
+   ],
+   "magias": [
+    "Mystical Space Typhoon",
+    "Spell Chronicle",
+    "Super Polymerization"
+   ],
+   "armadilhas": [
+    "Chain Material",
+    "Hate Buster",
+    "Sinister Seeds"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Torch Golem",
+    "Fiend Rose",
+    "Zero Hole (GX)",
+    "Zero Sprite",
+    "Super Fusion God"
+   ],
+   "fiel": {
+    "monstros": [
+     "Armageddon Knight",
+     "Dark Grepher",
+     "Dark Grepher",
+     "Dark Grepher",
+     "Mystic Tomato",
+     "Mystic Tomato",
+     "Mystic Tomato",
+     "Samsara Lotus",
+     "Yubel",
+     "Yubel",
+     "Yubel",
+     "Yubel - Terror Incarnate",
+     "Yubel - The Ultimate Nightmare",
+     "Chaos Core",
+     "Dark Summoning Beast"
+    ],
+    "magias": [
+     "Allure of Darkness",
+     "Double Cyclone",
+     "Double Cyclone",
+     "Foolish Burial",
+     "Graceful Charity",
+     "Graceful Charity",
+     "Graceful Charity",
+     "Mystical Space Typhoon",
+     "Mystical Space Typhoon",
+     "Savage Colosseum",
+     "Savage Colosseum",
+     "Savage Colosseum"
+    ],
+    "armadilhas": [
+     "Call of the Haunted",
+     "Call of the Haunted",
+     "Call of the Haunted",
+     "Limit Reverse",
+     "Limit Reverse",
+     "Limit Reverse",
+     "Ominous Fortunetelling",
+     "Ominous Fortunetelling",
+     "Ominous Fortunetelling",
+     "Raigeki Break",
+     "Sinister Seeds",
+     "Torrential Tribute",
+     "Torrential Tribute"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  }
+ }
+}

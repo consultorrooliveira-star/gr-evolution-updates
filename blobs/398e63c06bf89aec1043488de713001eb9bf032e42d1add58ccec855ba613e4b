@@ -1,0 +1,134 @@
+{
+ "personagem": "Syrus Truesdale",
+ "era": "GX",
+ "fonte": "Yugipedia - Syrus Truesdale's Decks (anime)",
+ "decks": {
+  "Vehicroid Deck": {
+   "monstros": [
+    "Cycroid",
+    "Cycroid",
+    "Ambulanceroid",
+    "Decoyroid",
+    "Drillroid",
+    "Expressroid",
+    "Gyroid",
+    "Jetroid",
+    "Patroid",
+    "Rescueroid",
+    "Stealthroid",
+    "Steamroid",
+    "Submarineroid",
+    "Thunder Nyan Nyan",
+    "Truckroid",
+    "UFOroid"
+   ],
+   "magias": [
+    "Burial from a Different Dimension",
+    "De-Fusion",
+    "Emergency Provisions",
+    "Limiter Removal",
+    "Mystical Space Typhoon",
+    "Polymerization",
+    "Pot of Greed",
+    "Power Bond",
+    "Shield Crush",
+    "Vehicroid Connection Zone",
+    "Weapon Change"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Compulsory Evacuation Device",
+    "Cyber Summon Blaster",
+    "Magic Cylinder",
+    "Micro Ray",
+    "No Entry!!",
+    "Trap Hole",
+    "Wonder Garage"
+   ],
+   "extra": [
+    "Ambulance Rescueroid",
+    "Pair Cycroid",
+    "Super Vehicroid Jumbo Drill",
+    "Super Vehicroid - Stealth Union",
+    "Steam Gyroid",
+    "UFOroid Fighter"
+   ],
+   "rituais": [],
+   "faltando": [
+    "Kiteroid",
+    "Training Field",
+    "Training Wheels",
+    "Cyber Repairer",
+    "Dark Computer Virus",
+    "Life Force",
+    "Mirror Damage",
+    "Ring of Life",
+    "Supercharger"
+   ],
+   "fiel": {
+    "monstros": [
+     "Ambulanceroid",
+     "Ambulanceroid",
+     "Decoyroid",
+     "Decoyroid",
+     "Drillroid",
+     "Drillroid",
+     "Drillroid",
+     "Gyroid",
+     "Gyroid",
+     "Rescueroid",
+     "Rescueroid",
+     "Rocket Warrior",
+     "Steamroid",
+     "Steamroid",
+     "Submarineroid",
+     "Submarineroid",
+     "Thunder Nyan Nyan",
+     "UFOroid",
+     "UFOroid"
+    ],
+    "magias": [
+     "Bait Doll",
+     "Heavy Storm",
+     "Limiter Removal",
+     "Mystical Space Typhoon",
+     "Pot of Greed",
+     "Power Bond",
+     "Power Bond",
+     "Premature Burial",
+     "Scapegoat",
+     "Swords of Revealing Light",
+     "United We Stand"
+    ],
+    "armadilhas": [
+     "Call of the Haunted",
+     "Covering Fire",
+     "Dust Tornado",
+     "Dust Tornado",
+     "Just Desserts",
+     "Magic Cylinder",
+     "Malfunction",
+     "Supercharge",
+     "Trap Hole",
+     "Wonder Garage"
+    ],
+    "extra": [
+     "Ambulance Rescueroid",
+     "Ambulance Rescueroid",
+     "Ambulance Rescueroid",
+     "Steam Gyroid",
+     "Steam Gyroid",
+     "Steam Gyroid",
+     "Super Vehicroid Jumbo Drill",
+     "Super Vehicroid Jumbo Drill",
+     "Super Vehicroid Jumbo Drill",
+     "UFOroid Fighter",
+     "UFOroid Fighter",
+     "UFOroid Fighter"
+    ],
+    "rituais": [],
+    "fonte": "Tag Force - Machinery"
+   }
+  }
+ }
+}

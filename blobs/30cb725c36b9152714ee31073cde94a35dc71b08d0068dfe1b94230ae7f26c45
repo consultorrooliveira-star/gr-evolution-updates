@@ -1,0 +1,102 @@
+{
+ "personagem": "Lyman Banner",
+ "era": "GX",
+ "fonte": "Yugipedia - Lyman Banner's Decks (anime)",
+ "decks": {
+  "Alchemy Deck": {
+   "monstros": [
+    "Aqua Spirit",
+    "Garuda the Wind Spirit",
+    "Golden Homunculus",
+    "Helios - The Primordial Sun",
+    "Helios Duo Megistus",
+    "Helios Trice Megistus",
+    "Spirit of Flames",
+    "The Rock Spirit"
+   ],
+   "magias": [
+    "Chaos Distill",
+    "Chaos Greed",
+    "Grand Convergence"
+   ],
+   "armadilhas": [
+    "Elemental Absorber",
+    "Macro Cosmos"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Alchemy Beast - Aretos the Tin",
+    "Alchemy Beast - Ekenas the Mercury",
+    "Alchemy Beast - Leon the Lead",
+    "Alchemy Beast - Moonface the Silver",
+    "Alchemy Beast - Ouroboros the Bronze",
+    "Alchemy Beast - Salamandra the Steel",
+    "Black Process - Negledo",
+    "Bronze Scale",
+    "Lead Compass",
+    "Mercury Hourglass",
+    "Planet Alignment",
+    "Red Process - Rubedo",
+    "Silver Key",
+    "Steel Lamp",
+    "Tin Spell Circle",
+    "White Process - Albedo",
+    "Yellow Process - Kitolenics"
+   ],
+   "fiel": {
+    "monstros": [
+     "Banisher of the Light",
+     "Banisher of the Light",
+     "Banisher of the Radiance",
+     "Banisher of the Radiance",
+     "D.D. Assailant",
+     "D.D. Assailant",
+     "D.D. Assailant",
+     "D.D. Survivor",
+     "D.D. Survivor",
+     "D.D. Survivor",
+     "D.D. Warrior Lady",
+     "Exiled Force",
+     "Exiled Force",
+     "Helios - The Primordial Sun",
+     "Helios - The Primordial Sun",
+     "Helios Duo Megistus",
+     "Helios Duo Megistus",
+     "Helios Trice Megistus",
+     "Morphing Jar"
+    ],
+    "magias": [
+     "Card Destruction",
+     "Chaos Greed",
+     "Grand Convergence",
+     "Grand Convergence",
+     "Grand Convergence",
+     "Heavy Storm",
+     "Monster Reborn",
+     "My Body as a Shield",
+     "My Body as a Shield",
+     "Mystical Space Typhoon",
+     "Nobleman of Crossout",
+     "Reinforcement of the Army",
+     "Reinforcement of the Army",
+     "Scapegoat",
+     "Soul Release",
+     "Swords of Revealing Light"
+    ],
+    "armadilhas": [
+     "Macro Cosmos",
+     "Macro Cosmos",
+     "Macro Cosmos",
+     "Mirror Force",
+     "Solemn Judgment",
+     "Solemn Judgment",
+     "Torrential Tribute"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Tag Force - Alchemy's Principles"
+   }
+  }
+ }
+}

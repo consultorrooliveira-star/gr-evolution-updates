@@ -1,0 +1,106 @@
+{
+ "personagem": "Axel Brodie",
+ "era": "GX",
+ "fonte": "Yugipedia - Axel Brodie's Decks (anime)",
+ "decks": {
+  "Volcanic Deck": {
+   "monstros": [
+    "Volcanic Rat",
+    "Volcanic Rat",
+    "Volcanic Rat",
+    "Fire Trooper",
+    "Infernal Flame Emperor",
+    "Volcanic Blaster",
+    "Volcanic Counter",
+    "Volcanic Doomfire",
+    "Volcanic Hammerer",
+    "Volcanic Scattershot",
+    "Volcanic Scattershot",
+    "Volcanic Scattershot",
+    "Volcanic Shell",
+    "Volcanic Shell",
+    "Volcanic Slicer"
+   ],
+   "magias": [
+    "Blaze Accelerator",
+    "Burial from a Different Dimension",
+    "Fire Recovery",
+    "Fire Recovery",
+    "Soul of Fire",
+    "Tri-Blaze Accelerator",
+    "Wild Fire"
+   ],
+   "armadilhas": [
+    "Firewall"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Anchor Bind",
+    "Big Volcano",
+    "Blasting Vein",
+    "Copy Doll",
+    "Flaming Barbed Wire",
+    "Volcanic Cyclone",
+    "Buster Trap",
+    "Draw Blast",
+    "Fire Trap",
+    "Switch Off",
+    "Volcanic Armor",
+    "Volcanic Force",
+    "Volcanic Mine"
+   ],
+   "fiel": {
+    "monstros": [
+     "Volcanic Rat",
+     "Infernal Flame Emperor",
+     "Master Craftsman Gamil",
+     "Master Craftsman Gamil",
+     "Master Craftsman Gamil",
+     "Pyrorex the Elemental Lord",
+     "Volcanic Blaster",
+     "Volcanic Blaster",
+     "Volcanic Counter",
+     "Volcanic Counter",
+     "Volcanic Counter",
+     "Volcanic Doomfire",
+     "Volcanic Doomfire",
+     "Volcanic Rocket",
+     "Volcanic Rocket",
+     "Volcanic Scattershot",
+     "Volcanic Scattershot",
+     "Volcanic Scattershot",
+     "Volcanic Shell",
+     "Volcanic Shell",
+     "Volcanic Shell",
+     "Volcanic Slicer",
+     "Volcanic Slicer",
+     "Volcanic Slicer"
+    ],
+    "magias": [
+     "Blaze Accelerator",
+     "Blaze Accelerator",
+     "Blaze Accelerator",
+     "Burial from a Different Dimension",
+     "Graceful Charity",
+     "Soul of Fire",
+     "Soul of Fire",
+     "Tri-Blaze Accelerator",
+     "Tri-Blaze Accelerator",
+     "Wild Fire",
+     "Wild Fire"
+    ],
+    "armadilhas": [
+     "Firewall",
+     "Firewall",
+     "Raigeki Break",
+     "Raigeki Break",
+     "Widespread Ruin"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  }
+ }
+}

@@ -1,0 +1,79 @@
+{
+ "personagem": "Bonz",
+ "era": "DM",
+ "fonte": "Yugipedia - Bonz's Decks (anime)",
+ "decks": {
+  "Duelist Kingdom Deck": {
+   "monstros": [
+    "Armored Zombie",
+    "Clown Zombie",
+    "Crawling Dragon",
+    "Dragon Zombie",
+    "The Snake Hair",
+    "Zanki",
+    "Crass Clown",
+    "Pumpking the King of Ghosts"
+   ],
+   "magias": [
+    "Stop Defense"
+   ],
+   "armadilhas": [
+    "Call of the Haunted"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Armored Zombie",
+     "Armored Zombie",
+     "Armored Zombie",
+     "Clown Zombie",
+     "Clown Zombie",
+     "Clown Zombie",
+     "Crawling Dragon",
+     "Dragon Zombie",
+     "Dragon Zombie",
+     "Dragon Zombie",
+     "Graveyard and the Hand of Invitation",
+     "Graveyard and the Hand of Invitation",
+     "The Snake Hair",
+     "The Snake Hair",
+     "Zanki",
+     "Castle of Dark Illusions",
+     "Crass Clown",
+     "Pumpking the King of Ghosts",
+     "Pumpking the King of Ghosts",
+     "Pumpking the King of Ghosts",
+     "Vampire Dragon",
+     "Vampire Dragon",
+     "Zombie Mammoth",
+     "Zombie Master",
+     "Zombie Master"
+    ],
+    "magias": [
+     "Book of Life",
+     "Call of the Mummy",
+     "Call of the Mummy",
+     "Stop Defense",
+     "Stop Defense",
+     "Stop Defense",
+     "Tribute to the Doomed",
+     "Tribute to the Doomed",
+     "Vampire Kingdom",
+     "Vampire Kingdom",
+     "Vampire Kingdom",
+     "Zombie World"
+    ],
+    "armadilhas": [
+     "Call of the Haunted",
+     "Call of the Haunted",
+     "Call of the Haunted"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  }
+ }
+}

@@ -1,0 +1,104 @@
+{
+ "personagem": "Dimitri",
+ "era": "GX",
+ "fonte": "Yugipedia - Dimitri's Decks (anime)",
+ "decks": {
+  "Yugi's stolen Deck": {
+   "monstros": [
+    "Dark Magician",
+    "Gazelle the King of Mythical Beasts",
+    "Berfomet",
+    "Black Luster Soldier - Envoy of the Beginning",
+    "Dark Magician Girl",
+    "Dark Magician of Chaos",
+    "Kuriboh",
+    "Watapon"
+   ],
+   "magias": [
+    "Card of Sanctity",
+    "Dedication through Light and Darkness",
+    "Monster Reincarnation",
+    "Multiply",
+    "Polymerization",
+    "Spider Web",
+    "Swords of Revealing Light",
+    "Thousand Knives"
+   ],
+   "armadilhas": [
+    "Dark Renewal"
+   ],
+   "extra": [
+    "Chimera the Flying Mythical Beast"
+   ],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Elemental HERO Avian",
+     "Elemental HERO Avian",
+     "Elemental HERO Burstinatrix",
+     "Elemental HERO Burstinatrix",
+     "Elemental HERO Clayman",
+     "Elemental HERO Neos",
+     "Elemental HERO Sparkman",
+     "Elemental HERO Sparkman",
+     "Elemental HERO Captain Gold",
+     "Elemental HERO Captain Gold",
+     "Elemental HERO Ocean",
+     "Elemental HERO Ocean",
+     "Elemental HERO Prisma",
+     "Elemental HERO Stratos",
+     "Elemental HERO Woodsman",
+     "Elemental HERO Woodsman",
+     "King of the Swamp",
+     "King of the Swamp",
+     "King of the Swamp",
+     "Dark Magician",
+     "Gazelle the King of Mythical Beasts",
+     "Berfomet"
+    ],
+    "magias": [
+     "E - Emergency Call",
+     "E - Emergency Call",
+     "E - Emergency Call",
+     "Fusion Recovery",
+     "Heavy Storm",
+     "Miracle Fusion",
+     "Miracle Fusion",
+     "Monster Reborn",
+     "Mystical Space Typhoon",
+     "Mystical Space Typhoon",
+     "Reinforcement of the Army",
+     "Skyscraper",
+     "Skyscraper",
+     "The Warrior Returning Alive"
+    ],
+    "armadilhas": [
+     "Call of the Haunted",
+     "Hero Signal",
+     "Solemn Judgment",
+     "Solemn Warning"
+    ],
+    "extra": [
+     "Elemental HERO Absolute Zero",
+     "Elemental HERO Absolute Zero",
+     "Elemental HERO Absolute Zero",
+     "Elemental HERO Flame Wingman",
+     "Elemental HERO Flame Wingman",
+     "Elemental HERO Gaia",
+     "Elemental HERO Gaia",
+     "Elemental HERO Great Tornado",
+     "Elemental HERO Neos Knight",
+     "Elemental HERO Nova Master",
+     "Elemental HERO Shining Flare Wingman",
+     "Elemental HERO Terra Firma",
+     "Elemental HERO The Shining",
+     "Elemental HERO The Shining",
+     "Elemental HERO Thunder Giant"
+    ],
+    "rituais": [],
+    "fonte": "Tag Force - Hero Burning!"
+   }
+  }
+ }
+}

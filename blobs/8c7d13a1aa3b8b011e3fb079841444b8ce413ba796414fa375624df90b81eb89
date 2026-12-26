@@ -1,0 +1,114 @@
+{
+ "personagem": "Tyranno Hassleberry",
+ "era": "GX",
+ "fonte": "Yugipedia - Tyranno Hassleberry's Decks (anime)",
+ "decks": {
+  "Evolution Deck": {
+   "monstros": [
+    "Sabersaurus",
+    "Babycerasaurus",
+    "Black Stego",
+    "Black Tyranno",
+    "Dark Driceratops",
+    "Destroyersaurus",
+    "Dyna Base",
+    "Element Saurus",
+    "Giant Rex",
+    "Gilasaurus",
+    "Hyper Hammerhead",
+    "Sauropod Brachion",
+    "Super Conductor Tyranno",
+    "Tyranno Infinity",
+    "Ultimate Tyranno"
+   ],
+   "magias": [
+    "Big Evolution Pill",
+    "Earthquake",
+    "Jurassic World",
+    "Living Fossil",
+    "Monster Reincarnation",
+    "Polymerization",
+    "Pot of Greed",
+    "Spacetime Transcendence",
+    "Tail Swipe"
+   ],
+   "armadilhas": [
+    "Fossil Excavation",
+    "Hunting Instinct",
+    "Jurassic Impact",
+    "Seismic Shockwave",
+    "Survival Instinct",
+    "Volcanic Eruption"
+   ],
+   "extra": [
+    "Dyna Tank"
+   ],
+   "rituais": [],
+   "faltando": [
+    "Archeonys",
+    "Card of Reversal",
+    "Card of Variation",
+    "Dino Blast",
+    "Dino Stomp",
+    "New Ultra Evolution",
+    "Ultra Evolution",
+    "Amber Pitfall",
+    "Counterattack!",
+    "Jurassic Heart"
+   ],
+   "fiel": {
+    "monstros": [
+     "Frostosaurus",
+     "Kabazauls",
+     "Sabersaurus",
+     "Babycerasaurus",
+     "Black Ptera",
+     "Black Stego",
+     "Black Tyranno",
+     "Black Veloci",
+     "Dark Driceratops",
+     "Destroyersaurus",
+     "Destroyersaurus",
+     "Giant Rat",
+     "Giant Rat",
+     "Giant Rat",
+     "Gilasaurus",
+     "Hyper Hammerhead",
+     "Mad Sword Beast",
+     "Miracle Jurassic Egg",
+     "Morphing Jar",
+     "Super Conductor Tyranno",
+     "Ultimate Tyranno"
+    ],
+    "magias": [
+     "Big Evolution Pill",
+     "Big Evolution Pill",
+     "Brain Control",
+     "Card Destruction",
+     "Giant Trunade",
+     "Heavy Storm",
+     "Jurassic World",
+     "Jurassic World",
+     "Monster Reborn",
+     "Mystical Space Typhoon",
+     "Premature Burial",
+     "Tail Swipe",
+     "Tail Swipe",
+     "The Shallow Grave",
+     "The Shallow Grave"
+    ],
+    "armadilhas": [
+     "Fossil Excavation",
+     "Hunting Instinct",
+     "Mirror Force",
+     "Seismic Shockwave",
+     "Survival Instinct",
+     "Torrential Tribute"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Tag Force - My Dinosaur-kun"
+   }
+  }
+ }
+}

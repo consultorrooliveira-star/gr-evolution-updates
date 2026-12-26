@@ -1,0 +1,98 @@
+{
+ "personagem": "Atticus Rhodes",
+ "era": "GX",
+ "fonte": "Yugipedia - Atticus Rhodes's Decks (anime)",
+ "decks": {
+  "Dragon Deck": {
+   "monstros": [
+    "Hunter Dragon",
+    "Red-Eyes Black Dragon",
+    "Red-Eyes Black Dragon",
+    "Cave Dragon",
+    "Mirage Dragon",
+    "Red-Eyes Darkness Dragon",
+    "Red-Eyes Darkness Metal Dragon",
+    "Red-Eyes Wyvern",
+    "Spear Dragon",
+    "Troop Dragon",
+    "Troop Dragon"
+   ],
+   "magias": [
+    "A Wingbeat of Giant Dragon",
+    "Dark Factory of Mass Production",
+    "Dragon's Gunfire",
+    "Inferno Fire Blast",
+    "Mystical Space Typhoon",
+    "Super Rejuvenation",
+    "Swing of Memories"
+   ],
+   "armadilhas": [
+    "Burst Breath",
+    "Call of the Haunted",
+    "Negate Attack",
+    "Red-Eyes Burn",
+    "Red-Eyes Spirit"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Attachment Dragon",
+    "Red-Eyes B. Chick",
+    "Dragon Heart",
+    "Metal Plus",
+    "Offensive Guard"
+   ],
+   "fiel": {
+    "monstros": [
+     "Red-Eyes Black Dragon",
+     "Red-Eyes Black Dragon",
+     "Blizzard Dragon",
+     "Blizzard Dragon",
+     "Mask of Darkness",
+     "Masked Dragon",
+     "Masked Dragon",
+     "Masked Dragon",
+     "Mirage Dragon",
+     "Mirage Dragon",
+     "Red-Eyes Darkness Dragon",
+     "Red-Eyes Darkness Metal Dragon",
+     "Red-Eyes Wyvern",
+     "Red-Eyes Wyvern",
+     "Red-Eyes Wyvern",
+     "Spear Dragon",
+     "Spear Dragon",
+     "Spear Dragon",
+     "Troop Dragon",
+     "Troop Dragon",
+     "Troop Dragon",
+     "Hunter Dragon",
+     "Red-Eyes Black Dragon",
+     "Cave Dragon"
+    ],
+    "magias": [
+     "Dragon's Gunfire",
+     "Dragon's Gunfire",
+     "Inferno Fire Blast",
+     "Inferno Fire Blast",
+     "Sacred Sword of Seven Stars",
+     "Sacred Sword of Seven Stars",
+     "Swing of Memories",
+     "Swing of Memories"
+    ],
+    "armadilhas": [
+     "Call of the Haunted",
+     "Call of the Haunted",
+     "Dark Illusion",
+     "Dark Illusion",
+     "Escape from the Dark Dimension",
+     "Escape from the Dark Dimension",
+     "Metalmorph",
+     "Metalmorph"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Tag Force - Dark Dragon's Heartbeat"
+   }
+  }
+ }
+}

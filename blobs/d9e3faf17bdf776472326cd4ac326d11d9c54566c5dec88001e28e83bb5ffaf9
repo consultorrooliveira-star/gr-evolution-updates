@@ -1,0 +1,98 @@
+{
+ "personagem": "Trueman",
+ "era": "GX",
+ "fonte": "Yugipedia - Trueman's Decks (anime)",
+ "decks": {
+  "Dark Archetype Deck": {
+   "monstros": [
+    "Meteor Dragon",
+    "Zure, Knight of Dark World",
+    "Des Volstgalph",
+    "Familiar Knight",
+    "Infernal Dragon",
+    "King of the Swamp",
+    "Molten Zombie",
+    "Rare Metal Dragon",
+    "Reign-Beaux, Overlord of Dark World",
+    "Spear Dragon",
+    "Spirit Ryu",
+    "Twinheaded Beast"
+   ],
+   "magias": [
+    "Axe of Despair",
+    "Dragon's Mirror",
+    "Future Fusion",
+    "Polymerization"
+   ],
+   "armadilhas": [
+    "Dragon's Rage",
+    "Draining Shield",
+    "Skill Drain",
+    "The Dragon's Bead"
+   ],
+   "extra": [
+    "Five-Headed Dragon",
+    "Five-Headed Dragon",
+    "Meteor Black Dragon"
+   ],
+   "rituais": [],
+   "faltando": [
+    "Dark Archetype",
+    "Power Gift",
+    "Thousand Punisher",
+    "Zero Gazer"
+   ],
+   "fiel": {
+    "monstros": [
+     "Renge, Gatekeeper of Dark World",
+     "Renge, Gatekeeper of Dark World",
+     "Zure, Knight of Dark World",
+     "Beiige, Vanguard of Dark World",
+     "Beiige, Vanguard of Dark World",
+     "Brron, Mad King of Dark World",
+     "Brron, Mad King of Dark World",
+     "Goldd, Wu-Lord of Dark World",
+     "Goldd, Wu-Lord of Dark World",
+     "Goldd, Wu-Lord of Dark World",
+     "Gren, Tactician of Dark World",
+     "Kahkki, Guerilla of Dark World",
+     "Morphing Jar",
+     "Reign-Beaux, Overlord of Dark World",
+     "Sangan",
+     "Scarr, Scout of Dark World",
+     "Scarr, Scout of Dark World",
+     "Sillva, Warlord of Dark World",
+     "Sillva, Warlord of Dark World",
+     "Sillva, Warlord of Dark World",
+     "Meteor Dragon"
+    ],
+    "magias": [
+     "Card Destruction",
+     "Dark World Dealings",
+     "Dark World Dealings",
+     "Dark World Lightning",
+     "Dark World Lightning",
+     "Gateway to Dark World",
+     "Giant Trunade",
+     "Heavy Storm",
+     "Monster Reborn",
+     "Mystical Space Typhoon",
+     "Pot of Avarice",
+     "Premature Burial",
+     "Shrink",
+     "Shrink",
+     "Swords of Revealing Light"
+    ],
+    "armadilhas": [
+     "Bottomless Trap Hole",
+     "Bottomless Trap Hole",
+     "Mirror Force",
+     "Torrential Tribute"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Tag Force - Mister True"
+   }
+  }
+ }
+}

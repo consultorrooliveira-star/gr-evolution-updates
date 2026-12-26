@@ -1,0 +1,99 @@
+{
+ "personagem": "Mokuba Kaiba",
+ "era": "DM",
+ "fonte": "Yugipedia - Mokuba Kaiba's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Dark King of the Abyss",
+    "Golgoil",
+    "Kanan the Swordmistress",
+    "Kanan the Swordmistress",
+    "Kanan the Swordmistress",
+    "Kattapillar",
+    "Left Arm of the Forbidden One",
+    "Left Leg of the Forbidden One",
+    "Living Vase",
+    "Madjinn Gunn",
+    "Mountain Warrior",
+    "Mystical Elf",
+    "Right Arm of the Forbidden One",
+    "Right Leg of the Forbidden One",
+    "The 13th Grave",
+    "Trial of Nightmare",
+    "Turtle Tiger",
+    "Cyber-Stein",
+    "Giant Rat",
+    "Kuriboh",
+    "Morphing Jar #2",
+    "Sinister Serpent",
+    "Time Wizard"
+   ],
+   "magias": [
+    "Heavy Storm",
+    "Raigeki"
+   ],
+   "armadilhas": [
+    "Magic Jammer"
+   ],
+   "extra": [
+    "Blue-Eyes Ultimate Dragon"
+   ],
+   "rituais": [],
+   "faltando": [
+    "Dimensional Warrior"
+   ],
+   "fiel": {
+    "monstros": [
+     "Alexandrite Dragon",
+     "Alexandrite Dragon",
+     "Blue-Eyes White Dragon",
+     "Luster Dragon",
+     "Luster Dragon",
+     "Luster Dragon",
+     "Luster Dragon #2",
+     "Luster Dragon #2",
+     "Mystical Elf",
+     "Mystical Elf",
+     "Kaibaman",
+     "Kaibaman",
+     "Lord of D.",
+     "Lord of D.",
+     "Dark King of the Abyss",
+     "Golgoil",
+     "Kanan the Swordmistress",
+     "Kanan the Swordmistress",
+     "Kanan the Swordmistress",
+     "Kattapillar",
+     "Left Arm of the Forbidden One",
+     "Left Leg of the Forbidden One",
+     "Living Vase",
+     "Madjinn Gunn",
+     "Mountain Warrior",
+     "Mystical Elf",
+     "Right Arm of the Forbidden One",
+     "Right Leg of the Forbidden One",
+     "The 13th Grave",
+     "Trial of Nightmare",
+     "Turtle Tiger",
+     "Cyber-Stein",
+     "Giant Rat",
+     "Kuriboh"
+    ],
+    "magias": [
+     "The Flute of Summoning Dragon",
+     "The Flute of Summoning Dragon"
+    ],
+    "armadilhas": [
+     "Birthright",
+     "Birthright",
+     "Gift of The Mystical Elf",
+     "Negate Attack"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Duel Links - "
+   }
+  }
+ }
+}

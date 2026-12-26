@@ -1,0 +1,108 @@
+{
+ "personagem": "Jesse Anderson",
+ "era": "GX",
+ "fonte": "Yugipedia - Jesse Anderson's Decks (anime)",
+ "decks": {
+  "Crystal Beast Deck": {
+   "monstros": [
+    "Crystal Beast Amber Mammoth",
+    "Crystal Beast Amethyst Cat",
+    "Crystal Beast Cobalt Eagle",
+    "Crystal Beast Emerald Tortoise",
+    "Crystal Beast Ruby Carbuncle",
+    "Crystal Beast Sapphire Pegasus",
+    "Crystal Beast Topaz Tiger",
+    "Rainbow Dragon"
+   ],
+   "magias": [
+    "Ancient City - Rainbow Ruins",
+    "Crystal Release",
+    "Crystal Tree",
+    "Golden Rule",
+    "Monster Reincarnation",
+    "Pot of Greed",
+    "Rare Value"
+   ],
+   "armadilhas": [
+    "Crystal Pair",
+    "Last Resort",
+    "Rainbow Gravity",
+    "Rainbow Life",
+    "Triggered Summon"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Crystal Flash",
+    "Crystal Spring",
+    "E Force",
+    "GEM Burst",
+    "M Force",
+    "Prism Wall",
+    "Rainbow Blessing (GX)",
+    "Take Flight",
+    "Tempt to the Crystal",
+    "Amber Crystal Circle",
+    "Crystal Fortress",
+    "Cut Jewel",
+    "Damage Capture",
+    "G Force",
+    "Mine Blast",
+    "Sapphire Revive",
+    "The One to be Protected",
+    "Trap Strap"
+   ],
+   "fiel": {
+    "monstros": [
+     "Crystal Beast Amber Mammoth",
+     "Crystal Beast Amber Mammoth",
+     "Crystal Beast Amethyst Cat",
+     "Crystal Beast Cobalt Eagle",
+     "Crystal Beast Emerald Tortoise",
+     "Crystal Beast Emerald Tortoise",
+     "Crystal Beast Ruby Carbuncle",
+     "Crystal Beast Sapphire Pegasus",
+     "Crystal Beast Sapphire Pegasus",
+     "Crystal Beast Sapphire Pegasus",
+     "Crystal Beast Topaz Tiger",
+     "Crystal Beast Topaz Tiger",
+     "Rainbow Dragon",
+     "Rainbow Dragon",
+     "Rainbow Dragon",
+     "Crystal Beast Amber Mammoth",
+     "Crystal Beast Amethyst Cat"
+    ],
+    "magias": [
+     "Ancient City - Rainbow Ruins",
+     "Ancient City - Rainbow Ruins",
+     "Ancient City - Rainbow Ruins",
+     "Crystal Beacon",
+     "Crystal Beacon",
+     "Crystal Blessing",
+     "Crystal Blessing",
+     "Crystal Promise",
+     "Crystal Promise",
+     "Crystal Promise",
+     "Crystal Release",
+     "Crystal Tree",
+     "Crystal Tree",
+     "Rare Value",
+     "Rare Value"
+    ],
+    "armadilhas": [
+     "Counter Gem",
+     "Counter Gem",
+     "Crystal Conclave",
+     "Crystal Conclave",
+     "Crystal Pair",
+     "Crystal Pair",
+     "Rainbow Gravity",
+     "Rainbow Path"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Tag Force - My Family"
+   }
+  }
+ }
+}

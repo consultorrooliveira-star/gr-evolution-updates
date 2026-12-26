@@ -1,0 +1,89 @@
+{
+ "personagem": "Solomon Muto",
+ "era": "DM",
+ "fonte": "Yugipedia - Solomon Muto's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Beaver Warrior",
+    "Blue-Eyes White Dragon",
+    "Celtic Guardian",
+    "Dark Magician",
+    "Gaia The Fierce Knight",
+    "Horn Imp",
+    "Left Arm of the Forbidden One",
+    "Left Leg of the Forbidden One",
+    "Right Arm of the Forbidden One",
+    "Right Leg of the Forbidden One",
+    "Rude Kaiser",
+    "Summoned Skull",
+    "Torike",
+    "Winged Dragon, Guardian of the Fortress #1",
+    "Catapult Turtle",
+    "Exodia the Forbidden One",
+    "Sangan"
+   ],
+   "magias": [
+    "Brain Control",
+    "Soul Release",
+    "Swords of Revealing Light",
+    "Monster Reborn"
+   ],
+   "armadilhas": [],
+   "extra": [],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Beaver Warrior",
+     "Horn Imp",
+     "Left Arm of the Forbidden One",
+     "Left Leg of the Forbidden One",
+     "Right Arm of the Forbidden One",
+     "Right Leg of the Forbidden One",
+     "Summoned Skull",
+     "Torike",
+     "Torike",
+     "Winged Dragon, Guardian of the Fortress #1",
+     "Winged Dragon, Guardian of the Fortress #1",
+     "Morphing Jar",
+     "Sangan",
+     "The Legendary Exodia Incarnate",
+     "Witch of the Black Forest",
+     "Beaver Warrior",
+     "Blue-Eyes White Dragon",
+     "Celtic Guardian",
+     "Dark Magician",
+     "Gaia The Fierce Knight",
+     "Horn Imp",
+     "Left Arm of the Forbidden One",
+     "Left Leg of the Forbidden One",
+     "Right Arm of the Forbidden One",
+     "Right Leg of the Forbidden One",
+     "Rude Kaiser",
+     "Summoned Skull",
+     "Torike",
+     "Winged Dragon, Guardian of the Fortress #1",
+     "Catapult Turtle",
+     "Exodia the Forbidden One",
+     "Sangan"
+    ],
+    "magias": [
+     "Card Trader",
+     "De-Spell",
+     "Brain Control",
+     "Soul Release",
+     "Swords of Revealing Light"
+    ],
+    "armadilhas": [
+     "Fake Trap",
+     "Gift of The Mystical Elf",
+     "The Eye of Truth"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Duel Links - "
+   }
+  }
+ }
+}

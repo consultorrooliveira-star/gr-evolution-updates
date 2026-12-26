@@ -1,0 +1,87 @@
+{
+ "personagem": "Camula",
+ "era": "GX",
+ "fonte": "Yugipedia - Camula's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Despair from the Dark",
+    "Ryu Kokki",
+    "Vampire Genesis",
+    "Vampire Lady",
+    "Vampire Lord"
+   ],
+   "magias": [
+    "Book of Life",
+    "Giant Trunade",
+    "Illusion Gate",
+    "Pot of Greed"
+   ],
+   "armadilhas": [],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Vampire Bat",
+    "Zombie Werewolf",
+    "Genesis Crisis",
+    "Infernalvania",
+    "Red Ghost Moon",
+    "Zombie Bed"
+   ],
+   "fiel": {
+    "monstros": [
+     "Blood Sucker",
+     "Blood Sucker",
+     "Blood Sucker",
+     "Despair from the Dark",
+     "Despair from the Dark",
+     "Despair from the Dark",
+     "Ryu Kokki",
+     "Ryu Kokki",
+     "Vampire Baby",
+     "Vampire Baby",
+     "Vampire Baby",
+     "Vampire Genesis",
+     "Vampire Lady",
+     "Vampire Lady",
+     "Vampire Lady",
+     "Vampire Lord",
+     "Vampire Lord",
+     "Vampire Lord",
+     "Vampire Sorcerer",
+     "Vampire Sorcerer",
+     "Vampire Sorcerer",
+     "Vampire Vamp",
+     "Vampire Vamp",
+     "Vampire Scarlet Scourge",
+     "Vampire Fraulein",
+     "Zombie Master",
+     "Zombie Master"
+    ],
+    "magias": [
+     "Allure of Darkness",
+     "Book of Life",
+     "Foolish Burial",
+     "Giant Trunade",
+     "Monster Reborn",
+     "Overpowering Eye",
+     "Overpowering Eye",
+     "Overpowering Eye",
+     "Pot of Greed",
+     "Vampire Kingdom",
+     "Vampire Kingdom",
+     "Vampire Kingdom"
+    ],
+    "armadilhas": [
+     "Call of the Haunted",
+     "Call of the Haunted",
+     "Vampire Takeover",
+     "Vampire Domination"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  }
+ }
+}

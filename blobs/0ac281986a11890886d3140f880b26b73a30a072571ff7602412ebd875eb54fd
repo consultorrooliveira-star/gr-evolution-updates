@@ -1,0 +1,88 @@
+{
+ "personagem": "Kagemaru",
+ "era": "GX",
+ "fonte": "Yugipedia - Kagemaru's Decks (anime)",
+ "decks": {
+  "Sacred Beast Deck": {
+   "monstros": [
+    "Hamon, Lord of Striking Thunder",
+    "Raviel, Lord of Phantasms",
+    "The Creator",
+    "Uria, Lord of Searing Flames"
+   ],
+   "magias": [
+    "Abyssal Designator",
+    "Fallen Paradise",
+    "Monster Reincarnation",
+    "Phantasmal Martyrs",
+    "Pot of Greed",
+    "Premature Burial"
+   ],
+   "armadilhas": [
+    "Cemetary Bomb",
+    "Chain Burst",
+    "Divine Wrath",
+    "Jar of Greed",
+    "Mispolymerization",
+    "Penalty Game!",
+    "Statue of the Wicked"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Resurrection Tribute"
+   ],
+   "fiel": {
+    "monstros": [
+     "Hamon, Lord of Striking Thunder",
+     "Hamon, Lord of Striking Thunder",
+     "Hamon, Lord of Striking Thunder",
+     "Raviel, Lord of Phantasms",
+     "Raviel, Lord of Phantasms",
+     "Raviel, Lord of Phantasms",
+     "The Creator",
+     "Uria, Lord of Searing Flames",
+     "Uria, Lord of Searing Flames",
+     "Uria, Lord of Searing Flames",
+     "The Creator"
+    ],
+    "magias": [
+     "Fiend's Sanctuary",
+     "Fiend's Sanctuary",
+     "Fiend's Sanctuary",
+     "Graceful Charity",
+     "Herculean Power",
+     "Herculean Power",
+     "Herculean Power",
+     "Messenger of Peace",
+     "Messenger of Peace",
+     "Messenger of Peace",
+     "One Day of Peace",
+     "Pot of Greed",
+     "Abyssal Designator",
+     "Fallen Paradise",
+     "Monster Reincarnation",
+     "Phantasmal Martyrs",
+     "Pot of Greed"
+    ],
+    "armadilhas": [
+     "DNA Surgery",
+     "DNA Surgery",
+     "DNA Surgery",
+     "Metal Reflect Slime",
+     "Metal Reflect Slime",
+     "Metal Reflect Slime",
+     "Quantum Cat",
+     "Quantum Cat",
+     "Quantum Cat",
+     "Swamp Mirrorer",
+     "Swamp Mirrorer",
+     "Swamp Mirrorer"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  }
+ }
+}

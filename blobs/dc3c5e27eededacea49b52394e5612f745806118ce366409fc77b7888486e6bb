@@ -1,0 +1,283 @@
+{
+ "personagem": "Blair Flannigan",
+ "era": "GX",
+ "fonte": "Yugipedia - Blair Flannigan's Decks (anime)",
+ "decks": {
+  "Love Deck": {
+   "monstros": [
+    "Maiden in Love",
+    "Outstanding Dog Marron"
+   ],
+   "magias": [
+    "Monster Reincarnation"
+   ],
+   "armadilhas": [
+    "Beckoning Light",
+    "Pikeru's Circle of Enchantment"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Cupid's Kiss",
+    "Happy Marriage",
+    "Defense Maiden"
+   ],
+   "fiel": {
+    "monstros": [
+     "Happy Lover",
+     "Happy Lover",
+     "Happy Lover",
+     "Muse-A",
+     "Muse-A",
+     "Muse-A",
+     "Wing Egg Elf",
+     "Wing Egg Elf",
+     "Wing Egg Elf",
+     "Maiden in Love",
+     "Maiden in Love",
+     "Maiden in Love",
+     "Outstanding Dog Marron",
+     "Outstanding Dog Marron",
+     "Outstanding Dog Marron"
+    ],
+    "magias": [
+     "Monster Reincarnation"
+    ],
+    "armadilhas": [
+     "Beckoning Light",
+     "Jar of Greed",
+     "Jar of Greed",
+     "Pikeru's Circle of Enchantment",
+     "Pikeru's Circle of Enchantment",
+     "Pikeru's Second Sight",
+     "Beckoning Light",
+     "Pikeru's Circle of Enchantment"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Duel Links - "
+   }
+  },
+  "Lightsworn (Tag Force 3)": {
+   "monstros": [
+    "Judgment Dragon",
+    "Judgment Dragon",
+    "Lyla, Lightsworn Sorceress",
+    "Lyla, Lightsworn Sorceress",
+    "Ryko, Lightsworn Hunter",
+    "Ryko, Lightsworn Hunter",
+    "Garoth, Lightsworn Warrior",
+    "Garoth, Lightsworn Warrior",
+    "Lumina, Lightsworn Summoner",
+    "Lumina, Lightsworn Summoner",
+    "Wulf, Lightsworn Beast",
+    "Wulf, Lightsworn Beast",
+    "Jain, Lightsworn Paladin",
+    "Ehren, Lightsworn Monk",
+    "Aurkus, Lightsworn Druid",
+    "Jenis, Lightsworn Mender",
+    "Celestia, Lightsworn Angel",
+    "Shining Angel",
+    "Shining Angel",
+    "Card Trooper",
+    "Card Trooper"
+   ],
+   "magias": [
+    "Solar Recharge",
+    "Solar Recharge",
+    "Solar Recharge",
+    "Charge of the Light Brigade",
+    "Charge of the Light Brigade",
+    "Foolish Burial",
+    "Lightsworn Sabre",
+    "Lightsworn Sabre",
+    "Mystical Space Typhoon",
+    "Heavy Storm",
+    "Monster Reincarnation"
+   ],
+   "armadilhas": [
+    "Lightsworn Barrier",
+    "Lightsworn Barrier",
+    "Beckoning Light",
+    "Torrential Tribute",
+    "Bottomless Trap Hole",
+    "Mirror Force",
+    "Sakuretsu Armor",
+    "Solemn Judgment"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Celestia, Lightsworn Angel",
+     "Celestia, Lightsworn Angel",
+     "Garoth, Lightsworn Warrior",
+     "Garoth, Lightsworn Warrior",
+     "Gragonith, Lightsworn Dragon",
+     "Gragonith, Lightsworn Dragon",
+     "Jain, Lightsworn Paladin",
+     "Jain, Lightsworn Paladin",
+     "Jenis, Lightsworn Mender",
+     "Jenis, Lightsworn Mender",
+     "Jenis, Lightsworn Mender",
+     "Judgment Dragon",
+     "Lumina, Lightsworn Summoner",
+     "Lumina, Lightsworn Summoner",
+     "Lumina, Lightsworn Summoner",
+     "Lyla, Lightsworn Sorceress",
+     "Lyla, Lightsworn Sorceress",
+     "Morphing Jar",
+     "Ryko, Lightsworn Hunter",
+     "Ryko, Lightsworn Hunter",
+     "Ryko, Lightsworn Hunter",
+     "Wulf, Lightsworn Beast",
+     "Wulf, Lightsworn Beast"
+    ],
+    "magias": [
+     "Card Destruction",
+     "Giant Trunade",
+     "Heavy Storm",
+     "Lightsworn Sabre",
+     "Lightsworn Sabre",
+     "Monster Reborn",
+     "Monster Reincarnation",
+     "Mystical Space Typhoon",
+     "Pot of Avarice",
+     "Premature Burial",
+     "Realm of Light",
+     "Realm of Light",
+     "Solar Recharge",
+     "Solar Recharge"
+    ],
+    "armadilhas": [
+     "Glorious Illusion",
+     "Glorious Illusion",
+     "Light Spiral",
+     "Light Spiral",
+     "Lightsworn Barrier",
+     "Lightsworn Barrier",
+     "Mirror Force",
+     "Torrential Tribute"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Tag Force - My Shining"
+   }
+  },
+  "Lightsworn Completo": {
+   "monstros": [
+    "Judgment Dragon",
+    "Judgment Dragon",
+    "Punishment Dragon",
+    "Punishment Dragon",
+    "Gragonith, Lightsworn Dragon",
+    "Lightsworn Dragonling",
+    "Lightsworn Dragonling",
+    "Lyla, Lightsworn Sorceress",
+    "Lyla, Lightsworn Sorceress",
+    "Ryko, Lightsworn Hunter",
+    "Garoth, Lightsworn Warrior",
+    "Lumina, Lightsworn Summoner",
+    "Lumina, Lightsworn Summoner",
+    "Wulf, Lightsworn Beast",
+    "Wulf, Lightsworn Beast",
+    "Felis, Lightsworn Archer",
+    "Felis, Lightsworn Archer",
+    "Jain, Lightsworn Paladin",
+    "Ehren, Lightsworn Monk",
+    "Aurkus, Lightsworn Druid",
+    "Jenis, Lightsworn Mender",
+    "Celestia, Lightsworn Angel",
+    "Minerva, Lightsworn Maiden",
+    "Minerva, Lightsworn Maiden",
+    "Raiden, Hand of the Lightsworn",
+    "Raiden, Hand of the Lightsworn",
+    "Rinyan, Lightsworn Rogue",
+    "Shire, Lightsworn Spirit",
+    "Weiss, Lightsworn Archfiend",
+    "Weiss, Lightsworn Archfiend"
+   ],
+   "magias": [
+    "Solar Recharge",
+    "Solar Recharge",
+    "Charge of the Light Brigade",
+    "Charge of the Light Brigade",
+    "Lightsworn Sabre",
+    "Realm of Light",
+    "Lightsworn Sanctuary",
+    "March of the Dark Brigade",
+    "Twilight Twin Dragons"
+   ],
+   "armadilhas": [
+    "Lightsworn Barrier",
+    "Glorious Illusion",
+    "Light Spiral",
+    "Lightsworn Aegis",
+    "Lightsworn Judgment",
+    "Twilight Cloth",
+    "Twilight Eraser",
+    "Vanquishing Light"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Celestia, Lightsworn Angel",
+     "Celestia, Lightsworn Angel",
+     "Garoth, Lightsworn Warrior",
+     "Garoth, Lightsworn Warrior",
+     "Gragonith, Lightsworn Dragon",
+     "Gragonith, Lightsworn Dragon",
+     "Jain, Lightsworn Paladin",
+     "Jain, Lightsworn Paladin",
+     "Jenis, Lightsworn Mender",
+     "Jenis, Lightsworn Mender",
+     "Jenis, Lightsworn Mender",
+     "Judgment Dragon",
+     "Lumina, Lightsworn Summoner",
+     "Lumina, Lightsworn Summoner",
+     "Lumina, Lightsworn Summoner",
+     "Lyla, Lightsworn Sorceress",
+     "Lyla, Lightsworn Sorceress",
+     "Morphing Jar",
+     "Ryko, Lightsworn Hunter",
+     "Ryko, Lightsworn Hunter",
+     "Ryko, Lightsworn Hunter",
+     "Wulf, Lightsworn Beast",
+     "Wulf, Lightsworn Beast"
+    ],
+    "magias": [
+     "Card Destruction",
+     "Giant Trunade",
+     "Heavy Storm",
+     "Lightsworn Sabre",
+     "Lightsworn Sabre",
+     "Monster Reborn",
+     "Monster Reincarnation",
+     "Mystical Space Typhoon",
+     "Pot of Avarice",
+     "Premature Burial",
+     "Realm of Light",
+     "Realm of Light",
+     "Solar Recharge",
+     "Solar Recharge"
+    ],
+    "armadilhas": [
+     "Glorious Illusion",
+     "Glorious Illusion",
+     "Light Spiral",
+     "Light Spiral",
+     "Lightsworn Barrier",
+     "Lightsworn Barrier",
+     "Mirror Force",
+     "Torrential Tribute"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Tag Force - My Shining"
+   }
+  }
+ }
+}

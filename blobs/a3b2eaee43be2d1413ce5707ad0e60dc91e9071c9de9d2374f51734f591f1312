@@ -1,0 +1,108 @@
+{
+ "personagem": "Sartorius Kumar",
+ "era": "GX",
+ "fonte": "Yugipedia - Sartorius Kumar's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Arcana Force 0 - The Fool",
+    "Arcana Force I - The Magician",
+    "Arcana Force III - The Empress",
+    "Arcana Force IV - The Emperor",
+    "Arcana Force VI - The Lovers",
+    "Arcana Force VII - The Chariot",
+    "Arcana Force VIII - The Strength",
+    "Arcana Force XII - The Hangman",
+    "Arcana Force XIV - Temperance",
+    "Arcana Force XV - The Fiend",
+    "Arcana Force XVIII - The Moon",
+    "Arcana Force XXI - The World",
+    "Arcana Force EX - The Dark Ruler",
+    "Arcana Force EX - The Light Ruler"
+   ],
+   "magias": [
+    "Cup of Ace",
+    "Light Barrier",
+    "Monster Reincarnation"
+   ],
+   "armadilhas": [
+    "Arcana Call",
+    "Reversal of Fate",
+    "Tour of Doom"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Knight of Pentacles",
+    "Ace of Sword",
+    "Arcanatic Doomscythe",
+    "Divination of Fate",
+    "Future Vision",
+    "Intervention of Fate",
+    "Magician's Scales",
+    "Necro Sacrifice",
+    "Pentacle of Ace",
+    "Reverse Reborn",
+    "Selection of Fate",
+    "Sowing of the Fool",
+    "Suit of Sword X",
+    "The Sky Lord",
+    "Vision",
+    "Ace of Wand",
+    "Decisive Power of Absolute Destiny",
+    "Emperor's Staff",
+    "The Material Lord",
+    "The Spiritual Lord"
+   ],
+   "fiel": {
+    "monstros": [
+     "Arcana Force I - The Magician",
+     "Arcana Force I - The Magician",
+     "Arcana Force III - The Empress",
+     "Arcana Force III - The Empress",
+     "Arcana Force III - The Empress",
+     "Arcana Force IV - The Emperor",
+     "Arcana Force IV - The Emperor",
+     "Arcana Force VI - The Lovers",
+     "Arcana Force VI - The Lovers",
+     "Arcana Force VI - The Lovers",
+     "Arcana Force VII - The Chariot",
+     "Arcana Force XIV - Temperance",
+     "Arcana Force XVIII - The Moon",
+     "Arcana Force XXI - The World",
+     "Arcana Force XXI - The World",
+     "Arcana Force 0 - The Fool",
+     "Arcana Force I - The Magician",
+     "Arcana Force IV - The Emperor",
+     "Arcana Force VII - The Chariot",
+     "Arcana Force VIII - The Strength",
+     "Arcana Force XII - The Hangman",
+     "Arcana Force XIV - Temperance",
+     "Arcana Force XV - The Fiend",
+     "Arcana Force XVIII - The Moon",
+     "Arcana Force XXI - The World",
+     "Arcana Force EX - The Dark Ruler",
+     "Arcana Force EX - The Light Ruler"
+    ],
+    "magias": [
+     "Light Barrier",
+     "Valhalla, Hall of the Fallen",
+     "Cup of Ace",
+     "Light Barrier",
+     "Monster Reincarnation"
+    ],
+    "armadilhas": [
+     "Arcana Call",
+     "Reversal of Fate",
+     "Reversal of Fate",
+     "Arcana Call",
+     "Reversal of Fate",
+     "Tour of Doom"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Duel Links - "
+   }
+  }
+ }
+}

@@ -1,0 +1,82 @@
+{
+ "personagem": "Mako Tsunami",
+ "era": "DM",
+ "fonte": "Yugipedia - Mako Tsunami's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Amphibian Beast",
+    "Flying Fish",
+    "Great White",
+    "Jellyfish",
+    "The Legendary Fisherman"
+   ],
+   "magias": [
+    "Fortress Whale's Oath",
+    "Return of the Doomed",
+    "Umi"
+   ],
+   "armadilhas": [
+    "Tornado Wall",
+    "Torrential Tribute"
+   ],
+   "extra": [],
+   "rituais": [
+    "Fortress Whale"
+   ],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Amphibian Beast",
+     "Aqua Snake",
+     "Aqua Snake",
+     "Crazy Fish",
+     "Fiend Kraken",
+     "Fiend Kraken",
+     "Fiend Kraken",
+     "Flying Fish",
+     "Flying Fish",
+     "Flying Fish",
+     "Giant Red Seasnake",
+     "Great White",
+     "Great White",
+     "Great White",
+     "Island Turtle",
+     "Island Turtle",
+     "Jellyfish",
+     "Jellyfish",
+     "Jellyfish",
+     "Kairyu-Shin",
+     "Kairyu-Shin",
+     "Kairyu-Shin",
+     "Mad Lobster",
+     "The Legendary Fisherman",
+     "The Legendary Fisherman"
+    ],
+    "magias": [
+     "Fissure",
+     "Fortress Whale's Oath",
+     "Fortress Whale's Oath",
+     "Mystical Space Typhoon",
+     "Mystical Space Typhoon",
+     "Return of the Doomed",
+     "Terraforming",
+     "Umi",
+     "Umi",
+     "Umi"
+    ],
+    "armadilhas": [
+     "Tornado Wall",
+     "Tornado Wall",
+     "Torrential Tribute"
+    ],
+    "extra": [],
+    "rituais": [
+     "Fortress Whale",
+     "Fortress Whale"
+    ],
+    "fonte": "Legacy of the Duelist - "
+   }
+  }
+ }
+}

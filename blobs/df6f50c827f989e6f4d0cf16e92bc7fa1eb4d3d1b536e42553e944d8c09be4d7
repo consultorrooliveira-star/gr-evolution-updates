@@ -1,0 +1,98 @@
+{
+ "personagem": "Chumley Huffington",
+ "era": "GX",
+ "fonte": "Yugipedia - Chumley Huffington's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Big Koala",
+    "Big Koala",
+    "Big Koala",
+    "Des Kangaroo",
+    "Des Koala",
+    "Des Koala",
+    "Eucalyptus Mole",
+    "Second Goblin"
+   ],
+   "magias": [
+    "Ayers Rock Sunrise",
+    "De-Fusion",
+    "Dian Keto the Cure Master",
+    "Polymerization",
+    "Pot of Greed",
+    "Scapegoat",
+    "Silent Doom",
+    "The Big March of Animals",
+    "Wild Nature's Release"
+   ],
+   "armadilhas": [
+    "Beast Soul Swap",
+    "Cross Counter",
+    "Destruction Punch"
+   ],
+   "extra": [
+    "Master of Oz"
+   ],
+   "rituais": [],
+   "faltando": [
+    "Koala March",
+    "Animal Trail"
+   ],
+   "fiel": {
+    "monstros": [
+     "Big Koala",
+     "Big Koala",
+     "Big Koala",
+     "Bubonic Vermin",
+     "Bubonic Vermin",
+     "Bubonic Vermin",
+     "Des Kangaroo",
+     "Des Kangaroo",
+     "Des Kangaroo",
+     "Des Koala",
+     "Des Koala",
+     "Des Koala",
+     "Gyaku-Gire Panda",
+     "Gyaku-Gire Panda",
+     "Gyaku-Gire Panda",
+     "Nimble Momonga",
+     "Nimble Momonga",
+     "Nimble Momonga",
+     "Eucalyptus Mole",
+     "Second Goblin"
+    ],
+    "magias": [
+     "Ayers Rock Sunrise",
+     "Ayers Rock Sunrise",
+     "De-Fusion",
+     "Dian Keto the Cure Master",
+     "Heavy Storm",
+     "Last Will",
+     "Mystical Space Typhoon",
+     "Pot of Greed",
+     "Premature Burial",
+     "Scapegoat",
+     "United We Stand",
+     "Wild Nature's Release",
+     "Wild Nature's Release",
+     "Ayers Rock Sunrise",
+     "De-Fusion"
+    ],
+    "armadilhas": [
+     "Beast Soul Swap",
+     "Beast Soul Swap",
+     "Call of the Haunted",
+     "Destruction Punch",
+     "Destruction Punch"
+    ],
+    "extra": [
+     "Master of Oz",
+     "Master of Oz",
+     "Master of Oz"
+    ],
+    "rituais": [],
+    "fonte": "Tag Force - Satsuma Dimension Style"
+   }
+  }
+ }
+}

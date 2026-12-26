@@ -1,0 +1,84 @@
+{
+ "personagem": "Abidos the Third",
+ "era": "GX",
+ "fonte": "Yugipedia - Abidos the Third's Decks (anime)",
+ "decks": {
+  "Servants of the Pharaoh Deck": {
+   "monstros": [
+    "Pharaoh's Servant",
+    "Pharaoh's Servant",
+    "Pharaonic Protector",
+    "Pharaonic Protector",
+    "Pharaonic Protector",
+    "Spirit of the Pharaoh"
+   ],
+   "magias": [
+    "Pot of Greed",
+    "Thousand Energy",
+    "The Second Sarcophagus",
+    "The Third Sarcophagus",
+    "Tribute to the Doomed"
+   ],
+   "armadilhas": [
+    "Magic Jammer",
+    "The First Sarcophagus"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Soul Guide"
+   ],
+   "fiel": {
+    "monstros": [
+     "Pharaoh's Servant",
+     "Pharaoh's Servant",
+     "Pharaoh's Servant",
+     "Pharaonic Protector",
+     "Pharaonic Protector",
+     "Pharaonic Protector",
+     "Giant Axe Mummy",
+     "Giant Axe Mummy",
+     "Guardian Sphinx",
+     "Guardian Sphinx",
+     "Pyramid Turtle",
+     "Pyramid Turtle",
+     "Pyramid Turtle",
+     "Royal Keeper",
+     "Royal Keeper",
+     "Spirit of the Pharaoh",
+     "Spirit Reaper",
+     "Spirit Reaper",
+     "Spirit Reaper"
+    ],
+    "magias": [
+     "Book of Life",
+     "Book of Life",
+     "Book of Life",
+     "Heavy Storm",
+     "Mystical Space Typhoon",
+     "Pot of Greed",
+     "Premature Burial",
+     "The Second Sarcophagus",
+     "The Third Sarcophagus",
+     "Thousand Energy",
+     "Thousand Energy",
+     "Tribute to the Doomed",
+     "Tribute to the Doomed"
+    ],
+    "armadilhas": [
+     "Call of the Haunted",
+     "Human-Wave Tactics",
+     "The First Sarcophagus",
+     "The First Sarcophagus",
+     "The First Sarcophagus",
+     "The League of Uniform Nomenclature",
+     "Tutan Mask",
+     "Tutan Mask"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Tag Force - Majesty"
+   }
+  }
+ }
+}

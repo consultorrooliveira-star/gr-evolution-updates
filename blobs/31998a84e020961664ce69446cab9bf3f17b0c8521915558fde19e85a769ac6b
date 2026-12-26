@@ -1,0 +1,87 @@
+{
+ "personagem": "Bandit Keith",
+ "era": "DM",
+ "fonte": "Yugipedia - Bandit Keith's Decks (anime)",
+ "decks": {
+  "Duelist Kingdom Deck": {
+   "monstros": [
+    "Ancient Tool",
+    "Gatekeeper",
+    "Launcher Spider",
+    "Pendulum Machine",
+    "Sword Slasher",
+    "Slot Machine",
+    "Zoa",
+    "Barrel Dragon",
+    "Blast Sphere",
+    "Metalzoa"
+   ],
+   "magias": [
+    "7 Completed",
+    "7 Completed",
+    "7 Completed",
+    "Stop Defense"
+   ],
+   "armadilhas": [
+    "Time Machine"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Pillager",
+    "Magic Metal Force"
+   ],
+   "fiel": {
+    "monstros": [
+     "Ancient Tool",
+     "Gatekeeper",
+     "Gatekeeper",
+     "Launcher Spider",
+     "Launcher Spider",
+     "Launcher Spider",
+     "Pendulum Machine",
+     "Pendulum Machine",
+     "Slot Machine",
+     "Slot Machine",
+     "Slot Machine",
+     "Sword Slasher",
+     "Sword Slasher",
+     "Zoa",
+     "Zoa",
+     "Zoa",
+     "Barrel Dragon",
+     "Barrel Dragon",
+     "Barrel Dragon",
+     "Blast Sphere",
+     "Blast Sphere",
+     "Metalzoa"
+    ],
+    "magias": [
+     "7 Completed",
+     "7 Completed",
+     "7 Completed",
+     "Mausoleum of the Emperor",
+     "Mausoleum of the Emperor",
+     "Mausoleum of the Emperor",
+     "Mystical Space Typhoon",
+     "Stop Defense",
+     "Swing of Memories",
+     "Terraforming",
+     "Terraforming",
+     "Terraforming"
+    ],
+    "armadilhas": [
+     "Birthright",
+     "Metalmorph",
+     "Metalmorph",
+     "Metalmorph",
+     "Time Machine",
+     "Time Machine"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  }
+ }
+}

@@ -1,0 +1,252 @@
+{
+ "personagem": "Zane Truesdale",
+ "era": "GX",
+ "fonte": "Yugipedia - Zane Truesdale's Decks (anime)",
+ "decks": {
+  "Cyber Art Deck": {
+   "monstros": [
+    "Cyber Soldier of Darkworld",
+    "Cyber Barrier Dragon",
+    "Cyber Dragon",
+    "Cyber Dragon",
+    "Cyber Dragon",
+    "Cyber Kirin",
+    "Cyber Laser Dragon",
+    "Cyber Phoenix",
+    "Kaiser Glider",
+    "Perfect Machine King",
+    "Proto-Cyber Dragon",
+    "Heavy Mech Support Platform",
+    "Metallizing Parasite - Lunatite"
+   ],
+   "magias": [
+    "Battle Fusion",
+    "Creature Swap",
+    "Cybernetic Fusion Support",
+    "De-Fusion",
+    "De-Fusion",
+    "Different Dimension Capsule",
+    "Future Fusion",
+    "Limiter Removal",
+    "Machine Duplication",
+    "Monster Reborn",
+    "Mystical Space Typhoon",
+    "Overload Fusion",
+    "Photon Generator Unit",
+    "Polymerization",
+    "Polymerization",
+    "Pot of Greed",
+    "Power Bond",
+    "Power Bond",
+    "Ruthless Denial"
+   ],
+   "armadilhas": [
+    "Attack Reflector Unit",
+    "Call of the Haunted",
+    "Damage Polarizer",
+    "Final Fusion",
+    "Magical Trick Mirror",
+    "Rare Metalmorph",
+    "Return Soul",
+    "Trap Jammer"
+   ],
+   "extra": [
+    "Chimeratech Overdragon",
+    "Cyber End Dragon",
+    "Cyber End Dragon",
+    "Cyber Twin Dragon"
+   ],
+   "rituais": [],
+   "faltando": [
+    "Card from a Different Dimension",
+    "Time Fusion",
+    "Trap Booster",
+    "Lost Pride"
+   ],
+   "fiel": {
+    "monstros": [
+     "Cyber Barrier Dragon",
+     "Cyber Dragon",
+     "Cyber Dragon",
+     "Cyber Kirin",
+     "Cyber Laser Dragon",
+     "Cyber Laser Dragon",
+     "Cyber Phoenix",
+     "Cyber Phoenix",
+     "Cyber Phoenix",
+     "Morphing Jar",
+     "Proto-Cyber Dragon",
+     "Proto-Cyber Dragon",
+     "Proto-Cyber Dragon",
+     "Shining Angel",
+     "Shining Angel",
+     "Shining Angel",
+     "The Light - Hex-Sealed Fusion",
+     "The Light - Hex-Sealed Fusion",
+     "The Light - Hex-Sealed Fusion"
+    ],
+    "magias": [
+     "Different Dimension Capsule",
+     "Different Dimension Capsule",
+     "Giant Trunade",
+     "Gold Sarcophagus",
+     "Heavy Storm",
+     "Limiter Removal",
+     "Monster Reborn",
+     "Mystical Space Typhoon",
+     "Nobleman of Crossout",
+     "Photon Generator Unit",
+     "Power Bond",
+     "Premature Burial",
+     "Swords of Revealing Light",
+     "The Dark Door",
+     "The Dark Door"
+    ],
+    "armadilhas": [
+     "Attack Reflector Unit",
+     "Attack Reflector Unit",
+     "Damage Polarizer",
+     "Final Fusion",
+     "Mirror Force",
+     "Return Soul",
+     "Sakuretsu Armor",
+     "Sakuretsu Armor"
+    ],
+    "extra": [
+     "Cyber End Dragon",
+     "Cyber End Dragon",
+     "Cyber End Dragon",
+     "Cyber Twin Dragon",
+     "Cyber Twin Dragon",
+     "Cyber Twin Dragon"
+    ],
+    "rituais": [],
+    "fonte": "Tag Force - Revised Cyber Style Deck"
+   }
+  },
+  "Underworld Deck": {
+   "monstros": [
+    "Cyber Barrier Dragon",
+    "Cyber Dragon",
+    "Cyber Dragon",
+    "Cyber Dragon",
+    "Cyber Laser Dragon",
+    "Cyber Ouroboros",
+    "Cyber Phoenix",
+    "Cyber Valley",
+    "Cyberdark Edge",
+    "Cyberdark Horn",
+    "Cyberdark Keel",
+    "Exploder Dragon",
+    "Infernal Dragon",
+    "Proto-Cyber Dragon",
+    "Armored Cybern"
+   ],
+   "magias": [
+    "Cybernetic Fusion Support",
+    "Cybernetic Zone",
+    "De-Fusion",
+    "Different Dimension Capsule",
+    "Dimension Explosion",
+    "Future Fusion",
+    "Graceful Charity",
+    "Instant Fusion",
+    "Megamorph",
+    "Overload Fusion",
+    "Photon Generator Unit",
+    "Polymerization",
+    "Pot of Greed",
+    "Power Bond",
+    "Quick Summon"
+   ],
+   "armadilhas": [
+    "Attack Reflector Unit",
+    "Call of the Haunted",
+    "Cybernetic Hidden Technology",
+    "Fusion Guard",
+    "Power Wall",
+    "Rebirth Judgment"
+   ],
+   "extra": [
+    "Chimeratech Fortress Dragon",
+    "Chimeratech Overdragon",
+    "Chimeratech Overdragon",
+    "Cyber End Dragon",
+    "Cyber Twin Dragon",
+    "Cyberdark Dragon",
+    "Five-Headed Dragon",
+    "Twin-Headed Thunder Dragon"
+   ],
+   "rituais": [],
+   "faltando": [
+    "Card from a Different Dimension",
+    "Power Load",
+    "Warp Beam"
+   ],
+   "fiel": {
+    "monstros": [
+     "Cyber Dragon",
+     "Cyber Dragon",
+     "Cyberdark Edge",
+     "Cyberdark Edge",
+     "Cyberdark Horn",
+     "Cyberdark Horn",
+     "Cyberdark Keel",
+     "Cyberdark Keel",
+     "Exploder Dragon",
+     "Exploder Dragon",
+     "Infernal Dragon",
+     "Masked Dragon",
+     "Masked Dragon",
+     "Masked Dragon",
+     "Morphing Jar",
+     "Sangan",
+     "The Light - Hex-Sealed Fusion",
+     "The Light - Hex-Sealed Fusion",
+     "Twin-Headed Behemoth"
+    ],
+    "magias": [
+     "Card Destruction",
+     "Cyberdark Impact!",
+     "Cyberdark Impact!",
+     "Future Fusion",
+     "Giant Trunade",
+     "Gold Sarcophagus",
+     "Heavy Storm",
+     "Limiter Removal",
+     "Monster Reborn",
+     "Mystical Space Typhoon",
+     "Nobleman of Crossout",
+     "Overload Fusion",
+     "Power Bond",
+     "Premature Burial"
+    ],
+    "armadilhas": [
+     "Crush Card Virus",
+     "Deck Devastation Virus",
+     "Fusion Guard",
+     "Mirror Force",
+     "Power Wall",
+     "Power Wall",
+     "Torrential Tribute"
+    ],
+    "extra": [
+     "Chimeratech Fortress Dragon",
+     "Chimeratech Overdragon",
+     "Chimeratech Overdragon",
+     "Cyber End Dragon",
+     "Cyber Twin Dragon",
+     "Cyber Twin Dragon",
+     "Cyberdark Dragon",
+     "Cyberdark Dragon",
+     "Cyberdark Dragon",
+     "Dragon Master Knight",
+     "Dragon Master Knight",
+     "Dragon Master Knight"
+    ],
+    "rituais": [],
+    "fonte": "Tag Force - Reverse Cyber Style Deck"
+   }
+  }
+ }
+}

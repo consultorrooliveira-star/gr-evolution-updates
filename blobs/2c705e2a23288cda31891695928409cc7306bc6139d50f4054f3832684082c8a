@@ -1,0 +1,63 @@
+{
+ "personagem": "Duke Devlin",
+ "era": "DM",
+ "fonte": "Yugipedia - Duke Devlin's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Dark Assailant",
+    "The 13th Grave",
+    "Yaranzo",
+    "Orgoth the Relentless",
+    "Strike Ninja"
+   ],
+   "magias": [
+    "Dice Dungeon",
+    "Dimensionhole",
+    "Dimension Dice"
+   ],
+   "armadilhas": [],
+   "extra": [],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Dark Bat",
+     "Dark Bat",
+     "Dark Bat",
+     "Dice Armadillo",
+     "Gradius",
+     "Gradius",
+     "Gradius",
+     "The 13th Grave",
+     "The 13th Grave",
+     "The 13th Grave",
+     "DUCKER Mobile Cannon",
+     "DUCKER Mobile Cannon",
+     "Orgoth the Relentless",
+     "Vilepawn Archfiend",
+     "Vilepawn Archfiend",
+     "Dark Assailant",
+     "Yaranzo",
+     "Orgoth the Relentless",
+     "Strike Ninja"
+    ],
+    "magias": [
+     "Dimensionhole",
+     "Dimensionhole",
+     "Dice Dungeon",
+     "Dimensionhole",
+     "Dimension Dice"
+    ],
+    "armadilhas": [
+     "Fire Darts",
+     "Fire Darts",
+     "Option Hunter"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Duel Links - "
+   }
+  }
+ }
+}

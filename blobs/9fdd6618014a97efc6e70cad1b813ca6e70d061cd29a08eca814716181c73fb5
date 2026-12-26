@@ -1,0 +1,75 @@
+{
+ "personagem": "Arkana",
+ "era": "DM",
+ "fonte": "Yugipedia - Arkana's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Dark Magician",
+    "Dark Magician",
+    "Dark Magician",
+    "Legion the Fiend Jester",
+    "Mystic Tomato",
+    "Mystic Tomato"
+   ],
+   "magias": [
+    "Anti-Magic Arrows",
+    "Dark Magic Curtain",
+    "Ectoplasmer",
+    "Monster Reborn",
+    "Thousand Knives"
+   ],
+   "armadilhas": [
+    "Dark Renewal"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Doll of Demise",
+    "Beckon to the Dark",
+    "The Mystical Guillotine",
+    "Nightmare's Chains",
+    "Shadow Balance"
+   ],
+   "fiel": {
+    "monstros": [
+     "Dark Magician",
+     "Legion the Fiend Jester",
+     "Legion the Fiend Jester",
+     "Legion the Fiend Jester",
+     "Malice Doll of Demise",
+     "Malice Doll of Demise",
+     "Malice Doll of Demise",
+     "Mystic Tomato",
+     "Mystic Tomato",
+     "Trap Master",
+     "Dark Magician",
+     "Dark Magician",
+     "Mystic Tomato"
+    ],
+    "magias": [
+     "Anti-Magic Arrows",
+     "Dark Magic Curtain",
+     "Dark Room of Nightmare",
+     "Dark Room of Nightmare",
+     "Ectoplasmer",
+     "Monster Reborn",
+     "Thousand Knives",
+     "Anti-Magic Arrows",
+     "Dark Magic Curtain",
+     "Ectoplasmer",
+     "Monster Reborn",
+     "Thousand Knives"
+    ],
+    "armadilhas": [
+     "Dark Renewal",
+     "Tragedy",
+     "Dark Renewal"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Duel Links - "
+   }
+  }
+ }
+}

@@ -1,0 +1,129 @@
+{
+ "personagem": "Serena",
+ "era": "GX",
+ "fonte": "Yugipedia - Serena's Decks (anime)",
+ "decks": {
+  "Lunalight Deck": {
+   "monstros": [
+    "Lunalight Black Sheep",
+    "Lunalight Black Sheep",
+    "Lunalight Blue Cat",
+    "Lunalight Blue Cat",
+    "Lunalight Blue Cat",
+    "Lunalight Crimson Fox",
+    "Lunalight Crimson Fox",
+    "Lunalight Emerald Bird",
+    "Lunalight Emerald Bird",
+    "Lunalight Emerald Bird",
+    "Lunalight Gold Leo",
+    "Lunalight Gold Leo",
+    "Lunalight Gold Leo",
+    "Lunalight Kaleido Chick",
+    "Lunalight Kaleido Chick",
+    "Lunalight Purple Butterfly",
+    "Lunalight Purple Butterfly",
+    "Lunalight Silver Hound",
+    "Lunalight Silver Hound",
+    "Lunalight White Rabbit",
+    "Lunalight White Rabbit",
+    "Lunalight Yellow Marten",
+    "Lunalight Yellow Marten",
+    "Lunalight Scarlet Tiger"
+   ],
+   "magias": [
+    "Luna Light Perfume",
+    "Luna Light Perfume",
+    "Lunalight Fusion",
+    "Lunalight Fusion",
+    "Foolish Burial",
+    "Mystical Space Typhoon",
+    "Mystical Space Typhoon",
+    "Pot of Greed",
+    "Heavy Storm"
+   ],
+   "armadilhas": [
+    "Lunalight Reincarnation Dance",
+    "Lunalight Reincarnation Dance",
+    "Lunalight Serenade Dance",
+    "Mirror Force",
+    "Torrential Tribute",
+    "Solemn Judgment",
+    "Bottomless Trap Hole"
+   ],
+   "extra": [
+    "Lunalight Cat Dancer",
+    "Lunalight Cat Dancer",
+    "Lunalight Panther Dancer",
+    "Lunalight Panther Dancer",
+    "Lunalight Leo Dancer",
+    "Lunalight Liger Dancer",
+    "Lunalight Sabre Dancer",
+    "Lunalight Sabre Dancer",
+    "Lunalight Perfume Dancer"
+   ],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Lunalight Black Sheep",
+     "Lunalight Black Sheep",
+     "Lunalight Black Sheep",
+     "Lunalight Blue Cat",
+     "Lunalight Blue Cat",
+     "Lunalight Blue Cat",
+     "Lunalight Purple Butterfly",
+     "Lunalight Purple Butterfly",
+     "Lunalight Purple Butterfly",
+     "Lunalight White Rabbit",
+     "Lunalight White Rabbit",
+     "Lunalight White Rabbit",
+     "Panther Warrior",
+     "Panther Warrior",
+     "Panther Warrior",
+     "Lunalight Crimson Fox",
+     "Lunalight Crimson Fox",
+     "Lunalight Emerald Bird"
+    ],
+    "magias": [
+     "Allure of Darkness",
+     "Allure of Darkness",
+     "Allure of Darkness",
+     "Burial from a Different Dimension",
+     "Dark Hole",
+     "Fire Formation - Tenki",
+     "Fire Formation - Tenki",
+     "Fire Formation - Tenki",
+     "Fusion Gate",
+     "Fusion Recovery",
+     "Fusion Recovery",
+     "Fusion Recovery",
+     "Fusion Sage",
+     "Fusion Tag",
+     "Fusion Tag",
+     "Fusion Tag",
+     "Pot of Greed"
+    ],
+    "armadilhas": [
+     "Call of the Haunted",
+     "Lunalight Reincarnation Dance",
+     "Lunalight Reincarnation Dance",
+     "Lunalight Reincarnation Dance",
+     "Mirror Force"
+    ],
+    "extra": [
+     "Lunalight Cat Dancer",
+     "Lunalight Cat Dancer",
+     "Lunalight Cat Dancer",
+     "Lunalight Leo Dancer",
+     "Lunalight Leo Dancer",
+     "Lunalight Leo Dancer",
+     "Lunalight Panther Dancer",
+     "Lunalight Panther Dancer",
+     "Lunalight Panther Dancer"
+    ],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  }
+ }
+}
