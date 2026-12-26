@@ -1,0 +1,634 @@
+{
+ "002": {
+  "nome": "Elfa Mística",
+  "texto": "Uma elfa delicada, fraca no ataque, mas com uma defesa incrível sustentada por poder místico."
+ },
+ "006": {
+  "nome": "Diabinho Selvagem",
+  "texto": "Um pequeno demônio brincalhão que se esconde no escuro, esperando para atacar um inimigo distraído."
+ },
+ "007": {
+  "nome": "Dragão Alado, Guardião da Fortaleza #1",
+  "texto": "Um dragão que costuma guardar fortalezas nas montanhas. Seu ataque típico é um mergulho repentino vindo do céu."
+ },
+ "017": {
+  "nome": "Perna Direita do Proibido",
+  "texto": "Uma perna direita proibida, selada por magia. Quem romper este selo conhecerá um poder infinito."
+ },
+ "018": {
+  "nome": "Perna Esquerda do Proibido",
+  "texto": "Uma perna esquerda proibida, selada por magia. Quem romper este selo conhecerá um poder infinito."
+ },
+ "019": {
+  "nome": "Braço Direito do Proibido",
+  "texto": "Um braço direito proibido, selado por magia. Quem romper este selo conhecerá um poder infinito."
+ },
+ "020": {
+  "nome": "Braço Esquerdo do Proibido",
+  "texto": "Um braço esquerdo proibido, selado por magia. Quem romper este selo conhecerá um poder infinito."
+ },
+ "021": {
+  "nome": "Exodia, o Proibido",
+  "texto": "Se você tiver na mão a Perna Direita, a Perna Esquerda, o Braço Direito e o Braço Esquerdo do Proibido, junto com esta carta, você vence o duelo."
+ },
+ "022": {
+  "nome": "Caveira Invocada",
+  "texto": "Um demônio com poderes sombrios que confundem o inimigo. Entre os monstros do tipo Demônio, tem uma força considerável. (Esta carta também conta como carta \"Arquidemônio\".)"
+ },
+ "025": {
+  "nome": "Diabinho de Chifre",
+  "texto": "Um pequeno demônio que vive no escuro. Seu único chifre faz dele um adversário temível."
+ },
+ "027": {
+  "nome": "Guerreiro Castor",
+  "texto": "O que falta em tamanho a esta criatura sobra em defesa quando ela luta na pradaria."
+ },
+ "030": {
+  "nome": "Guerreiro Zumbi",
+  "texto": "Fusão: \"Servo Caveira\" + \"Guerreiro de Batalha\"."
+ },
+ "031": {
+  "nome": "Dragão Koumori",
+  "texto": "Um dragão cruel que cospe fogo. Sua chama maligna corrompe a alma das vítimas."
+ },
+ "035": {
+  "nome": "Mago Negro",
+  "texto": "O mago supremo em ataque e defesa."
+ },
+ "037": {
+  "nome": "Gaia, o Campeão Dragão",
+  "texto": "Fusão: \"Gaia, o Cavaleiro Impetuoso\" + \"Maldição do Dragão\"."
+ },
+ "038": {
+  "nome": "Gaia, o Cavaleiro Impetuoso",
+  "texto": "Um cavaleiro cujo cavalo corre mais rápido que o vento. Sua investida é uma força a ser respeitada."
+ },
+ "039": {
+  "nome": "Maldição do Dragão",
+  "texto": "Um dragão perverso que usa forças sombrias para desferir um ataque poderoso."
+ },
+ "041": {
+  "nome": "Guardião Celta",
+  "texto": "Um elfo que aprendeu a usar a espada. Confunde os inimigos com ataques rápidos como um raio."
+ },
+ "046": {
+  "nome": "Griffore",
+  "texto": "O couro resistente deste monstro desvia quase qualquer ataque."
+ },
+ "047": {
+  "nome": "Torike",
+  "texto": "Apesar de defender mal, o chifre afiado deste monstro dá vantagem na hora de atacar."
+ },
+ "048": {
+  "nome": "Sangan",
+  "texto": "Se esta carta for do campo para o cemitério: adicione à mão 1 monstro com 1500 ou menos de ATK do seu deck. Pelo resto do turno, você não pode ativar cartas com esse nome nem seus efeitos. Só pode usar este efeito de \"Sangan\" uma vez por turno."
+ },
+ "058": {
+  "nome": "Kuriboh",
+  "texto": "Na sua mão: quando você for levar 1000 ou mais de dano de batalha, o Kuriboh é descartado sozinho e você não leva o dano."
+ },
+ "059": {
+  "nome": "Mamute do Cemitério",
+  "texto": "Um mamute que protege os túmulos da sua manada e não tem piedade nenhuma de ladrões de túmulos."
+ },
+ "065": {
+  "nome": "Presa de Prata",
+  "texto": "Um lobo das neves lindo de se ver, mas extremamente feroz em combate."
+ },
+ "074": {
+  "nome": "Soldado Gigante de Pedra",
+  "texto": "Um guerreiro gigante feito de pedra. Um soco desta criatura faz a terra tremer."
+ },
+ "082": {
+  "nome": "Dragão Negro de Olhos Vermelhos",
+  "texto": "Um dragão feroz com um ataque mortal."
+ },
+ "089": {
+  "nome": "Tartaruga Catapulta",
+  "texto": "Uma vez por turno: você pode oferecer 1 monstro como tributo; cause ao oponente dano igual à metade do ATK que esse monstro tinha no campo."
+ },
+ "314": {
+  "nome": "Chifre do Unicórnio",
+  "texto": "O monstro equipado ganha 700 de ATK e DEF. Quando esta carta for do campo para o cemitério: coloque-a no topo do deck."
+ },
+ "320": {
+  "nome": "Parar Defesa",
+  "texto": "Escolha 1 monstro em posição de defesa do oponente e mude-o para posição de ataque."
+ },
+ "323": {
+  "nome": "Livro de Artes Secretas",
+  "texto": "Um monstro do tipo Mago equipado com esta carta ganha 300 de ATK e DEF."
+ },
+ "330": {
+  "nome": "Floresta",
+  "texto": "Todos os monstros Inseto, Besta, Planta e Besta-Guerreira no campo ganham 200 de ATK/DEF."
+ },
+ "331": {
+  "nome": "Deserto",
+  "texto": "Todos os monstros Dinossauro, Zumbi e Rocha no campo ganham 200 de ATK/DEF."
+ },
+ "332": {
+  "nome": "Montanha",
+  "texto": "Todos os monstros Dragão, Besta Alada e Trovão no campo ganham 200 de ATK/DEF."
+ },
+ "333": {
+  "nome": "Pradaria",
+  "texto": "Todos os monstros Guerreiro e Besta-Guerreira no campo ganham 200 de ATK/DEF."
+ },
+ "334": {
+  "nome": "Mar",
+  "texto": "Todos os monstros Peixe, Serpente Marinha, Trovão e Aqua no campo ganham 200 de ATK/DEF; os monstros Máquina e Piro perdem 200 de ATK/DEF."
+ },
+ "335": {
+  "nome": "Trevas",
+  "texto": "Todos os monstros Demônio e Mago no campo ganham 200 de ATK/DEF; os monstros Fada perdem 200 de ATK/DEF."
+ },
+ "336": {
+  "nome": "Buraco Negro",
+  "texto": "Destrua todos os monstros do campo."
+ },
+ "337": {
+  "nome": "Raigeki",
+  "texto": "Destrói todos os monstros do oponente."
+ },
+ "338": {
+  "nome": "Curry de Mooyan",
+  "texto": "Um jogador recupera 200 pontos de vida."
+ },
+ "339": {
+  "nome": "Remédio Vermelho",
+  "texto": "Você recupera 500 pontos de vida."
+ },
+ "340": {
+  "nome": "Remédio Secreto do Goblin",
+  "texto": "Você recupera 600 pontos de vida."
+ },
+ "341": {
+  "nome": "Alma do Puro",
+  "texto": "Você recupera 800 pontos de vida."
+ },
+ "342": {
+  "nome": "Dian Keto, a Mestra da Cura",
+  "texto": "Você recupera 1000 pontos de vida."
+ },
+ "343": {
+  "nome": "Faíscas",
+  "texto": "Causa 200 de dano aos pontos de vida do oponente."
+ },
+ "344": {
+  "nome": "Hinotama",
+  "texto": "Causa 500 de dano ao oponente."
+ },
+ "345": {
+  "nome": "Chama Final",
+  "texto": "Causa 600 de dano aos pontos de vida do oponente."
+ },
+ "346": {
+  "nome": "Ookazi",
+  "texto": "Causa 800 de dano ao oponente."
+ },
+ "347": {
+  "nome": "Fogo Tremendo",
+  "texto": "Causa 1000 de dano ao oponente e 500 de dano a você."
+ },
+ "348": {
+  "nome": "Espadas da Luz Reveladora",
+  "texto": "Depois de ativada, esta carta fica no campo e é destruída na Fase Final do 3º turno do oponente. Ao ativar: se o oponente tiver um monstro virado para baixo, vire todos os monstros dele para cima. Enquanto esta carta estiver virada para cima, os monstros do oponente não podem declarar ataque."
+ },
+ "349": {
+  "nome": "Círculo Enfeitiçado",
+  "texto": "Ative escolhendo 1 monstro do oponente; ele não pode atacar nem mudar de posição. Quando esse monstro for destruído, destrua esta carta."
+ },
+ "350": {
+  "nome": "Luz Penetrante",
+  "texto": "Vira para cima todos os monstros com a face para baixo no campo do oponente."
+ },
+ "364": {
+  "nome": "Soldado do Brilho Negro",
+  "texto": "Você pode fazer a Invocação-Ritual desta carta com \"Ritual do Brilho Negro\"."
+ },
+ "382": {
+  "nome": "Kaiser Rude",
+  "texto": "Com um machado em cada mão, este monstro causa um dano pesado."
+ },
+ "653": {
+  "nome": "Eliminação de Guerreiros",
+  "texto": "Destrói todos os monstros Guerreiro no campo."
+ },
+ "660": {
+  "nome": "Chuva Ácida",
+  "texto": "Destrói todos os monstros Máquina com a face para cima no campo."
+ },
+ "662": {
+  "nome": "Aerossol Erradicador",
+  "texto": "Destrói todos os monstros Inseto no campo."
+ },
+ "663": {
+  "nome": "Sopro de Luz",
+  "texto": "Destrua todos os monstros do tipo Rocha virados para cima no campo."
+ },
+ "664": {
+  "nome": "Seca Eterna",
+  "texto": "Destrói todos os monstros Peixe com a face para cima no campo."
+ },
+ "670": {
+  "nome": "Ritual do Brilho Negro",
+  "texto": "Esta carta é usada para a Invocação-Ritual de \"Soldado do Brilho Negro\". Você também precisa oferecer como tributo monstros da mão ou do campo cujos níveis somem 8 ou mais."
+ },
+ "672": {
+  "nome": "Espanador de Penas da Harpia",
+  "texto": "Destrói todas as cartas de magia e armadilha do oponente."
+ },
+ "722": {
+  "nome": "Mago do Caos Negro",
+  "texto": "Você pode fazer a Invocação-Ritual desta carta com \"Ritual da Magia Negra\"."
+ },
+ "012": {
+  "nome": "Guarda do Pântano",
+  "texto": "Ganha 500 de ATK para cada \"Guarda da Lava\" que você controla."
+ },
+ "016": {
+  "nome": "Mago do Tempo",
+  "texto": "Uma vez por turno: gira a roleta do tempo. Se acertar, destrói todos os monstros do oponente. Se errar, destrói os seus e você leva metade do ATK deles de dano."
+ },
+ "023": {
+  "nome": "Besta Verme Perversa",
+  "texto": "No fim do seu turno, esta carta virada para cima volta para a sua mão."
+ },
+ "040": {
+  "nome": "Flautista dos Dragões",
+  "texto": "VIRAR: todos os Dragões virados para cima em defesa vão para a posição de ataque."
+ },
+ "056": {
+  "nome": "Larva da Mariposa",
+  "texto": "Não pode ser invocada normalmente. Nasce da Mariposinha depois de 2 turnos seus no Casulo da Evolução."
+ },
+ "057": {
+  "nome": "Grande Mariposa",
+  "texto": "Não pode ser invocada normalmente. Surge da Mariposinha depois de 4 turnos seus no Casulo da Evolução."
+ },
+ "063": {
+  "nome": "Irmãs Harpia",
+  "texto": "Não pode ser invocada normalmente. Só aparece com o Egoísta Elegante."
+ },
+ "067": {
+  "nome": "Grande Mariposa Perfeitamente Suprema",
+  "texto": "Não pode ser invocada normalmente. Surge da Mariposinha depois de 6 turnos seus no Casulo da Evolução."
+ },
+ "072": {
+  "nome": "Casulo da Evolução",
+  "texto": "Não pode ser invocado normalmente. Da mão, equipa a Mariposinha: ela fica com 0 de ATK e 2000 de DEF e pode evoluir."
+ },
+ "083": {
+  "nome": "Castelo das Ilusões Sombrias",
+  "texto": "Enquanto estiver virado para cima, todos os Zumbis no campo ganham 200 de ATK e DEF."
+ },
+ "084": {
+  "nome": "Ceifador das Cartas",
+  "texto": "VIRAR: destrói 1 armadilha no campo do oponente."
+ },
+ "095": {
+  "nome": "Palhaço Grosseiro",
+  "texto": "Quando muda de defesa para ataque, devolve o monstro mais forte do oponente para a mão."
+ },
+ "099": {
+  "nome": "Abóbora, Rei dos Fantasmas",
+  "texto": "Ganha 100 de ATK e DEF enquanto o Castelo das Ilusões Sombrias estiver virado para cima no campo."
+ },
+ "102": {
+  "nome": "Máscara das Trevas",
+  "texto": "VIRAR: volta 1 armadilha do seu cemitério para a sua mão."
+ },
+ "109": {
+  "nome": "Deusa do Terceiro Olho",
+  "texto": "Na fusão, vale por qualquer material. Os outros materiais precisam ser os certos."
+ },
+ "114": {
+  "nome": "Chapéu Mágico Branco",
+  "texto": "Quando causa dano de batalha ao oponente, ele descarta 1 carta aleatória da mão."
+ },
+ "120": {
+  "nome": "Palhaço dos Sonhos",
+  "texto": "Quando muda de ataque para defesa, destrói o monstro mais forte do oponente."
+ },
+ "162": {
+  "nome": "Sabedoria Corrompida",
+  "texto": "Quando muda de ataque para defesa, o seu deck é embaralhado."
+ },
+ "166": {
+  "nome": "Titereiro Misterioso",
+  "texto": "Sempre que um monstro é invocado ou virado no campo, você recupera 500 LP."
+ },
+ "171": {
+  "nome": "Olho Grande",
+  "texto": "VIRAR: arruma as 5 cartas do topo do seu deck, deixando os monstros mais fortes em cima."
+ },
+ "199": {
+  "nome": "Cavaleiro Pinguim",
+  "texto": "Quando o oponente manda esta carta do seu deck direto para o cemitério, você junta o cemitério ao deck e embaralha."
+ },
+ "220": {
+  "nome": "Feiticeiro Mascarado",
+  "texto": "Quando causa dano de batalha ao oponente, você compra 1 carta."
+ },
+ "224": {
+  "nome": "Mestre das Armadilhas",
+  "texto": "VIRAR: destrói 1 armadilha no campo do oponente."
+ },
+ "235": {
+  "nome": "Wodan, Habitante da Floresta",
+  "texto": "Ganha 100 de ATK para cada Planta virada para cima no campo."
+ },
+ "256": {
+  "nome": "Guerreiro D.D.",
+  "texto": "Depois de uma batalha, bane o monstro que lutou com ele e também se bane."
+ },
+ "258": {
+  "nome": "Rei Besta dos Pântanos",
+  "texto": "Na fusão, vale por qualquer material. Os outros materiais precisam ser os certos."
+ },
+ "262": {
+  "nome": "Pequeno Espadachim de Aile",
+  "texto": "Uma vez por turno: ofereça outro monstro seu para ele ganhar 700 de ATK até o fim do turno."
+ },
+ "266": {
+  "nome": "Princesa de Tsurugi",
+  "texto": "VIRAR: causa 500 de dano ao oponente para cada magia ou armadilha no campo dele."
+ },
+ "269": {
+  "nome": "Versago, o Destruidor",
+  "texto": "Na fusão, vale por qualquer material. Os outros materiais precisam ser os certos."
+ },
+ "288": {
+  "nome": "Artista Sombrio",
+  "texto": "Se for atacado por um monstro de LUZ, a DEF dele cai pela metade nessa batalha."
+ },
+ "367": {
+  "nome": "Aranha-Mina",
+  "texto": "Ao declarar um ataque, joga uma moeda. Se errar, você perde metade dos seus LP."
+ },
+ "368": {
+  "nome": "Carniçal das Sombras",
+  "texto": "Ganha 100 de ATK para cada monstro no seu cemitério."
+ },
+ "369": {
+  "nome": "Sombra da Parede",
+  "texto": "Não pode ser invocada normalmente. Só aparece com o Labirinto Mágico."
+ },
+ "371": {
+  "nome": "Sanga do Trovão",
+  "texto": "Uma vez por turno, quando é atacado e perderia a batalha, o ATK do atacante vira 0 nessa batalha."
+ },
+ "372": {
+  "nome": "Kazejin",
+  "texto": "Uma vez por turno, quando é atacado e perderia a batalha, o ATK do atacante vira 0 nessa batalha."
+ },
+ "373": {
+  "nome": "Suijin",
+  "texto": "Uma vez por turno, quando é atacado e perderia a batalha, o ATK do atacante vira 0 nessa batalha."
+ },
+ "374": {
+  "nome": "Guardião do Portão",
+  "texto": "Não pode ser invocado normalmente. Para invocá-lo da mão, ofereça Sanga do Trovão, Kazejin e Suijin do seu campo."
+ },
+ "386": {
+  "nome": "Dragão de Estimação da Harpia",
+  "texto": "Ganha 300 de ATK e DEF para cada \"Dama Harpia\" virada para cima no campo."
+ },
+ "387": {
+  "nome": "Lâmpada Mística",
+  "texto": "Pode atacar os LP do oponente diretamente, mesmo que ele tenha monstros."
+ },
+ "392": {
+  "nome": "Metalzoa",
+  "texto": "Não pode ser invocado normalmente. Surge do Zoa equipado com Metalmorfose. (em breve)"
+ },
+ "393": {
+  "nome": "Devorador de Zonas",
+  "texto": "O monstro que ele atacar será destruído no fim do 5º turno depois do ataque."
+ },
+ "394": {
+  "nome": "Escorpião de Aço",
+  "texto": "Um monstro que não seja Máquina e que o atacar será destruído 2 turnos depois."
+ },
+ "397": {
+  "nome": "Leghul",
+  "texto": "Pode atacar os LP do oponente diretamente, mesmo que ele tenha monstros."
+ },
+ "398": {
+  "nome": "Ooguchi",
+  "texto": "Pode atacar os LP do oponente diretamente, mesmo que ele tenha monstros."
+ },
+ "399": {
+  "nome": "Espadachim de uma Terra Distante",
+  "texto": "O monstro que ele atacar será destruído no fim do 5º turno depois do ataque."
+ },
+ "402": {
+  "nome": "Olho Monstro",
+  "texto": "Pague 1000 LP para pegar 1 magia de fusão do cemitério."
+ },
+ "407": {
+  "nome": "Rei Máquina",
+  "texto": "Ganha 100 de ATK para cada Máquina virada para cima no campo."
+ },
+ "410": {
+  "nome": "Aranha Karakuri",
+  "texto": "Se atacar um monstro de TREVAS, destrói esse monstro depois da batalha."
+ },
+ "417": {
+  "nome": "Malabarista Explosivo",
+  "texto": "Uma vez por turno: ofereça esta carta para destruir até 2 monstros do oponente virados para cima com ATK 1000 ou menos."
+ },
+ "420": {
+  "nome": "Ciber-Stein",
+  "texto": "Uma vez por turno: pague 5000 LP para invocar um monstro de fusão aleatório em ataque."
+ },
+ "422": {
+  "nome": "Jinzo nº 7",
+  "texto": "Pode atacar os LP do oponente diretamente, mesmo que ele tenha monstros."
+ },
+ "425": {
+  "nome": "Dragão do Trovão",
+  "texto": "Da mão: descarte esta carta para pegar até 2 \"Dragão do Trovão\" do seu deck."
+ },
+ "428": {
+  "nome": "Mago da Fé",
+  "texto": "VIRAR: volta 1 magia do seu cemitério para a sua mão."
+ },
+ "429": {
+  "nome": "Deusa do Capricho",
+  "texto": "Uma vez por turno: joga uma moeda. Se acertar, o ATK dela dobra neste turno. Se errar, cai pela metade."
+ },
+ "462": {
+  "nome": "Imortal do Trovão",
+  "texto": "VIRAR: você recupera 3000 LP. Se depois sair do campo para o cemitério, você perde 5000 LP."
+ },
+ "463": {
+  "nome": "Cobra Elétrica",
+  "texto": "Se um efeito do oponente fizer você descartar esta carta, você compra 2 cartas."
+ },
+ "469": {
+  "nome": "Ninja Armado",
+  "texto": "VIRAR: destrói 1 magia no campo do oponente."
+ },
+ "475": {
+  "nome": "Serpente Sinistra",
+  "texto": "No início do seu turno, se estiver no seu cemitério, volta para a sua mão."
+ },
+ "478": {
+  "nome": "Soldados Insetos do Céu",
+  "texto": "Ganha 1000 de ATK ao atacar um monstro de VENTO."
+ },
+ "479": {
+  "nome": "Cavaleiro Barata",
+  "texto": "Quando vai para o cemitério, volta para o topo do seu deck."
+ },
+ "484": {
+  "nome": "Ameba",
+  "texto": "Se o oponente tomar o controle dela, ele leva 2000 de dano."
+ },
+ "488": {
+  "nome": "Flor Arco-Íris",
+  "texto": "Pode atacar os LP do oponente diretamente, mesmo que ele tenha monstros."
+ },
+ "490": {
+  "nome": "Bola de Agulhas",
+  "texto": "VIRAR: se você tiver mais de 4000 LP, paga 2000 e causa 1000 de dano ao oponente."
+ },
+ "492": {
+  "nome": "Hoshiningen",
+  "texto": "Todos os monstros de LUZ no campo ganham 500 de ATK e os de TREVAS perdem 400."
+ },
+ "493": {
+  "nome": "Maha Vailo",
+  "texto": "Ganha 500 de ATK para cada carta de equipamento nele."
+ },
+ "497": {
+  "nome": "Yado Karu",
+  "texto": "Quando muda de ataque para defesa, você pode colocar cartas da mão no fundo do deck."
+ },
+ "500": {
+  "nome": "Caçador de Dragões",
+  "texto": "Quando é invocado, destrói o Dragão virado para cima mais forte do campo."
+ },
+ "501": {
+  "nome": "Inseto Devorador",
+  "texto": "VIRAR: destrói o monstro mais forte do oponente."
+ },
+ "506": {
+  "nome": "Dogra do Vendaval",
+  "texto": "Pague 3000 LP para mandar um monstro de fusão para o cemitério."
+ },
+ "512": {
+  "nome": "Soldado Canhão",
+  "texto": "Uma vez por turno: ofereça outro monstro seu para causar 500 de dano ao oponente."
+ },
+ "516": {
+  "nome": "Muka Muka",
+  "texto": "Ganha 300 de ATK e DEF para cada carta na sua mão."
+ },
+ "523": {
+  "nome": "O Açougueiro do Bistrô",
+  "texto": "Quando causa dano de batalha ao oponente, ele compra 2 cartas."
+ },
+ "524": {
+  "nome": "Menino Estrela",
+  "texto": "Todos os monstros de ÁGUA no campo ganham 500 de ATK e os de FOGO perdem 400."
+ },
+ "527": {
+  "nome": "Milus Radiante",
+  "texto": "Todos os monstros de TERRA no campo ganham 500 de ATK e os de VENTO perdem 400."
+ },
+ "534": {
+  "nome": "Minar",
+  "texto": "Se um efeito do oponente fizer você descartar esta carta, ele leva 1000 de dano."
+ },
+ "540": {
+  "nome": "Skelengel",
+  "texto": "VIRAR: você compra 1 carta."
+ },
+ "541": {
+  "nome": "Hane-Hane",
+  "texto": "VIRAR: devolve o monstro mais forte do oponente para a mão."
+ },
+ "547": {
+  "nome": "Griggle",
+  "texto": "Se o oponente tomar o controle dele, você recupera 3000 LP."
+ },
+ "551": {
+  "nome": "Elfo Sombrio",
+  "texto": "Para atacar, você precisa pagar 1000 LP."
+ },
+ "553": {
+  "nome": "Homem-Cogumelo nº 2",
+  "texto": "No início de cada turno do dono, quem controla esta carta perde 300 LP."
+ },
+ "554": {
+  "nome": "Guarda da Lava",
+  "texto": "Ganha 500 de ATK para cada \"Guarda do Pântano\" que você controla."
+ },
+ "562": {
+  "nome": "Verme Agulha",
+  "texto": "VIRAR: manda as 5 cartas do topo do deck do oponente para o cemitério."
+ },
+ "574": {
+  "nome": "Bruxa da Floresta Negra",
+  "texto": "Quando sai do campo para o cemitério, você pega do deck um monstro com DEF 1500 ou menos."
+ },
+ "580": {
+  "nome": "Robô Patrulha",
+  "texto": "No início do seu turno, mostra para você uma carta virada para baixo do oponente."
+ },
+ "583": {
+  "nome": "Boletim do Tempo",
+  "texto": "VIRAR: destrói as Espadas da Luz Reveladora do oponente."
+ },
+ "586": {
+  "nome": "Kappa Verde",
+  "texto": "VIRAR: destrói até 2 cartas baixadas no campo do oponente."
+ },
+ "591": {
+  "nome": "Jarro Mutante",
+  "texto": "VIRAR: os dois jogadores descartam a mão inteira e compram 5 cartas."
+ },
+ "598": {
+  "nome": "Pequena Quimera",
+  "texto": "Todos os monstros de FOGO no campo ganham 500 de ATK e os de ÁGUA perdem 400."
+ },
+ "602": {
+  "nome": "Soldado Pinguim",
+  "texto": "VIRAR: devolve os 2 monstros mais fortes do oponente para a mão."
+ },
+ "609": {
+  "nome": "Mosca-Lâmina",
+  "texto": "Todos os monstros de VENTO no campo ganham 500 de ATK e os de TERRA perdem 400."
+ },
+ "610": {
+  "nome": "Lagarto Elétrico",
+  "texto": "Um monstro que não seja Zumbi e que o atacar não pode atacar no turno seguinte."
+ },
+ "611": {
+  "nome": "Batedor Sombrio de Hiro",
+  "texto": "VIRAR: o oponente compra 3 cartas e descarta as magias que vierem."
+ },
+ "616": {
+  "nome": "Ampulheta da Coragem",
+  "texto": "Ao ser invocada, o ATK e a DEF caem pela metade até o seu próximo turno. Depois disso, dobram."
+ },
+ "628": {
+  "nome": "Aprendiz de Bruxa",
+  "texto": "Todos os monstros de TREVAS no campo ganham 500 de ATK e os de LUZ perdem 400."
+ },
+ "635": {
+  "nome": "Dublê da Rainha",
+  "texto": "Pode atacar os LP do oponente diretamente, mesmo que ele tenha monstros."
+ },
+ "641": {
+  "nome": "Invasor do Trono",
+  "texto": "VIRAR: troca de lugar com o monstro mais forte do oponente. Você fica com ele e o oponente fica com o Invasor."
+ },
+ "642": {
+  "nome": "Ovelha Mística nº 1",
+  "texto": "Na fusão, vale por qualquer material. Os outros materiais precisam ser os certos."
+ }
+}
