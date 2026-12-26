@@ -1,0 +1,241 @@
+{
+ "personagem": "Arkana",
+ "era": "DM",
+ "fonte": "Yugipedia - Arkana's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Dark Magician",
+    "Dark Magician",
+    "Dark Magician",
+    "Legion the Fiend Jester",
+    "Mystic Tomato",
+    "Mystic Tomato"
+   ],
+   "magias": [
+    "Anti-Magic Arrows",
+    "Dark Magic Curtain",
+    "Ectoplasmer",
+    "Monster Reborn",
+    "Thousand Knives"
+   ],
+   "armadilhas": [
+    "Dark Renewal"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Doll of Demise",
+    "Beckon to the Dark",
+    "The Mystical Guillotine",
+    "Nightmare's Chains",
+    "Shadow Balance"
+   ],
+   "fiel": {
+    "monstros": [
+     "Dark Magician",
+     "Legion the Fiend Jester",
+     "Legion the Fiend Jester",
+     "Legion the Fiend Jester",
+     "Malice Doll of Demise",
+     "Malice Doll of Demise",
+     "Malice Doll of Demise",
+     "Mystic Tomato",
+     "Mystic Tomato",
+     "Trap Master",
+     "Dark Magician",
+     "Dark Magician",
+     "Mystic Tomato"
+    ],
+    "magias": [
+     "Anti-Magic Arrows",
+     "Dark Magic Curtain",
+     "Dark Room of Nightmare",
+     "Dark Room of Nightmare",
+     "Ectoplasmer",
+     "Monster Reborn",
+     "Thousand Knives",
+     "Anti-Magic Arrows",
+     "Dark Magic Curtain",
+     "Ectoplasmer",
+     "Monster Reborn",
+     "Thousand Knives"
+    ],
+    "armadilhas": [
+     "Dark Renewal",
+     "Tragedy",
+     "Dark Renewal"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Duel Links - "
+   }
+  },
+  "Dark Magic (Legacy of the Duelist)": {
+   "monstros": [
+    "Dark Magician",
+    "Dark Magician",
+    "Dark Magician",
+    "Jester Lord",
+    "Jester Lord",
+    "Jester Lord",
+    "Malice Doll of Demise",
+    "Malice Doll of Demise",
+    "Malice Doll of Demise",
+    "Mystic Tomato",
+    "Mystic Tomato",
+    "Mystic Tomato",
+    "Stealth Bird",
+    "Stealth Bird",
+    "Stealth Bird"
+   ],
+   "magias": [
+    "Dark Hole",
+    "Dark Magic Curtain",
+    "Dark Magic Curtain",
+    "Dark Magic Curtain",
+    "Ectoplasmer",
+    "Ectoplasmer",
+    "Ectoplasmer",
+    "Infected Mail",
+    "Infected Mail",
+    "Infected Mail",
+    "Messenger of Peace",
+    "Messenger of Peace",
+    "Monster Reborn",
+    "Ookazi",
+    "Ookazi",
+    "Soul Exchange",
+    "Swords of Revealing Light",
+    "Thousand Knives",
+    "Thousand Knives",
+    "Thousand Knives"
+   ],
+   "armadilhas": [
+    "Fiendish Chain",
+    "Fiendish Chain",
+    "Fiendish Chain",
+    "Magic Jammer",
+    "Tragedy"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 29,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Dark Magic (Legacy of the Duelist)"
+   }
+  },
+  "Sleight of Hand": {
+   "monstros": [
+    "Aqua Madoor",
+    "Aqua Madoor",
+    "Dark Magician",
+    "Dark Magician",
+    "Dark Magician",
+    "Gemini Elf",
+    "Rogue Doll",
+    "Rogue Doll",
+    "Breaker the Magical Warrior",
+    "Dark Elf",
+    "Dark Elf",
+    "Dark Elf",
+    "Magician of Faith",
+    "Magician of Faith",
+    "Nimble Momonga",
+    "Nimble Momonga",
+    "Nimble Momonga",
+    "Skilled Dark Magician",
+    "Skilled Dark Magician"
+   ],
+   "magias": [
+    "Dark Hole",
+    "Dark Magic Attack",
+    "Dark Magic Curtain",
+    "Dark Magic Curtain",
+    "Earthquake",
+    "Ectoplasmer",
+    "Ectoplasmer",
+    "Graceful Charity",
+    "Pot of Greed",
+    "Scapegoat",
+    "Thousand Knives",
+    "Tribute Doll"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Ceasefire",
+    "Light of Intervention",
+    "Solemn Wishes",
+    "Soul Resurrection",
+    "Tragedy"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 38,
+    "jogo": "Nightmare Troubadour",
+    "nome": "Sleight of Hand"
+   }
+  },
+  "Dark Magician Attack": {
+   "monstros": [
+    "Dark Magician",
+    "Dark Magician",
+    "Dark Magician",
+    "Dark Magician Knight",
+    "Dark Magician Knight",
+    "Elemental HERO Prisma",
+    "Elemental HERO Prisma",
+    "Elemental HERO Prisma",
+    "King of the Swamp",
+    "King of the Swamp",
+    "King of the Swamp",
+    "Mirage Knight",
+    "The Dark - Hex-Sealed Fusion"
+   ],
+   "magias": [
+    "A Feather of the Phoenix",
+    "Dark Magic Attack",
+    "Dark Magic Attack",
+    "E - Emergency Call",
+    "E - Emergency Call",
+    "E - Emergency Call",
+    "Knight's Title",
+    "Knight's Title",
+    "Mystical Space Typhoon",
+    "Mystical Space Typhoon",
+    "Reinforcement of the Army",
+    "Reinforcement of the Army",
+    "Reinforcement of the Army",
+    "Thousand Knives",
+    "Thousand Knives"
+   ],
+   "armadilhas": [
+    "Birthright",
+    "Birthright",
+    "Bottomless Trap Hole",
+    "Call of the Haunted",
+    "Call of the Haunted",
+    "Call of the Haunted",
+    "Compulsory Evacuation Device",
+    "Mirror Force",
+    "Mirror Force"
+   ],
+   "extra": [
+    "Dark Flare Knight",
+    "Dark Flare Knight",
+    "Dark Flare Knight"
+   ],
+   "rituais": [],
+   "historia": {
+    "ordem": 3,
+    "lv": 41,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Dark Magician Attack"
+   }
+  }
+ }
+}

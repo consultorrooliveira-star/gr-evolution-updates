@@ -1,0 +1,192 @@
+{
+ "personagem": "Odion",
+ "era": "DM",
+ "fonte": "Yugipedia - Odion's Decks (anime)",
+ "decks": {
+  "Anime Deck": {
+   "monstros": [
+    "The Winged Dragon of Ra"
+   ],
+   "magias": [
+    "Swords of Revealing Light",
+    "Temple of the Kings"
+   ],
+   "armadilhas": [
+    "Embodiment of Apophis",
+    "Embodiment of Apophis",
+    "Embodiment of Apophis",
+    "Judgment of Anubis",
+    "Magic Jammer"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Mystical Beast Serket",
+    "Cup of Sealed Soul",
+    "Seal of Serket",
+    "Eye of Ujat"
+   ],
+   "fiel": {
+    "monstros": [
+     "A Cat of Ill Omen",
+     "A Cat of Ill Omen",
+     "A Cat of Ill Omen",
+     "Mystical Beast of Serket",
+     "Mystical Beast of Serket",
+     "Mystical Beast of Serket",
+     "Phantom of Chaos",
+     "Phantom of Chaos",
+     "The Winged Dragon of Ra"
+    ],
+    "magias": [
+     "Gold Sarcophagus",
+     "Graceful Charity",
+     "March of the Monarchs",
+     "March of the Monarchs",
+     "March of the Monarchs",
+     "Soul Exchange",
+     "Soul Exchange",
+     "Soul Exchange",
+     "Swords of Revealing Light",
+     "Swords of Revealing Light",
+     "Temple of the Kings",
+     "Temple of the Kings",
+     "Temple of the Kings"
+    ],
+    "armadilhas": [
+     "Embodiment of Apophis",
+     "Embodiment of Apophis",
+     "Embodiment of Apophis",
+     "Judgment of Anubis",
+     "Judgment of Anubis",
+     "Magic Jammer",
+     "Magic Jammer",
+     "Magic Jammer",
+     "Magical Arm Shield",
+     "Swamp Mirrorer",
+     "Swamp Mirrorer",
+     "Swamp Mirrorer",
+     "Tiki Curse",
+     "Tiki Curse",
+     "Tiki Curse",
+     "Tiki Soul",
+     "Tiki Soul",
+     "Tiki Soul"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "Temple Lurker": {
+   "monstros": [
+    "D.D. Assailant",
+    "D.D. Assailant",
+    "Magician of Faith",
+    "Mask of Darkness",
+    "Mask of Darkness",
+    "Night Assailant",
+    "Night Assailant",
+    "Nimble Momonga",
+    "Nimble Momonga",
+    "Nimble Momonga",
+    "Sangan",
+    "Sinister Serpent",
+    "Spirit Reaper",
+    "Spirit Reaper",
+    "Spirit Reaper"
+   ],
+   "magias": [
+    "Ground Collapse",
+    "Mystical Space Typhoon",
+    "Pot of Greed"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Divine Wrath",
+    "Divine Wrath",
+    "Dust Tornado",
+    "Embodiment of Apophis",
+    "Embodiment of Apophis",
+    "Embodiment of Apophis",
+    "Jar of Greed",
+    "Jar of Greed",
+    "Jar of Greed",
+    "Judgment of Anubis",
+    "Judgment of Anubis",
+    "Judgment of Anubis",
+    "Magic Jammer",
+    "Trap Jammer",
+    "Waboku"
+   ],
+   "extra": [
+    "Master of Oz",
+    "Master of Oz",
+    "Master of Oz"
+   ],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 8,
+    "jogo": "Nightmare Troubadour",
+    "nome": "Temple Lurker"
+   }
+  },
+  "The Gravekeepers": {
+   "monstros": [
+    "Gravekeeper's Ambusher",
+    "Gravekeeper's Assailant",
+    "Gravekeeper's Commandant",
+    "Gravekeeper's Commandant",
+    "Gravekeeper's Commandant",
+    "Gravekeeper's Descendant",
+    "Gravekeeper's Descendant",
+    "Gravekeeper's Descendant",
+    "Gravekeeper's Heretic",
+    "Gravekeeper's Nobleman",
+    "Gravekeeper's Nobleman",
+    "Gravekeeper's Nobleman",
+    "Gravekeeper's Priestess",
+    "Gravekeeper's Priestess",
+    "Gravekeeper's Recruiter",
+    "Gravekeeper's Recruiter",
+    "Gravekeeper's Recruiter",
+    "Gravekeeper's Shaman",
+    "Gravekeeper's Spy",
+    "Gravekeeper's Spy",
+    "Gravekeeper's Spy",
+    "Gravekeeper's Visionary",
+    "Gravekeeper's Visionary"
+   ],
+   "magias": [
+    "Dark Hole",
+    "Gravekeeper's Stele",
+    "Gravekeeper's Stele",
+    "Mystical Space Typhoon",
+    "Mystical Space Typhoon",
+    "Mystical Space Typhoon",
+    "Necrovalley",
+    "Necrovalley",
+    "Necrovalley"
+   ],
+   "armadilhas": [
+    "Bottomless Trap Hole",
+    "Dimensional Prison",
+    "Imperial Tombs of Necrovalley",
+    "Imperial Tombs of Necrovalley",
+    "Imperial Tombs of Necrovalley",
+    "Mirror Force",
+    "Mirror Force",
+    "Solemn Warning"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 27,
+    "jogo": "Legacy of the Duelist",
+    "nome": "The Gravekeepers"
+   }
+  }
+ }
+}

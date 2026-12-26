@@ -1,0 +1,449 @@
+{
+ "personagem": "Yami Bakura",
+ "era": "DM",
+ "fonte": "Yugipedia - Yami Bakura's Decks (anime)",
+ "decks": {
+  "Disruption Deck": {
+   "monstros": [
+    "Lady of Faith",
+    "Electric Lizard",
+    "Man-Eater Bug",
+    "Morphing Jar",
+    "Morphing Jar",
+    "White Magical Hat"
+   ],
+   "magias": [
+    "Chain Energy",
+    "Change of Heart"
+   ],
+   "armadilhas": [
+    "Just Desserts"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Ancient Jar",
+     "Earthbound Spirit",
+     "Headless Knight",
+     "Headless Knight",
+     "Lady of Faith",
+     "Lady of Faith",
+     "Lady of Faith",
+     "Minomushi Warrior",
+     "Minomushi Warrior",
+     "Stone Ghost",
+     "Stone Ghost",
+     "The Earl of Demise",
+     "The Earl of Demise",
+     "The Earl of Demise",
+     "The Gross Ghost of Fled Dreams",
+     "The Gross Ghost of Fled Dreams",
+     "Electric Lizard",
+     "Electric Lizard",
+     "Electric Lizard",
+     "Man-Eater Bug",
+     "Man-Eater Bug",
+     "Man-Eater Bug",
+     "Morphing Jar",
+     "Morphing Jar",
+     "Morphing Jar",
+     "White Magical Hat",
+     "White Magical Hat",
+     "White Magical Hat"
+    ],
+    "magias": [
+     "Change of Heart",
+     "Change of Heart",
+     "Change of Heart",
+     "Graceful Charity"
+    ],
+    "armadilhas": [
+     "Coffin Seller",
+     "Coffin Seller",
+     "Coffin Seller",
+     "Just Desserts",
+     "Just Desserts",
+     "Just Desserts",
+     "Robbin' Goblin",
+     "Robbin' Goblin"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "Anime Deck - Season 2": {
+   "monstros": [
+    "Earthbound Spirit",
+    "Gernia",
+    "Goblin Zombie",
+    "Headless Knight",
+    "Souls of the Forgotten",
+    "The Earl of Demise",
+    "The Gross Ghost of Fled Dreams",
+    "The Portrait's Secret",
+    "Dark Necrofear",
+    "Jowgen the Spiritualist",
+    "Puppet Master",
+    "Sangan"
+   ],
+   "magias": [
+    "Dark Designator",
+    "Dark Sanctuary",
+    "Ectoplasmer",
+    "Exchange",
+    "Monster Reborn",
+    "Premature Burial",
+    "Spirit Message \"A\"",
+    "Spirit Message \"I\"",
+    "Spirit Message \"L\"",
+    "Spirit Message \"N\"",
+    "The Dark Door",
+    "The Shallow Grave"
+   ],
+   "armadilhas": [
+    "Dark Spirit of the Silent",
+    "Dark Spirit of the Silent",
+    "Destiny Board",
+    "Multiple Destruction"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "The Dark Ruler",
+    "Spiritualistic Medium",
+    "Fearful Earthbound"
+   ],
+   "fiel": {
+    "monstros": [
+     "Earthbound Spirit",
+     "Earthbound Spirit",
+     "Earthbound Spirit",
+     "Headless Knight",
+     "Headless Knight",
+     "Headless Knight",
+     "Souls of the Forgotten",
+     "Souls of the Forgotten",
+     "Souls of the Forgotten",
+     "The Gross Ghost of Fled Dreams",
+     "The Gross Ghost of Fled Dreams",
+     "The Gross Ghost of Fled Dreams",
+     "The Portrait's Secret",
+     "The Portrait's Secret",
+     "The Portrait's Secret",
+     "A Cat of Ill Omen",
+     "A Cat of Ill Omen",
+     "A Cat of Ill Omen",
+     "Dark Necrofear",
+     "Dark Necrofear",
+     "Dark Necrofear",
+     "Jowgen the Spiritualist",
+     "Jowgen the Spiritualist",
+     "Sangan",
+     "Sangan",
+     "Sangan",
+     "Viser Des"
+    ],
+    "magias": [
+     "Change of Heart",
+     "Graceful Charity",
+     "Nightmare's Steelcage",
+     "Nightmare's Steelcage",
+     "One Day of Peace",
+     "Spirit Message \"A\"",
+     "Spirit Message \"I\"",
+     "Spirit Message \"L\"",
+     "Spirit Message \"N\""
+    ],
+    "armadilhas": [
+     "Dark Spirit of the Silent",
+     "Destiny Board",
+     "Destiny Board",
+     "Destiny Board"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "The Burning Abyss (Legacy of the Duelist)": {
+   "monstros": [
+    "Alich, Malebranche of the Burning Abyss",
+    "Alich, Malebranche of the Burning Abyss",
+    "Alich, Malebranche of the Burning Abyss",
+    "Calcab, Malebranche of the Burning Abyss",
+    "Calcab, Malebranche of the Burning Abyss",
+    "Calcab, Malebranche of the Burning Abyss",
+    "Cir, Malebranche of the Burning Abyss",
+    "Cir, Malebranche of the Burning Abyss",
+    "Cir, Malebranche of the Burning Abyss",
+    "Crane Crane",
+    "Graff, Malebranche of the Burning Abyss",
+    "Graff, Malebranche of the Burning Abyss",
+    "Graff, Malebranche of the Burning Abyss",
+    "Scarm, Malebranche of the Burning Abyss",
+    "Scarm, Malebranche of the Burning Abyss",
+    "Scarm, Malebranche of the Burning Abyss",
+    "Tour Guide From the Underworld",
+    "Tour Guide From the Underworld",
+    "Tour Guide From the Underworld"
+   ],
+   "magias": [
+    "Dark Hole",
+    "Foolish Burial",
+    "Mystical Space Typhoon",
+    "Mystical Space Typhoon",
+    "Mystical Space Typhoon",
+    "Night Beam",
+    "Night Beam",
+    "Raigeki",
+    "Soul Charge"
+   ],
+   "armadilhas": [
+    "Fire Lake of the Burning Abyss",
+    "Fire Lake of the Burning Abyss",
+    "Fire Lake of the Burning Abyss",
+    "Karma Cut",
+    "Karma Cut",
+    "Malevolent Catastrophe",
+    "Phoenix Wing Wind Blast",
+    "Phoenix Wing Wind Blast",
+    "Phoenix Wing Wind Blast"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 18,
+    "jogo": "Legacy of the Duelist",
+    "nome": "The Burning Abyss (Legacy of the Duelist)"
+   }
+  },
+  "A Change of Heart": {
+   "monstros": [
+    "Ancient Jar",
+    "Earthbound Spirit",
+    "Headless Knight",
+    "Headless Knight",
+    "Lady of Faith",
+    "Lady of Faith",
+    "Lady of Faith",
+    "Minomushi Warrior",
+    "Minomushi Warrior",
+    "Stone Ghost",
+    "Stone Ghost",
+    "The Earl of Demise",
+    "The Earl of Demise",
+    "The Earl of Demise",
+    "The Gross Ghost of Fled Dreams",
+    "The Gross Ghost of Fled Dreams",
+    "Electric Lizard",
+    "Electric Lizard",
+    "Electric Lizard",
+    "Man-Eater Bug",
+    "Man-Eater Bug",
+    "Man-Eater Bug",
+    "Morphing Jar",
+    "Morphing Jar",
+    "Morphing Jar",
+    "White Magical Hat",
+    "White Magical Hat",
+    "White Magical Hat"
+   ],
+   "magias": [
+    "Change of Heart",
+    "Change of Heart",
+    "Change of Heart",
+    "Graceful Charity"
+   ],
+   "armadilhas": [
+    "Coffin Seller",
+    "Coffin Seller",
+    "Coffin Seller",
+    "Just Desserts",
+    "Just Desserts",
+    "Just Desserts",
+    "Robbin' Goblin",
+    "Robbin' Goblin"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 22,
+    "jogo": "Legacy of the Duelist",
+    "nome": "A Change of Heart"
+   }
+  },
+  "Final Destiny": {
+   "monstros": [
+    "Earthbound Spirit",
+    "Earthbound Spirit",
+    "Earthbound Spirit",
+    "Headless Knight",
+    "Headless Knight",
+    "Headless Knight",
+    "Souls of the Forgotten",
+    "Souls of the Forgotten",
+    "Souls of the Forgotten",
+    "The Gross Ghost of Fled Dreams",
+    "The Gross Ghost of Fled Dreams",
+    "The Gross Ghost of Fled Dreams",
+    "The Portrait's Secret",
+    "The Portrait's Secret",
+    "The Portrait's Secret",
+    "A Cat of Ill Omen",
+    "A Cat of Ill Omen",
+    "A Cat of Ill Omen",
+    "Dark Necrofear",
+    "Dark Necrofear",
+    "Dark Necrofear",
+    "Jowgen the Spiritualist",
+    "Jowgen the Spiritualist",
+    "Sangan",
+    "Sangan",
+    "Sangan",
+    "Viser Des"
+   ],
+   "magias": [
+    "Change of Heart",
+    "Graceful Charity",
+    "Nightmare's Steelcage",
+    "Nightmare's Steelcage",
+    "One Day of Peace",
+    "Spirit Message \"A\"",
+    "Spirit Message \"I\"",
+    "Spirit Message \"L\"",
+    "Spirit Message \"N\""
+   ],
+   "armadilhas": [
+    "Dark Spirit of the Silent",
+    "Destiny Board",
+    "Destiny Board",
+    "Destiny Board"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 3,
+    "lv": 25,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Final Destiny"
+   }
+  },
+  "Horror Countdown": {
+   "monstros": [
+    "Headless Knight",
+    "A Cat of Ill Omen",
+    "A Cat of Ill Omen",
+    "Breaker the Magical Warrior",
+    "D.D. Assailant",
+    "D.D. Assailant",
+    "D.D. Assailant",
+    "D.D. Warrior Lady",
+    "Giant Germ",
+    "Giant Germ",
+    "Giant Germ",
+    "Kryuel",
+    "Kycoo the Ghost Destroyer",
+    "Kycoo the Ghost Destroyer",
+    "Kycoo the Ghost Destroyer",
+    "Mystic Tomato",
+    "Night Assailant",
+    "Night Assailant",
+    "Sangan",
+    "Spell Canceller",
+    "Spell Canceller",
+    "Wall of Illusion",
+    "Wall of Illusion",
+    "Wall of Illusion"
+   ],
+   "magias": [
+    "Graceful Charity",
+    "Pot of Greed",
+    "Reload",
+    "Reload",
+    "Scapegoat",
+    "Spirit Message \"A\"",
+    "Spirit Message \"I\"",
+    "Spirit Message \"L\"",
+    "Spirit Message \"N\"",
+    "Swords of Revealing Light"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Destiny Board",
+    "Destiny Board",
+    "Mirror Force",
+    "Ring of Destruction",
+    "Waboku"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 4,
+    "lv": 28,
+    "jogo": "Nightmare Troubadour",
+    "nome": "Horror Countdown"
+   }
+  },
+  "Underworld Ruler": {
+   "monstros": [
+    "Headless Knight",
+    "Headless Knight",
+    "Headless Knight",
+    "The Earl of Demise",
+    "The Portrait's Secret",
+    "Dark Necrofear",
+    "Dark Necrofear",
+    "Dark Necrofear",
+    "Giant Germ",
+    "Giant Germ",
+    "Giant Germ",
+    "Kryuel",
+    "Mask of Darkness",
+    "Mask of Darkness",
+    "Night Assailant",
+    "Night Assailant",
+    "Sangan",
+    "Slate Warrior",
+    "Slate Warrior",
+    "Wall of Illusion",
+    "Wall of Illusion"
+   ],
+   "magias": [
+    "Delinquent Duo",
+    "Dimension Fusion",
+    "Dimension Fusion",
+    "Eternal Rest",
+    "Eternal Rest",
+    "Goblin Thief",
+    "Graceful Charity",
+    "Monster Reincarnation",
+    "Mystical Space Typhoon",
+    "Pot of Greed",
+    "Spell Absorption",
+    "The Shallow Grave"
+   ],
+   "armadilhas": [
+    "Bark of Dark Ruler",
+    "Bark of Dark Ruler",
+    "Call of the Haunted",
+    "Magic Jammer",
+    "Return from the Different Dimension",
+    "Sakuretsu Armor",
+    "Seven Tools of the Bandit"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 5,
+    "lv": 31,
+    "jogo": "Nightmare Troubadour",
+    "nome": "Underworld Ruler"
+   }
+  }
+ }
+}

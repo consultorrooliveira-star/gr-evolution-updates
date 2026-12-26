@@ -1,0 +1,451 @@
+{
+ "personagem": "Adrian Gecko",
+ "era": "GX",
+ "fonte": "Yugipedia - Adrian Gecko's Decks (anime)",
+ "decks": {
+  "Cloud Deck": {
+   "monstros": [
+    "Cloudian - Eye of the Typhoon",
+    "Cloudian - Ghost Fog",
+    "Cloudian - Nimbusman",
+    "Cloudian - Poison Cloud",
+    "Cloudian - Sheep Cloud",
+    "Cloudian - Sheep Cloud"
+   ],
+   "magias": [
+    "Diamond-Dust Cyclone",
+    "Lucky Cloud",
+    "Pot of Avarice",
+    "Quick Summon",
+    "Summon Cloud"
+   ],
+   "armadilhas": [
+    "Natural Disaster",
+    "Rain Storm"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Big Summon Cloud",
+    "Exploding Cloud",
+    "Wonder Cloud",
+    "Mirage Target"
+   ],
+   "fiel": {
+    "monstros": [
+     "Cloudian - Acid Cloud",
+     "Cloudian - Acid Cloud",
+     "Cloudian - Acid Cloud",
+     "Cloudian - Altus",
+     "Cloudian - Altus",
+     "Cloudian - Altus",
+     "Cloudian - Cirrostratus",
+     "Cloudian - Cirrostratus",
+     "Cloudian - Cirrostratus",
+     "Cloudian - Eye of the Typhoon",
+     "Cloudian - Eye of the Typhoon",
+     "Cloudian - Ghost Fog",
+     "Cloudian - Ghost Fog",
+     "Cloudian - Ghost Fog",
+     "Cloudian - Nimbusman",
+     "Cloudian - Nimbusman",
+     "Cloudian - Nimbusman",
+     "Cloudian - Sheep Cloud",
+     "Cloudian - Sheep Cloud",
+     "Cloudian - Sheep Cloud",
+     "Cloudian - Poison Cloud",
+     "Cloudian - Poison Cloud",
+     "Cloudian - Poison Cloud",
+     "Cloudian - Storm Dragon",
+     "Cloudian - Storm Dragon",
+     "Cloudian - Storm Dragon"
+    ],
+    "magias": [
+     "Cloudian Squall",
+     "Cloudian Squall",
+     "Diamond-Dust Cyclone",
+     "Diamond-Dust Cyclone",
+     "Diamond-Dust Cyclone",
+     "Lucky Cloud",
+     "Pot of Avarice",
+     "Summon Cloud",
+     "Summon Cloud"
+    ],
+    "armadilhas": [
+     "Natural Disaster",
+     "Natural Disaster",
+     "Natural Disaster",
+     "Rain Storm",
+     "Rain Storm"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "Exodia Deck": {
+   "monstros": [
+    "Left Arm of the Forbidden One",
+    "Left Leg of the Forbidden One",
+    "Right Arm of the Forbidden One",
+    "Right Leg of the Forbidden One",
+    "Deep Diver",
+    "Exodia the Forbidden One",
+    "Exodius the Ultimate Forbidden Lord",
+    "Fog King",
+    "Vortex Trooper"
+   ],
+   "magias": [
+    "A Feather of the Phoenix",
+    "Burden of the Mighty",
+    "Magical Mallet"
+   ],
+   "armadilhas": [
+    "Backup Soldier",
+    "Break the Seal",
+    "Break the Seal",
+    "Break the Seal",
+    "Dimensional Prison"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Exploding Cloud",
+    "Fog Castle",
+    "Rage of the Forbidden One",
+    "Ritual of the Ultimate Forbidden Lord",
+    "Royal Sword",
+    "Crest Burn",
+    "Defense Seal Wall"
+   ],
+   "fiel": {
+    "monstros": [
+     "Left Arm of the Forbidden One",
+     "Left Leg of the Forbidden One",
+     "Right Arm of the Forbidden One",
+     "Right Leg of the Forbidden One",
+     "Beast King Barbaros",
+     "Beast King Barbaros",
+     "Beast King Barbaros",
+     "Deep Diver",
+     "Deep Diver",
+     "Exodia the Forbidden One",
+     "Exodius the Ultimate Forbidden Lord",
+     "Exodius the Ultimate Forbidden Lord",
+     "Fog King",
+     "Fog King",
+     "Morphing Jar",
+     "Sangan",
+     "Vortex Trooper",
+     "Vortex Trooper",
+     "Vortex Trooper"
+    ],
+    "magias": [
+     "Brain Control",
+     "Burden of the Mighty",
+     "Burden of the Mighty",
+     "Card Destruction",
+     "Dark Factory of Mass Production",
+     "Dark Factory of Mass Production",
+     "Diffusion Wave-Motion",
+     "Heavy Storm",
+     "Monster Reborn",
+     "Monster Reincarnation",
+     "Mystical Space Typhoon",
+     "Premature Burial",
+     "Swords of Revealing Light",
+     "Terraforming",
+     "Terraforming"
+    ],
+    "armadilhas": [
+     "Backup Soldier",
+     "Dimensional Prison",
+     "Dimensional Prison",
+     "Dimensional Prison",
+     "Mirror Force",
+     "Torrential Tribute"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Tag Force - Release from the Seal"
+   }
+  },
+  "The Sealed Ultimate Power": {
+   "monstros": [
+    "Left Arm of the Forbidden One",
+    "Left Leg of the Forbidden One",
+    "Right Arm of the Forbidden One",
+    "Right Leg of the Forbidden One",
+    "Exodia the Forbidden One",
+    "Exodius the Ultimate Forbidden Lord",
+    "Exodius the Ultimate Forbidden Lord",
+    "Exodius the Ultimate Forbidden Lord",
+    "Fog King",
+    "Fog King",
+    "Morphing Jar",
+    "Sangan",
+    "Sangan",
+    "Sangan",
+    "Vortex Trooper",
+    "Vortex Trooper"
+   ],
+   "magias": [
+    "Burden of the Mighty",
+    "Burden of the Mighty",
+    "Dark Eruption",
+    "Dark Eruption",
+    "Dark Factory of Mass Production",
+    "Dark Factory of Mass Production",
+    "Diffusion Wave-Motion",
+    "Heavy Storm",
+    "Monster Reborn",
+    "Monster Reincarnation",
+    "Mystical Space Typhoon",
+    "Mystical Space Typhoon",
+    "Mystical Space Typhoon",
+    "Terraforming",
+    "Terraforming",
+    "Terraforming"
+   ],
+   "armadilhas": [
+    "Backup Soldier",
+    "Dimensional Prison",
+    "Dimensional Prison",
+    "Dimensional Prison",
+    "Mirror Force"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 8,
+    "jogo": "Tag Force",
+    "nome": "The Sealed Ultimate Power"
+   }
+  },
+  "Flowing Clouds": {
+   "monstros": [
+    "Cloudian - Smoke Ball",
+    "Cloudian - Smoke Ball",
+    "Cloudian - Smoke Ball",
+    "Cloudian - Acid Cloud",
+    "Cloudian - Acid Cloud",
+    "Cloudian - Altus",
+    "Cloudian - Altus",
+    "Cloudian - Cirrostratus",
+    "Cloudian - Cirrostratus",
+    "Cloudian - Eye of the Typhoon",
+    "Cloudian - Ghost Fog",
+    "Cloudian - Ghost Fog",
+    "Cloudian - Ghost Fog",
+    "Cloudian - Nimbusman",
+    "Cloudian - Nimbusman",
+    "Cloudian - Poison Cloud",
+    "Cloudian - Poison Cloud",
+    "Cloudian - Sheep Cloud",
+    "Cloudian - Sheep Cloud",
+    "Cloudian - Turbulence",
+    "Cloudian - Turbulence",
+    "Cloudian - Turbulence"
+   ],
+   "magias": [
+    "Cloudian Squall",
+    "Cloudian Squall",
+    "Cloudian Squall",
+    "Diamond-Dust Cyclone",
+    "Diamond-Dust Cyclone",
+    "Fog Control",
+    "Fog Control",
+    "Lucky Cloud",
+    "Lucky Cloud",
+    "Summon Cloud",
+    "Summon Cloud"
+   ],
+   "armadilhas": [
+    "Natural Disaster",
+    "Natural Disaster",
+    "Raging Cloudian",
+    "Raging Cloudian",
+    "Rain Storm",
+    "Updraft",
+    "Updraft"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 13,
+    "jogo": "Tag Force",
+    "nome": "Flowing Clouds"
+   }
+  },
+  "In the Cloudian": {
+   "monstros": [
+    "Cloudian - Acid Cloud",
+    "Cloudian - Acid Cloud",
+    "Cloudian - Acid Cloud",
+    "Cloudian - Altus",
+    "Cloudian - Altus",
+    "Cloudian - Altus",
+    "Cloudian - Cirrostratus",
+    "Cloudian - Cirrostratus",
+    "Cloudian - Cirrostratus",
+    "Cloudian - Eye of the Typhoon",
+    "Cloudian - Eye of the Typhoon",
+    "Cloudian - Ghost Fog",
+    "Cloudian - Ghost Fog",
+    "Cloudian - Ghost Fog",
+    "Cloudian - Nimbusman",
+    "Cloudian - Nimbusman",
+    "Cloudian - Nimbusman",
+    "Cloudian - Sheep Cloud",
+    "Cloudian - Sheep Cloud",
+    "Cloudian - Sheep Cloud",
+    "Cloudian - Poison Cloud",
+    "Cloudian - Poison Cloud",
+    "Cloudian - Poison Cloud",
+    "Cloudian - Storm Dragon",
+    "Cloudian - Storm Dragon",
+    "Cloudian - Storm Dragon"
+   ],
+   "magias": [
+    "Cloudian Squall",
+    "Cloudian Squall",
+    "Diamond-Dust Cyclone",
+    "Diamond-Dust Cyclone",
+    "Diamond-Dust Cyclone",
+    "Lucky Cloud",
+    "Pot of Avarice",
+    "Summon Cloud",
+    "Summon Cloud"
+   ],
+   "armadilhas": [
+    "Natural Disaster",
+    "Natural Disaster",
+    "Natural Disaster",
+    "Rain Storm",
+    "Rain Storm"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 3,
+    "lv": 21,
+    "jogo": "Legacy of the Duelist",
+    "nome": "In the Cloudian"
+   }
+  },
+  "Eye of the Cloudian": {
+   "monstros": [
+    "Cloudian - Smoke Ball",
+    "Cloudian - Smoke Ball",
+    "Cloudian - Acid Cloud",
+    "Cloudian - Acid Cloud",
+    "Cloudian - Acid Cloud",
+    "Cloudian - Altus",
+    "Cloudian - Altus",
+    "Cloudian - Altus",
+    "Cloudian - Cirrostratus",
+    "Cloudian - Cirrostratus",
+    "Cloudian - Cirrostratus",
+    "Cloudian - Eye of the Typhoon",
+    "Cloudian - Eye of the Typhoon",
+    "Cloudian - Nimbusman",
+    "Cloudian - Nimbusman",
+    "Cloudian - Nimbusman",
+    "Cloudian - Storm Dragon",
+    "Cloudian - Storm Dragon",
+    "Cloudian - Storm Dragon",
+    "Cloudian - Turbulence",
+    "Cloudian - Turbulence"
+   ],
+   "magias": [
+    "Cloudian Squall",
+    "Cloudian Squall",
+    "Cloudian Squall",
+    "Dark Hole",
+    "Salvage",
+    "Terraforming",
+    "Terraforming",
+    "The Sanctuary in the Sky",
+    "The Sanctuary in the Sky",
+    "The Sanctuary in the Sky"
+   ],
+   "armadilhas": [
+    "Bottomless Trap Hole",
+    "Compulsory Evacuation Device",
+    "Dimensional Prison",
+    "Mirror Force",
+    "Safe Zone",
+    "Solemn Warning",
+    "Spirit Barrier",
+    "Spirit Barrier",
+    "Spirit Barrier"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 4,
+    "lv": 24,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Eye of the Cloudian"
+   }
+  },
+  "Beholding in Silence": {
+   "monstros": [
+    "Left Arm of the Forbidden One",
+    "Left Leg of the Forbidden One",
+    "Right Arm of the Forbidden One",
+    "Right Leg of the Forbidden One",
+    "Beast King Barbaros",
+    "Beast King Barbaros",
+    "Beast King Barbaros",
+    "Exodia the Forbidden One",
+    "Green Baboon, Defender of the Forest",
+    "King Tiger Wanghu",
+    "King Tiger Wanghu",
+    "King Tiger Wanghu",
+    "Manticore of Darkness",
+    "Manticore of Darkness",
+    "Manticore of Darkness",
+    "Nimble Momonga",
+    "Nimble Momonga",
+    "Nimble Momonga",
+    "Sangan",
+    "Witch of the Black Forest"
+   ],
+   "magias": [
+    "Burden of the Mighty",
+    "Burden of the Mighty",
+    "Burden of the Mighty",
+    "Card of Safe Return",
+    "Card of Safe Return",
+    "Card of Safe Return",
+    "Dark Factory of Mass Production",
+    "Dark Factory of Mass Production",
+    "Foolish Burial",
+    "Foolish Burial",
+    "Foolish Burial",
+    "Monster Reborn",
+    "Monster Reborn",
+    "Mystical Space Typhoon",
+    "Premature Burial",
+    "Swords of Revealing Light"
+   ],
+   "armadilhas": [
+    "Dimensional Prison",
+    "Dimensional Prison",
+    "Mirror Force",
+    "Torrential Tribute"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 5,
+    "lv": 46,
+    "jogo": "Tag Force",
+    "nome": "Beholding in Silence"
+   }
+  }
+ }
+}

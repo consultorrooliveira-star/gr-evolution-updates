@@ -1,0 +1,212 @@
+{
+ "personagem": "Noah Kaiba",
+ "era": "DM",
+ "fonte": "Yugipedia - Noah Kaiba's Decks (anime)",
+ "decks": {
+  "Creation Deck": {
+   "monstros": [
+    "Giant Soldier of Stone",
+    "Gradius",
+    "Chiron the Mage",
+    "Giant Rex",
+    "Gradius' Option"
+   ],
+   "magias": [
+    "Shinato's Ark",
+    "Cyclon Laser",
+    "Dark Hole",
+    "Fissure"
+   ],
+   "armadilhas": [
+    "Earthshaker"
+   ],
+   "extra": [],
+   "rituais": [
+    "Shinato, King of a Higher Plane"
+   ],
+   "faltando": [
+    "Aeris",
+    "Last Tusk Mammoth",
+    "Deepest Impact",
+    "Giant Flood",
+    "Ice Age Panic",
+    "Matter Leveler"
+   ],
+   "fiel": {
+    "monstros": [
+     "Dunames Dark Witch",
+     "Dunames Dark Witch",
+     "Dunames Dark Witch",
+     "Airknight Parshath",
+     "Airknight Parshath",
+     "Dancing Fairy",
+     "Dancing Fairy",
+     "Magician of Faith",
+     "Magician of Faith",
+     "Manju of the Ten Thousand Hands",
+     "Manju of the Ten Thousand Hands",
+     "Manju of the Ten Thousand Hands",
+     "The Forgiving Maiden",
+     "The Forgiving Maiden",
+     "Giant Soldier of Stone",
+     "Gradius",
+     "Chiron the Mage"
+    ],
+    "magias": [
+     "Book of Moon",
+     "Brain Control",
+     "Brain Control",
+     "Delinquent Duo",
+     "Fissure",
+     "Fulfillment of the Contract",
+     "Graceful Charity",
+     "Mystical Space Typhoon",
+     "Pot of Greed",
+     "Premature Burial",
+     "Shinato's Ark",
+     "Shinato's Ark",
+     "Swords of Concealing Light",
+     "The Sanctuary in the Sky",
+     "The Sanctuary in the Sky",
+     "The Shallow Grave",
+     "The Shallow Grave",
+     "Twin Swords of Flashing Light - Tryce"
+    ],
+    "armadilhas": [
+     "Interdimensional Matter Transporter",
+     "Metal Reflect Slime"
+    ],
+    "extra": [],
+    "rituais": [
+     "Shinato, King of a Higher Plane",
+     "Shinato, King of a Higher Plane",
+     "Shinato, King of a Higher Plane"
+    ],
+    "fonte": "Nightmare Troubadour - Divine Ark"
+   }
+  },
+  "Spirit Deck": {
+   "monstros": [
+    "Asura Priest",
+    "Great Long Nose",
+    "Hino-Kagu-Tsuchi",
+    "Inaba White Rabbit",
+    "Otohime",
+    "Otohime",
+    "Yamata Dragon",
+    "Yata-Garasu"
+   ],
+   "magias": [
+    "Change of Heart",
+    "Sebek's Blessing",
+    "Spiritual Energy Settle Machine",
+    "Spring of Rebirth"
+   ],
+   "armadilhas": [
+    "Pyro Clock of Destiny"
+   ],
+   "extra": [],
+   "rituais": [
+    "Shinato, King of a Higher Plane"
+   ],
+   "faltando": [
+    "Flaming Fist",
+    "Next World",
+    "Chaos Barrier Field",
+    "Ground Breaking",
+    "Vessel of Illusion"
+   ],
+   "fiel": {
+    "monstros": [
+     "Gradius",
+     "Gradius",
+     "Gradius",
+     "Hero of the East",
+     "Hero of the East",
+     "Hero of the East",
+     "Gradius' Option",
+     "Asura Priest",
+     "Great Long Nose",
+     "Hino-Kagu-Tsuchi",
+     "Inaba White Rabbit",
+     "Otohime",
+     "Otohime",
+     "Yamata Dragon",
+     "Yata-Garasu"
+    ],
+    "magias": [
+     "Cyclon Laser",
+     "Orb of Yasaka",
+     "Sebek's Blessing",
+     "Spiritual Energy Settle Machine",
+     "Change of Heart",
+     "Sebek's Blessing",
+     "Spiritual Energy Settle Machine",
+     "Spring of Rebirth"
+    ],
+    "armadilhas": [
+     "Free-Range Monsters",
+     "Legacy of Yata-Garasu",
+     "Pyro Clock of Destiny"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Duel Links - "
+   }
+  },
+  "Course 2 Clear": {
+   "monstros": [
+    "Dunames Dark Witch",
+    "Dunames Dark Witch",
+    "Dunames Dark Witch",
+    "Airknight Parshath",
+    "Airknight Parshath",
+    "Dancing Fairy",
+    "Dancing Fairy",
+    "Magician of Faith",
+    "Magician of Faith",
+    "Manju of the Ten Thousand Hands",
+    "Manju of the Ten Thousand Hands",
+    "Manju of the Ten Thousand Hands",
+    "The Forgiving Maiden",
+    "The Forgiving Maiden"
+   ],
+   "magias": [
+    "Book of Moon",
+    "Brain Control",
+    "Brain Control",
+    "Delinquent Duo",
+    "Fissure",
+    "Fulfillment of the Contract",
+    "Graceful Charity",
+    "Mystical Space Typhoon",
+    "Pot of Greed",
+    "Premature Burial",
+    "Shinato's Ark",
+    "Shinato's Ark",
+    "Swords of Concealing Light",
+    "The Sanctuary in the Sky",
+    "The Sanctuary in the Sky",
+    "The Shallow Grave",
+    "The Shallow Grave",
+    "Twin Swords of Flashing Light - Tryce"
+   ],
+   "armadilhas": [
+    "Interdimensional Matter Transporter",
+    "Metal Reflect Slime"
+   ],
+   "extra": [],
+   "rituais": [
+    "Shinato, King of a Higher Plane",
+    "Shinato, King of a Higher Plane",
+    "Shinato, King of a Higher Plane"
+   ],
+   "historia": {
+    "ordem": 1,
+    "lv": 27,
+    "jogo": "Nightmare Troubadour",
+    "nome": "Course 2 Clear"
+   }
+  }
+ }
+}

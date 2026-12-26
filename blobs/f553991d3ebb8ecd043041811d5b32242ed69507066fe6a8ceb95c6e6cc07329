@@ -1,0 +1,258 @@
+{
+ "personagem": "Abidos the Third",
+ "era": "GX",
+ "fonte": "Yugipedia - Abidos the Third's Decks (anime)",
+ "decks": {
+  "Servants of the Pharaoh Deck": {
+   "monstros": [
+    "Pharaoh's Servant",
+    "Pharaoh's Servant",
+    "Pharaonic Protector",
+    "Pharaonic Protector",
+    "Pharaonic Protector",
+    "Spirit of the Pharaoh"
+   ],
+   "magias": [
+    "Pot of Greed",
+    "Thousand Energy",
+    "The Second Sarcophagus",
+    "The Third Sarcophagus",
+    "Tribute to the Doomed"
+   ],
+   "armadilhas": [
+    "Magic Jammer",
+    "The First Sarcophagus"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Soul Guide"
+   ],
+   "fiel": {
+    "monstros": [
+     "Pharaoh's Servant",
+     "Pharaoh's Servant",
+     "Pharaoh's Servant",
+     "Pharaonic Protector",
+     "Pharaonic Protector",
+     "Pharaonic Protector",
+     "Giant Axe Mummy",
+     "Giant Axe Mummy",
+     "Guardian Sphinx",
+     "Guardian Sphinx",
+     "Pyramid Turtle",
+     "Pyramid Turtle",
+     "Pyramid Turtle",
+     "Royal Keeper",
+     "Royal Keeper",
+     "Spirit of the Pharaoh",
+     "Spirit Reaper",
+     "Spirit Reaper",
+     "Spirit Reaper"
+    ],
+    "magias": [
+     "Book of Life",
+     "Book of Life",
+     "Book of Life",
+     "Heavy Storm",
+     "Mystical Space Typhoon",
+     "Pot of Greed",
+     "Premature Burial",
+     "The Second Sarcophagus",
+     "The Third Sarcophagus",
+     "Thousand Energy",
+     "Thousand Energy",
+     "Tribute to the Doomed",
+     "Tribute to the Doomed"
+    ],
+    "armadilhas": [
+     "Call of the Haunted",
+     "Human-Wave Tactics",
+     "The First Sarcophagus",
+     "The First Sarcophagus",
+     "The First Sarcophagus",
+     "The League of Uniform Nomenclature",
+     "Tutan Mask",
+     "Tutan Mask"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Tag Force - Majesty"
+   }
+  },
+  "King's Awakening": {
+   "monstros": [
+    "Clown Zombie",
+    "Clown Zombie",
+    "Pharaoh's Servant",
+    "Pharaoh's Servant",
+    "Pharaonic Protector",
+    "Pharaonic Protector",
+    "Des Lacooda",
+    "Des Lacooda",
+    "Guardian Sphinx",
+    "Guardian Sphinx",
+    "Morphing Jar",
+    "Pyramid Turtle",
+    "Pyramid Turtle",
+    "Pyramid Turtle",
+    "Royal Keeper",
+    "Royal Keeper",
+    "Spirit of the Pharaoh",
+    "Spirit Reaper"
+   ],
+   "magias": [
+    "Amulet of Ambition",
+    "Book of Life",
+    "Book of Life",
+    "Card of Safe Return",
+    "Card of Safe Return",
+    "Giant Trunade",
+    "Heavy Storm",
+    "Monster Reborn",
+    "Mystical Space Typhoon",
+    "Premature Burial",
+    "Swords of Revealing Light",
+    "The Second Sarcophagus",
+    "The Third Sarcophagus",
+    "Thousand Energy",
+    "Thousand Energy",
+    "Tribute to the Doomed"
+   ],
+   "armadilhas": [
+    "Curse of Royal",
+    "Human-Wave Tactics",
+    "Mirror Force",
+    "The First Sarcophagus",
+    "The First Sarcophagus",
+    "Torrential Tribute",
+    "Tutan Mask",
+    "Tutan Mask"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 24,
+    "jogo": "Tag Force",
+    "nome": "King's Awakening"
+   }
+  },
+  "King's Judgment": {
+   "monstros": [
+    "Clown Zombie",
+    "Clown Zombie",
+    "Clown Zombie",
+    "Des Lacooda",
+    "Des Lacooda",
+    "Morphing Jar",
+    "Pyramid Turtle",
+    "Pyramid Turtle",
+    "Pyramid Turtle",
+    "Royal Keeper",
+    "Royal Keeper",
+    "Ryu Kokki",
+    "Ryu Kokki",
+    "Soul-Absorbing Bone Tower",
+    "Soul-Absorbing Bone Tower",
+    "Soul-Absorbing Bone Tower",
+    "Spirit of the Pharaoh",
+    "Spirit Reaper",
+    "Zombie Master",
+    "Zombie Master"
+   ],
+   "magias": [
+    "Amulet of Ambition",
+    "Book of Life",
+    "Book of Life",
+    "Book of Life",
+    "Card of Safe Return",
+    "Card of Safe Return",
+    "Giant Trunade",
+    "Heavy Storm",
+    "Monster Reborn",
+    "Mystical Space Typhoon",
+    "Premature Burial",
+    "Swords of Revealing Light",
+    "The Second Sarcophagus",
+    "The Third Sarcophagus",
+    "Zombie World",
+    "Zombie World"
+   ],
+   "armadilhas": [
+    "Mirror Force",
+    "The First Sarcophagus",
+    "The First Sarcophagus",
+    "Torrential Tribute",
+    "Tutan Mask",
+    "Tutan Mask"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 31,
+    "jogo": "Tag Force",
+    "nome": "King's Judgment"
+   }
+  },
+  "Royal Tomb's Guardian": {
+   "monstros": [
+    "Goblin Zombie",
+    "Goblin Zombie",
+    "Mezuki",
+    "Mezuki",
+    "Mezuki",
+    "Morphing Jar",
+    "Paladin of the Cursed Dragon",
+    "Paladin of the Cursed Dragon",
+    "Pyramid Turtle",
+    "Pyramid Turtle",
+    "Pyramid Turtle",
+    "Red-Eyes Zombie Dragon",
+    "Red-Eyes Zombie Dragon",
+    "Soul-Absorbing Bone Tower",
+    "Soul-Absorbing Bone Tower",
+    "Soul-Absorbing Bone Tower",
+    "Spirit Reaper",
+    "Zombie Master",
+    "Zombie Master"
+   ],
+   "magias": [
+    "Book of Life",
+    "Book of Life",
+    "Book of Life",
+    "Card Destruction",
+    "Card of Safe Return",
+    "Card of Safe Return",
+    "Fissure",
+    "Graceful Charity",
+    "Heavy Storm",
+    "Inferno Reckless Summon",
+    "Monster Reborn",
+    "Monster Reborn",
+    "Mystical Space Typhoon",
+    "Premature Burial",
+    "Smashing Ground",
+    "Zombie World",
+    "Zombie World",
+    "Zombie World"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Mirror Force",
+    "Torrential Tribute",
+    "Trap of the Imperial Tomb",
+    "Trap of the Imperial Tomb"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 3,
+    "lv": 34,
+    "jogo": "Tag Force",
+    "nome": "Royal Tomb's Guardian"
+   }
+  }
+ }
+}

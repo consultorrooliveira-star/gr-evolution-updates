@@ -1,0 +1,367 @@
+{
+ "personagem": "Tania",
+ "era": "GX",
+ "fonte": "Yugipedia - Tania's Decks (anime)",
+ "decks": {
+  "Deck of Knowledge": {
+   "monstros": [
+    "Amazoness Blowpiper",
+    "Amazoness Paladin",
+    "Amazoness Swords Woman",
+    "Amazoness Swords Woman",
+    "Amazoness Tiger"
+   ],
+   "magias": [
+    "Amazoness Spellcaster"
+   ],
+   "armadilhas": [
+    "Amazoness Archers",
+    "Dramatic Rescue"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Pride of Tribe"
+   ],
+   "fiel": {
+    "monstros": [
+     "Amazoness Blowpiper",
+     "Amazoness Blowpiper",
+     "Amazoness Chain Master",
+     "Amazoness Chain Master",
+     "Amazoness Fighter",
+     "Amazoness Fighter",
+     "Amazoness Paladin",
+     "Amazoness Paladin",
+     "Amazoness Paladin",
+     "Amazoness Swords Woman",
+     "Amazoness Swords Woman",
+     "Amazoness Swords Woman",
+     "Amazoness Tiger",
+     "Amazoness Tiger",
+     "Giant Rat",
+     "Giant Rat",
+     "Amazoness Blowpiper",
+     "Amazoness Tiger"
+    ],
+    "magias": [
+     "Amazoness Spellcaster",
+     "Amazoness Spellcaster",
+     "Heavy Storm",
+     "Mystical Space Typhoon",
+     "Pot of Greed",
+     "Scapegoat",
+     "Shrink",
+     "Shrink",
+     "Amazoness Spellcaster"
+    ],
+    "armadilhas": [
+     "Amazoness Archers",
+     "Amazoness Archers",
+     "Blast with Chain",
+     "Blast with Chain",
+     "Dramatic Rescue",
+     "Dramatic Rescue",
+     "Kunai with Chain",
+     "Kunai with Chain",
+     "Light of Intervention",
+     "Light of Intervention",
+     "Amazoness Archers",
+     "Dramatic Rescue"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Tag Force - Pride of the Amazon"
+   }
+  },
+  "First Amazoness Unit": {
+   "monstros": [
+    "Amazoness Blowpiper",
+    "Amazoness Blowpiper",
+    "Amazoness Chain Master",
+    "Amazoness Chain Master",
+    "Amazoness Fighter",
+    "Amazoness Fighter",
+    "Amazoness Paladin",
+    "Amazoness Paladin",
+    "Amazoness Swords Woman",
+    "Amazoness Swords Woman",
+    "Amazoness Tiger",
+    "Amazoness Tiger",
+    "Command Knight",
+    "Command Knight",
+    "Morphing Jar",
+    "Warrior Lady of the Wasteland",
+    "Warrior Lady of the Wasteland"
+   ],
+   "magias": [
+    "Amazoness Spellcaster",
+    "Amazoness Spellcaster",
+    "Giant Trunade",
+    "Heavy Storm",
+    "Lightning Vortex",
+    "Lightning Vortex",
+    "Monster Reborn",
+    "Mystical Space Typhoon",
+    "Nobleman of Crossout",
+    "Premature Burial",
+    "Rush Recklessly",
+    "Rush Recklessly",
+    "Shrink",
+    "Shrink",
+    "Swords of Revealing Light"
+   ],
+   "armadilhas": [
+    "Amazoness Archers",
+    "Amazoness Archers",
+    "Dramatic Rescue",
+    "Dramatic Rescue",
+    "Mirror Force",
+    "Torrential Tribute"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 22,
+    "jogo": "Tag Force",
+    "nome": "First Amazoness Unit"
+   }
+  },
+  "Third Amazoness Unit": {
+   "monstros": [
+    "Amazoness Blowpiper",
+    "Amazoness Blowpiper",
+    "Amazoness Chain Master",
+    "Amazoness Chain Master",
+    "Amazoness Fighter",
+    "Amazoness Fighter",
+    "Amazoness Paladin",
+    "Amazoness Paladin",
+    "Amazoness Paladin",
+    "Amazoness Swords Woman",
+    "Amazoness Swords Woman",
+    "Amazoness Swords Woman",
+    "Amazoness Tiger",
+    "Amazoness Tiger",
+    "Command Knight",
+    "Command Knight",
+    "Command Knight",
+    "Morphing Jar"
+   ],
+   "magias": [
+    "Fissure",
+    "Gaia Power",
+    "Gaia Power",
+    "Giant Trunade",
+    "Heavy Storm",
+    "Lightning Vortex",
+    "Monster Reborn",
+    "Mystical Space Typhoon",
+    "Premature Burial",
+    "Rush Recklessly",
+    "Rush Recklessly",
+    "Shrink",
+    "Shrink",
+    "Smashing Ground",
+    "Swords of Revealing Light"
+   ],
+   "armadilhas": [
+    "Amazoness Archers",
+    "Amazoness Archers",
+    "Mask of Restrict",
+    "Mask of Restrict",
+    "Mirror Force",
+    "Royal Oppression",
+    "Royal Oppression",
+    "Royal Oppression",
+    "Torrential Tribute"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 25,
+    "jogo": "Tag Force",
+    "nome": "Third Amazoness Unit"
+   }
+  },
+  "Amazoness Warriors (Legacy of the Duelist)": {
+   "monstros": [
+    "Amazoness Archer",
+    "Amazoness Blowpiper",
+    "Amazoness Blowpiper",
+    "Amazoness Blowpiper",
+    "Amazoness Chain Master",
+    "Amazoness Fighter",
+    "Amazoness Fighter",
+    "Amazoness Fighter",
+    "Amazoness Paladin",
+    "Amazoness Paladin",
+    "Amazoness Paladin",
+    "Amazoness Queen",
+    "Amazoness Sage",
+    "Amazoness Scouts",
+    "Amazoness Swords Woman",
+    "Amazoness Swords Woman",
+    "Amazoness Swords Woman",
+    "Amazoness Tiger",
+    "Amazoness Tiger",
+    "Amazoness Tiger",
+    "Amazoness Trainee"
+   ],
+   "magias": [
+    "Amazoness Spellcaster",
+    "Amazoness Spellcaster",
+    "Amazoness Spellcaster",
+    "Amazoness Village",
+    "Amazoness Village",
+    "Amazoness Village",
+    "Reinforcement of the Army",
+    "The Warrior Returning Alive",
+    "The Warrior Returning Alive"
+   ],
+   "armadilhas": [
+    "Amazoness Archers",
+    "Amazoness Archers",
+    "Amazoness Willpower",
+    "Amazoness Willpower",
+    "Dramatic Rescue",
+    "Dramatic Rescue",
+    "Dramatic Rescue",
+    "Fiendish Chain",
+    "Queen's Pawn",
+    "Queen's Pawn"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 3,
+    "lv": 28,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Amazoness Warriors (Legacy of the Duelist)"
+   }
+  },
+  "Special Amazoness Unit": {
+   "monstros": [
+    "Elemental HERO Prisma",
+    "Elemental HERO Prisma",
+    "Gladiator Beast Bestiari",
+    "Gladiator Beast Bestiari",
+    "Gladiator Beast Darius",
+    "Gladiator Beast Darius",
+    "Gladiator Beast Equeste",
+    "Gladiator Beast Equeste",
+    "Gladiator Beast Hoplomus",
+    "Gladiator Beast Hoplomus",
+    "Gladiator Beast Laquari",
+    "Gladiator Beast Laquari",
+    "Gladiator Beast Murmillo",
+    "Gladiator Beast Secutor",
+    "Neo-Spacian Grand Mole",
+    "Sangan",
+    "Spirit Reaper",
+    "Test Tiger",
+    "Test Tiger",
+    "Test Tiger"
+   ],
+   "magias": [
+    "Fissure",
+    "Giant Trunade",
+    "Gladiator Beast's Battle Archfiend Shield",
+    "Gladiator Beast's Battle Archfiend Shield",
+    "Gladiator Proving Ground",
+    "Gladiator Proving Ground",
+    "Heavy Storm",
+    "Monster Reborn",
+    "Mystical Space Typhoon",
+    "Premature Burial",
+    "Reinforcement of the Army",
+    "Reinforcement of the Army",
+    "Smashing Ground",
+    "Swords of Revealing Light"
+   ],
+   "armadilhas": [
+    "Gladiator Beast War Chariot",
+    "Gladiator Beast War Chariot",
+    "Gladiator Beast War Chariot",
+    "Mirror Force",
+    "Torrential Tribute",
+    "Waboku",
+    "Waboku",
+    "Waboku"
+   ],
+   "extra": [
+    "Gladiator Beast Gyzarus",
+    "Gladiator Beast Gyzarus",
+    "Gladiator Beast Gyzarus",
+    "Gladiator Beast Heraklinos",
+    "Gladiator Beast Heraklinos",
+    "Gladiator Beast Heraklinos"
+   ],
+   "rituais": [],
+   "historia": {
+    "ordem": 4,
+    "lv": 31,
+    "jogo": "Tag Force",
+    "nome": "Special Amazoness Unit"
+   }
+  },
+  "The Brave Amazoness": {
+   "monstros": [
+    "Amazoness Paladin",
+    "Amazoness Paladin",
+    "Amazoness Paladin",
+    "Amazoness Queen",
+    "Amazoness Queen",
+    "Amazoness Queen",
+    "Amazoness Sage",
+    "Amazoness Sage",
+    "Amazoness Swords Woman",
+    "Amazoness Swords Woman",
+    "Amazoness Swords Woman",
+    "Amazoness Tiger",
+    "Amazoness Tiger",
+    "Amazoness Tiger",
+    "Amazoness Trainee",
+    "Amazoness Trainee",
+    "Amazoness Trainee"
+   ],
+   "magias": [
+    "Amazoness Village",
+    "Amazoness Village",
+    "Amazoness Village",
+    "Raigeki",
+    "Reinforcement of the Army",
+    "Reinforcement of the Army",
+    "Reinforcement of the Army",
+    "Terraforming",
+    "Terraforming",
+    "Terraforming"
+   ],
+   "armadilhas": [
+    "Amazoness Archers",
+    "Amazoness Archers",
+    "Amazoness Archers",
+    "Amazoness Willpower",
+    "Amazoness Willpower",
+    "Call of the Haunted",
+    "Call of the Haunted",
+    "Call of the Haunted",
+    "Pinpoint Guard",
+    "Pinpoint Guard",
+    "Safe Zone",
+    "Safe Zone",
+    "Safe Zone"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 5,
+    "lv": 34,
+    "jogo": "Legacy of the Duelist",
+    "nome": "The Brave Amazoness"
+   }
+  }
+ }
+}

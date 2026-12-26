@@ -1,0 +1,490 @@
+{
+ "personagem": "Pegasus",
+ "era": "DM",
+ "fonte": "Yugipedia - Pegasus's Decks (anime)",
+ "decks": {
+  "Duelist Kingdom Deck": {
+   "monstros": [
+    "Dark Rabbit",
+    "Flying Elephant",
+    "Illusionist Faceless Mage",
+    "Illusionist Faceless Mage",
+    "Killer Needle",
+    "Parrot Dragon",
+    "Parrot Dragon",
+    "Red Archery Girl",
+    "Ryu-Ran",
+    "Ryu-Ran",
+    "Toon Alligator",
+    "Toon Alligator",
+    "Thousand-Eyes Idol",
+    "Thousand-Eyes Idol",
+    "Dark-Eyes Illusionist",
+    "Dragon Piper",
+    "Jigen Bakudan",
+    "Blue-Eyes Toon Dragon",
+    "Manga Ryu-Ran",
+    "Manga Ryu-Ran",
+    "Toon Mermaid",
+    "Toon Mermaid",
+    "Toon Summoned Skull",
+    "Toon Summoned Skull"
+   ],
+   "magias": [
+    "Black Illusion Ritual",
+    "Eye of Illusion",
+    "Magical Neutralizing Force Field",
+    "Negative Energy",
+    "Shine Palace",
+    "Toon World",
+    "Toon World"
+   ],
+   "armadilhas": [
+    "Doppelganger",
+    "Dragon Capture Jar",
+    "Gorgon's Eye",
+    "Prophecy",
+    "Sun Shower",
+    "Tears of a Mermaid",
+    "Trap Displacement"
+   ],
+   "extra": [
+    "Bickuribox",
+    "Thousand-Eyes Restrict"
+   ],
+   "rituais": [
+    "Relinquished"
+   ],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Dark Rabbit",
+     "Parrot Dragon",
+     "Toon Alligator",
+     "Blue-Eyes Toon Dragon",
+     "Blue-Eyes Toon Dragon",
+     "Blue-Eyes Toon Dragon",
+     "Crass Clown",
+     "Crass Clown",
+     "Crass Clown",
+     "Dream Clown",
+     "Dream Clown",
+     "Dream Clown",
+     "Toon Cannon Soldier",
+     "Toon Gemini Elf",
+     "Toon Gemini Elf",
+     "Toon Goblin Attack Force",
+     "Toon Goblin Attack Force",
+     "Toon Masked Sorcerer",
+     "Toon Mermaid",
+     "Toon Mermaid",
+     "Toon Mermaid",
+     "Dark Rabbit",
+     "Flying Elephant",
+     "Illusionist Faceless Mage"
+    ],
+    "magias": [
+     "Graceful Charity",
+     "Megamorph",
+     "Pot of Greed",
+     "Shine Palace",
+     "Snatch Steal",
+     "Snatch Steal",
+     "Toon Table of Contents",
+     "Toon Table of Contents",
+     "Toon Table of Contents",
+     "Toon World",
+     "Toon World",
+     "Toon World"
+    ],
+    "armadilhas": [
+     "Dragon Capture Jar",
+     "Toon Defense",
+     "Toon Defense",
+     "Toon Defense"
+    ],
+    "extra": [
+     "Bickuribox",
+     "Bickuribox",
+     "Bickuribox"
+    ],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "Waking the Dragons Deck": {
+   "monstros": [
+    "Toon Alligator",
+    "Toon Alligator",
+    "Blue-Eyes Toon Dragon",
+    "Toon Dark Magician Girl",
+    "Toon Dark Magician Girl",
+    "Toon Masked Sorcerer",
+    "Toon Masked Sorcerer",
+    "Toon Summoned Skull",
+    "Toon Mermaid",
+    "Manga Ryu-Ran",
+    "Toon Gemini Elf",
+    "Toon Goblin Attack Force",
+    "Thousand-Eyes Idol"
+   ],
+   "magias": [
+    "Black Illusion Ritual",
+    "Toon Rollback",
+    "Toon Table of Contents",
+    "Toon Table of Contents",
+    "Toon World",
+    "Toon World",
+    "Shine Palace"
+   ],
+   "armadilhas": [
+    "Toon Mask",
+    "Dragon Capture Jar"
+   ],
+   "extra": [
+    "Thousand-Eyes Restrict"
+   ],
+   "rituais": [
+    "Relinquished"
+   ],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Dark Rabbit",
+     "Toon Alligator",
+     "Blue-Eyes Toon Dragon",
+     "Manga Ryu-Ran",
+     "Toon Cannon Soldier",
+     "Toon Cannon Soldier",
+     "Toon Cannon Soldier",
+     "Toon Dark Magician Girl",
+     "Toon Dark Magician Girl",
+     "Toon Gemini Elf",
+     "Toon Gemini Elf",
+     "Toon Gemini Elf",
+     "Toon Goblin Attack Force",
+     "Toon Goblin Attack Force",
+     "Toon Goblin Attack Force",
+     "Toon Masked Sorcerer",
+     "Toon Masked Sorcerer",
+     "Toon Masked Sorcerer",
+     "Toon Mermaid",
+     "Toon Mermaid",
+     "Toon Mermaid",
+     "Toon Summoned Skull",
+     "Toon Summoned Skull"
+    ],
+    "magias": [
+     "Contract with the Abyss",
+     "Contract with the Abyss",
+     "Toon Kingdom",
+     "Toon Kingdom",
+     "Toon Kingdom",
+     "Toon Table of Contents",
+     "Toon Table of Contents",
+     "Toon Table of Contents",
+     "Toon World",
+     "Toon World",
+     "Toon World"
+    ],
+    "armadilhas": [
+     "Mind Haxorz",
+     "Mind Haxorz",
+     "Toon Defense",
+     "Toon Defense"
+    ],
+    "extra": [],
+    "rituais": [
+     "Reshef the Dark Being",
+     "Relinquished"
+    ],
+    "fonte": "Tag Force - Perfect Life Forms"
+   }
+  },
+  "Thousand-Eyed Evil God": {
+   "monstros": [
+    "Thousand-Eyes Idol",
+    "Thousand-Eyes Idol",
+    "Magical Exemplar",
+    "Magical Exemplar",
+    "Magical Exemplar",
+    "Magical Undertaker",
+    "Magical Undertaker",
+    "Magical Undertaker",
+    "Manju of the Ten Thousand Hands",
+    "Manju of the Ten Thousand Hands",
+    "Manju of the Ten Thousand Hands",
+    "Senju of the Thousand Hands",
+    "Senju of the Thousand Hands",
+    "Senju of the Thousand Hands",
+    "Sonic Bird",
+    "Sonic Bird",
+    "Tsukuyomi",
+    "Tsukuyomi",
+    "Tsukuyomi"
+   ],
+   "magias": [
+    "Black Illusion Ritual",
+    "Black Illusion Ritual",
+    "Black Illusion Ritual",
+    "Instant Fusion",
+    "Instant Fusion",
+    "Instant Fusion",
+    "Metamorphosis",
+    "Metamorphosis",
+    "Metamorphosis",
+    "Opti-Camouflage Armor",
+    "Scapegoat",
+    "Scapegoat",
+    "Scapegoat"
+   ],
+   "armadilhas": [
+    "Dark Illusion",
+    "Dark Illusion",
+    "Dark Illusion"
+   ],
+   "extra": [
+    "Thousand-Eyes Restrict",
+    "Thousand-Eyes Restrict",
+    "Thousand-Eyes Restrict"
+   ],
+   "rituais": [
+    "Relinquished",
+    "Relinquished",
+    "Relinquished"
+   ],
+   "historia": {
+    "ordem": 1,
+    "lv": 21,
+    "jogo": "Tag Force",
+    "nome": "Thousand-Eyed Evil God"
+   }
+  },
+  "Sweets from Madolche": {
+   "monstros": [
+    "Madolche Anjelly",
+    "Madolche Anjelly",
+    "Madolche Anjelly",
+    "Madolche Butlerusk",
+    "Madolche Butlerusk",
+    "Madolche Chouxvalier",
+    "Madolche Chouxvalier",
+    "Madolche Chouxvalier",
+    "Madolche Hootcake",
+    "Madolche Hootcake",
+    "Madolche Hootcake",
+    "Madolche Magileine",
+    "Madolche Magileine",
+    "Madolche Magileine",
+    "Madolche Marmalmaide",
+    "Madolche Marmalmaide",
+    "Madolche Messengelato",
+    "Madolche Messengelato",
+    "Madolche Messengelato",
+    "Madolche Mewfeuille",
+    "Madolche Mewfeuille",
+    "Madolche Puddingcess"
+   ],
+   "magias": [
+    "Madolche Chateau",
+    "Madolche Chateau",
+    "Madolche Chateau",
+    "Madolche Ticket",
+    "Madolche Ticket",
+    "Madolche Ticket",
+    "Mystical Space Typhoon",
+    "Mystical Space Typhoon",
+    "Raigeki",
+    "Soul Charge",
+    "Terraforming"
+   ],
+   "armadilhas": [
+    "Bottomless Trap Hole",
+    "Call of the Haunted",
+    "Call of the Haunted",
+    "Call of the Haunted",
+    "Compulsory Evacuation Device",
+    "Mirror Force",
+    "Torrential Tribute"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 24,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Sweets from Madolche"
+   }
+  },
+  "Entering Toon World": {
+   "monstros": [
+    "Thousand-Eyes Idol",
+    "Thousand-Eyes Idol",
+    "Thousand-Eyes Idol",
+    "Copycat",
+    "Manga Ryu-Ran",
+    "Manju of the Ten Thousand Hands",
+    "Manju of the Ten Thousand Hands",
+    "Manju of the Ten Thousand Hands",
+    "Toon Cannon Soldier",
+    "Toon Gemini Elf",
+    "Toon Gemini Elf",
+    "Toon Gemini Elf",
+    "Toon Goblin Attack Force",
+    "Toon Goblin Attack Force",
+    "Toon Masked Sorcerer",
+    "Toon Mermaid",
+    "Toon Mermaid",
+    "Toon Summoned Skull",
+    "Toon Summoned Skull",
+    "Dark-Eyes Illusionist"
+   ],
+   "magias": [
+    "Black Illusion Ritual",
+    "Black Illusion Ritual",
+    "Black Illusion Ritual",
+    "Monster Reborn",
+    "Mystical Space Typhoon",
+    "Swords of Revealing Light",
+    "Toon Table of Contents",
+    "Toon Table of Contents",
+    "Toon World",
+    "Toon World",
+    "Toon World"
+   ],
+   "armadilhas": [
+    "Dark Bribe",
+    "Mirror Force",
+    "Safe Zone",
+    "Safe Zone"
+   ],
+   "extra": [
+    "Thousand-Eyes Restrict"
+   ],
+   "rituais": [
+    "Relinquished",
+    "Relinquished",
+    "Relinquished"
+   ],
+   "historia": {
+    "ordem": 3,
+    "lv": 36,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Entering Toon World"
+   }
+  },
+  "Car-tooned": {
+   "monstros": [
+    "Dark Rabbit",
+    "Parrot Dragon",
+    "Toon Alligator",
+    "Blue-Eyes Toon Dragon",
+    "Blue-Eyes Toon Dragon",
+    "Blue-Eyes Toon Dragon",
+    "Crass Clown",
+    "Crass Clown",
+    "Crass Clown",
+    "Dream Clown",
+    "Dream Clown",
+    "Dream Clown",
+    "Toon Cannon Soldier",
+    "Toon Gemini Elf",
+    "Toon Gemini Elf",
+    "Toon Goblin Attack Force",
+    "Toon Goblin Attack Force",
+    "Toon Masked Sorcerer",
+    "Toon Mermaid",
+    "Toon Mermaid",
+    "Toon Mermaid"
+   ],
+   "magias": [
+    "Graceful Charity",
+    "Megamorph",
+    "Pot of Greed",
+    "Shine Palace",
+    "Snatch Steal",
+    "Snatch Steal",
+    "Toon Table of Contents",
+    "Toon Table of Contents",
+    "Toon Table of Contents",
+    "Toon World",
+    "Toon World",
+    "Toon World"
+   ],
+   "armadilhas": [
+    "Dragon Capture Jar",
+    "Toon Defense",
+    "Toon Defense",
+    "Toon Defense"
+   ],
+   "extra": [
+    "Bickuribox",
+    "Bickuribox",
+    "Bickuribox"
+   ],
+   "rituais": [],
+   "historia": {
+    "ordem": 4,
+    "lv": 41,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Car-tooned"
+   }
+  },
+  "Return to Toon World": {
+   "monstros": [
+    "Toon Alligator",
+    "Toon Ancient Gear Golem",
+    "Toon Ancient Gear Golem",
+    "Toon Ancient Gear Golem",
+    "Toon Barrel Dragon",
+    "Toon Cannon Soldier",
+    "Toon Cannon Soldier",
+    "Toon Cannon Soldier",
+    "Toon Cyber Dragon",
+    "Toon Cyber Dragon",
+    "Toon Dark Magician Girl",
+    "Toon Dark Magician Girl",
+    "Toon Gemini Elf",
+    "Toon Gemini Elf",
+    "Toon Goblin Attack Force",
+    "Toon Goblin Attack Force",
+    "Toon Goblin Attack Force",
+    "Toon Masked Sorcerer",
+    "Toon Mermaid",
+    "Toon Mermaid",
+    "Toon Mermaid"
+   ],
+   "magias": [
+    "Comic Hand",
+    "Comic Hand",
+    "Mimicat",
+    "Mimicat",
+    "Mimicat",
+    "Shadow Toon",
+    "Shadow Toon",
+    "Toon Kingdom",
+    "Toon Kingdom",
+    "Toon Kingdom",
+    "Toon Rollback",
+    "Toon Table of Contents",
+    "Toon Table of Contents",
+    "Toon Table of Contents"
+   ],
+   "armadilhas": [
+    "Toon Briefcase",
+    "Toon Briefcase",
+    "Toon Briefcase",
+    "Toon Defense",
+    "Toon Mask"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 5,
+    "lv": 49,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Return to Toon World"
+   }
+  }
+ }
+}

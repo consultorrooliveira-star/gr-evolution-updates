@@ -1,0 +1,132 @@
+{
+ "personagem": "Gozaburo Kaiba",
+ "era": "DM",
+ "fonte": "Yugipedia - Gozaburo Kaiba's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Left Arm of the Forbidden One",
+    "Left Leg of the Forbidden One",
+    "Right Arm of the Forbidden One",
+    "Right Leg of the Forbidden One",
+    "Exodia the Forbidden One",
+    "Exodia Necross"
+   ],
+   "magias": [
+    "Contract with Exodia",
+    "Painful Choice"
+   ],
+   "armadilhas": [],
+   "extra": [],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Left Arm of the Forbidden One",
+     "Left Leg of the Forbidden One",
+     "Right Arm of the Forbidden One",
+     "Right Leg of the Forbidden One",
+     "D.D. Warrior Lady",
+     "Exodia Necross",
+     "Exodia Necross",
+     "Exodia the Forbidden One",
+     "Kycoo the Ghost Destroyer",
+     "Kycoo the Ghost Destroyer",
+     "Kycoo the Ghost Destroyer",
+     "Magician of Faith",
+     "Magician of Faith",
+     "Mystic Tomato",
+     "Mystic Tomato",
+     "Sangan",
+     "Sinister Serpent",
+     "Slate Warrior",
+     "Slate Warrior"
+    ],
+    "magias": [
+     "Contract with Exodia",
+     "Contract with Exodia",
+     "Delinquent Duo",
+     "Emergency Provisions",
+     "Foolish Burial",
+     "Foolish Burial",
+     "Foolish Burial",
+     "Graceful Charity",
+     "Lightning Vortex",
+     "Mystical Space Typhoon",
+     "Pot of Greed",
+     "Scapegoat",
+     "Swords of Revealing Light",
+     "United We Stand"
+    ],
+    "armadilhas": [
+     "Divine Wrath",
+     "Divine Wrath",
+     "Dust Tornado",
+     "Human-Wave Tactics",
+     "Human-Wave Tactics",
+     "Metal Reflect Slime",
+     "Raigeki Break"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Nightmare Troubadour - Forbidden Pact"
+   }
+  },
+  "Course 3 Clear": {
+   "monstros": [
+    "Left Arm of the Forbidden One",
+    "Left Leg of the Forbidden One",
+    "Right Arm of the Forbidden One",
+    "Right Leg of the Forbidden One",
+    "D.D. Warrior Lady",
+    "Exodia Necross",
+    "Exodia Necross",
+    "Exodia the Forbidden One",
+    "Kycoo the Ghost Destroyer",
+    "Kycoo the Ghost Destroyer",
+    "Kycoo the Ghost Destroyer",
+    "Magician of Faith",
+    "Magician of Faith",
+    "Mystic Tomato",
+    "Mystic Tomato",
+    "Sangan",
+    "Sinister Serpent",
+    "Slate Warrior",
+    "Slate Warrior"
+   ],
+   "magias": [
+    "Contract with Exodia",
+    "Contract with Exodia",
+    "Delinquent Duo",
+    "Emergency Provisions",
+    "Foolish Burial",
+    "Foolish Burial",
+    "Foolish Burial",
+    "Graceful Charity",
+    "Lightning Vortex",
+    "Mystical Space Typhoon",
+    "Pot of Greed",
+    "Scapegoat",
+    "Swords of Revealing Light",
+    "United We Stand"
+   ],
+   "armadilhas": [
+    "Divine Wrath",
+    "Divine Wrath",
+    "Dust Tornado",
+    "Human-Wave Tactics",
+    "Human-Wave Tactics",
+    "Metal Reflect Slime",
+    "Raigeki Break"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 28,
+    "jogo": "Nightmare Troubadour",
+    "nome": "Course 3 Clear"
+   }
+  }
+ }
+}

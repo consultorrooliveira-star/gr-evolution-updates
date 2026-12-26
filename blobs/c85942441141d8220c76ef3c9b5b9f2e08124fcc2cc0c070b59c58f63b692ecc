@@ -1,0 +1,401 @@
+{
+ "personagem": "Alexis Rhodes",
+ "era": "GX",
+ "fonte": "Yugipedia - Alexis Rhodes's Decks (anime)",
+ "decks": {
+  "Cyber Girl Deck": {
+   "monstros": [
+    "Blade Skater",
+    "Cyber Gymnast",
+    "Cyber Petit Angel",
+    "Cyber Prima",
+    "Cyber Tutu",
+    "Etoile Cyber",
+    "Mind on Air"
+   ],
+   "magias": [
+    "De-Fusion",
+    "Fulfillment of the Contract",
+    "Fusion Gate",
+    "Fusion Recovery",
+    "Fusion Weapon",
+    "Machine Angel Ritual",
+    "Machine Angel Ritual",
+    "Mystical Space Typhoon",
+    "Polymerization",
+    "Pot of Greed",
+    "Prima Light",
+    "Raregold Armor",
+    "Ritual Sanctuary",
+    "Ritual Weapon",
+    "Scapegoat",
+    "The Warrior Returning Alive",
+    "White Veil"
+   ],
+   "armadilhas": [
+    "A Rival Appears!",
+    "Destruction Punch",
+    "Doble Passe",
+    "Hallowed Life Barrier",
+    "Meteorain",
+    "Solemn Judgment",
+    "Spell Shield Type-8",
+    "Spirit Barrier",
+    "Synthetic Seraphim"
+   ],
+   "extra": [
+    "Cyber Blader",
+    "Cyber Blader"
+   ],
+   "rituais": [
+    "Cyber Angel Benten",
+    "Cyber Angel Dakini",
+    "Cyber Angel Idaten"
+   ],
+   "faltando": [
+    "Allegro Toile",
+    "Angel Wing",
+    "Angel Blast",
+    "Pure Pupil"
+   ],
+   "fiel": {
+    "monstros": [
+     "Blade Skater",
+     "Blade Skater",
+     "Blade Skater",
+     "Cyber Gymnast",
+     "Cyber Gymnast",
+     "Cyber Prima",
+     "Cyber Tutu",
+     "Cyber Tutu",
+     "Cyber Tutu",
+     "Etoile Cyber",
+     "Etoile Cyber",
+     "Etoile Cyber",
+     "Magic Hole Golem",
+     "Magic Hole Golem",
+     "Magic Hole Golem",
+     "Mind on Air",
+     "Cyber Gymnast",
+     "Cyber Petit Angel"
+    ],
+    "magias": [
+     "Fusion Gate",
+     "Fusion Gate",
+     "Fusion Sage",
+     "Mystical Space Typhoon",
+     "Mystical Space Typhoon",
+     "Mystical Space Typhoon",
+     "Pot of Greed",
+     "Raregold Armor",
+     "Raregold Armor",
+     "Raregold Armor",
+     "Reinforcement of the Army",
+     "Reinforcement of the Army",
+     "Scapegoat",
+     "Scapegoat",
+     "Scapegoat",
+     "The Warrior Returning Alive",
+     "The Warrior Returning Alive"
+    ],
+    "armadilhas": [
+     "Doble Passe",
+     "Doble Passe",
+     "Doble Passe",
+     "Meteorain",
+     "Meteorain"
+    ],
+    "extra": [
+     "Cyber Blader",
+     "Cyber Blader",
+     "Cyber Blader"
+    ],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "Star of the Silver Screen": {
+   "monstros": [
+    "Blade Skater",
+    "Blade Skater",
+    "Blade Skater",
+    "Command Knight",
+    "Command Knight",
+    "Command Knight",
+    "D.D. Warrior Lady",
+    "Etoile Cyber",
+    "Etoile Cyber",
+    "Etoile Cyber",
+    "Magician of Faith",
+    "Mind on Air",
+    "Princess of Tsurugi",
+    "Princess of Tsurugi",
+    "Warrior Lady of the Wasteland",
+    "Warrior Lady of the Wasteland",
+    "Warrior Lady of the Wasteland"
+   ],
+   "magias": [
+    "Fusion Gate",
+    "Heavy Storm",
+    "Malevolent Nuzzler",
+    "Malevolent Nuzzler",
+    "Mystical Space Typhoon",
+    "Pot of Greed",
+    "Premature Burial",
+    "Reinforcement of the Army",
+    "Reinforcement of the Army",
+    "Scapegoat",
+    "Snatch Steal"
+   ],
+   "armadilhas": [
+    "Attack and Receive",
+    "Attack and Receive",
+    "Attack and Receive",
+    "Call of the Haunted",
+    "Dimension Wall",
+    "Dimension Wall",
+    "Divine Wrath",
+    "Forced Back",
+    "Hallowed Life Barrier",
+    "Judgment of Anubis",
+    "Sakuretsu Armor",
+    "Sakuretsu Armor"
+   ],
+   "extra": [
+    "Cyber Blader",
+    "Cyber Blader",
+    "Cyber Blader"
+   ],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 16,
+    "jogo": "Tag Force",
+    "nome": "Star of the Silver Screen"
+   }
+  },
+  "Queen of the Academy": {
+   "monstros": [
+    "Blade Skater",
+    "Blade Skater",
+    "Command Knight",
+    "Command Knight",
+    "Command Knight",
+    "D.D. Assailant",
+    "D.D. Assailant",
+    "D.D. Assailant",
+    "D.D. Warrior Lady",
+    "Etoile Cyber",
+    "Etoile Cyber",
+    "Etoile Cyber",
+    "Magician of Faith",
+    "Magician of Faith",
+    "Warrior Lady of the Wasteland",
+    "Warrior Lady of the Wasteland"
+   ],
+   "magias": [
+    "Heavy Storm",
+    "Lightning Vortex",
+    "Mage Power",
+    "Megamorph",
+    "Mystical Space Typhoon",
+    "Nobleman of Crossout",
+    "Nobleman of Crossout",
+    "Pot of Greed",
+    "Premature Burial",
+    "Reinforcement of the Army",
+    "Reinforcement of the Army",
+    "Shrink",
+    "Snatch Steal",
+    "The A. Forces",
+    "The A. Forces"
+   ],
+   "armadilhas": [
+    "Bottomless Trap Hole",
+    "Bottomless Trap Hole",
+    "Call of the Haunted",
+    "Judgment of Anubis",
+    "Sakuretsu Armor",
+    "Sakuretsu Armor",
+    "Solemn Judgment",
+    "Solemn Judgment",
+    "Torrential Tribute"
+   ],
+   "extra": [
+    "Cyber Blader",
+    "Cyber Blader",
+    "Cyber Blader"
+   ],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 20,
+    "jogo": "Tag Force",
+    "nome": "Queen of the Academy"
+   }
+  },
+  "Cyber Angel": {
+   "monstros": [
+    "Blade Skater",
+    "Blade Skater",
+    "Cyber Prima",
+    "Etoile Cyber",
+    "Etoile Cyber",
+    "Harvest Angel of Wisdom",
+    "Harvest Angel of Wisdom",
+    "Manju of the Ten Thousand Hands",
+    "Manju of the Ten Thousand Hands",
+    "Manju of the Ten Thousand Hands",
+    "Marshmallon",
+    "Morphing Jar",
+    "Sangan",
+    "Senju of the Thousand Hands",
+    "Senju of the Thousand Hands",
+    "Senju of the Thousand Hands",
+    "Soul of Purity and Light",
+    "Soul of Purity and Light"
+   ],
+   "magias": [
+    "Machine Angel Ritual",
+    "Machine Angel Ritual",
+    "Machine Angel Ritual",
+    "Premature Burial",
+    "Reinforcement of the Army",
+    "Reinforcement of the Army",
+    "Swords of Revealing Light"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Divine Wrath",
+    "Divine Wrath",
+    "Magic Drain",
+    "Magic Drain",
+    "Miraculous Descent",
+    "Negate Attack",
+    "Solemn Judgment",
+    "Solemn Judgment"
+   ],
+   "extra": [
+    "Cyber Blader",
+    "Cyber Blader",
+    "Cyber Blader"
+   ],
+   "rituais": [],
+   "historia": {
+    "ordem": 3,
+    "lv": 27,
+    "jogo": "Tag Force",
+    "nome": "Cyber Angel"
+   }
+  },
+  "Cyber Divine": {
+   "monstros": [
+    "Archfiend Soldier",
+    "Archfiend Soldier",
+    "Archfiend Soldier",
+    "Dunames Dark Witch",
+    "Dunames Dark Witch",
+    "Dunames Dark Witch",
+    "Zure, Knight of Dark World",
+    "Zure, Knight of Dark World",
+    "Zure, Knight of Dark World",
+    "Black Luster Soldier - Envoy of the Beginning",
+    "Manju of the Ten Thousand Hands",
+    "Manju of the Ten Thousand Hands",
+    "Manju of the Ten Thousand Hands",
+    "Morphing Jar",
+    "Sangan",
+    "Senju of the Thousand Hands",
+    "Senju of the Thousand Hands",
+    "Senju of the Thousand Hands",
+    "Sky Scourge Enrise",
+    "Sky Scourge Norleras"
+   ],
+   "magias": [
+    "Advanced Ritual Art",
+    "Advanced Ritual Art",
+    "Fissure",
+    "Giant Trunade",
+    "Gold Sarcophagus",
+    "Gold Sarcophagus",
+    "Heavy Storm",
+    "Monster Reborn",
+    "Mystical Space Typhoon",
+    "Nobleman of Crossout",
+    "Premature Burial",
+    "Smashing Ground",
+    "Swords of Revealing Light"
+   ],
+   "armadilhas": [
+    "Bottomless Trap Hole",
+    "Mirror Force",
+    "Sakuretsu Armor",
+    "Torrential Tribute",
+    "Widespread Ruin"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 4,
+    "lv": 38,
+    "jogo": "Tag Force",
+    "nome": "Cyber Divine"
+   }
+  },
+  "Ice Empress": {
+   "monstros": [
+    "Blizzard Dragon",
+    "Blizzard Dragon",
+    "Blizzard Dragon",
+    "Blizzard Princess",
+    "Cold Enchanter",
+    "Cold Enchanter",
+    "Cold Enchanter",
+    "Dragon Ice",
+    "Ice Master",
+    "Ice Master",
+    "Ice Queen",
+    "Snow Dragon",
+    "Snow Dragon",
+    "Snowdust Dragon",
+    "Snowman Creator",
+    "Snowman Creator",
+    "Snowman Eater",
+    "Snowman Eater",
+    "Snowman Eater",
+    "White Night Dragon",
+    "White Night Queen"
+   ],
+   "magias": [
+    "Book of Moon",
+    "Mystical Space Typhoon",
+    "Mystical Space Typhoon",
+    "Salvage",
+    "Salvage",
+    "Salvage",
+    "Water Hazard",
+    "Water Hazard"
+   ],
+   "armadilhas": [
+    "Doble Passe",
+    "Doble Passe",
+    "Eisbahn",
+    "Eisbahn",
+    "Spirit Barrier",
+    "Spirit Barrier",
+    "Spiritual Water Art - Aoi",
+    "Spiritual Water Art - Aoi",
+    "Torrential Tribute",
+    "Torrential Tribute"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 5,
+    "lv": 47,
+    "jogo": "Tag Force",
+    "nome": "Ice Empress"
+   }
+  }
+ }
+}

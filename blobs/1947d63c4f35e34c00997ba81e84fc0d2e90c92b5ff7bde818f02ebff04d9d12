@@ -1,0 +1,225 @@
+{
+ "personagem": "Duke Devlin",
+ "era": "DM",
+ "fonte": "Yugipedia - Duke Devlin's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Dark Assailant",
+    "The 13th Grave",
+    "Yaranzo",
+    "Orgoth the Relentless",
+    "Strike Ninja"
+   ],
+   "magias": [
+    "Dice Dungeon",
+    "Dimensionhole",
+    "Dimension Dice"
+   ],
+   "armadilhas": [],
+   "extra": [],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Dark Bat",
+     "Dark Bat",
+     "Dark Bat",
+     "Dice Armadillo",
+     "Gradius",
+     "Gradius",
+     "Gradius",
+     "The 13th Grave",
+     "The 13th Grave",
+     "The 13th Grave",
+     "DUCKER Mobile Cannon",
+     "DUCKER Mobile Cannon",
+     "Orgoth the Relentless",
+     "Vilepawn Archfiend",
+     "Vilepawn Archfiend",
+     "Dark Assailant",
+     "Yaranzo",
+     "Orgoth the Relentless",
+     "Strike Ninja"
+    ],
+    "magias": [
+     "Dimensionhole",
+     "Dimensionhole",
+     "Dice Dungeon",
+     "Dimensionhole",
+     "Dimension Dice"
+    ],
+    "armadilhas": [
+     "Fire Darts",
+     "Fire Darts",
+     "Option Hunter"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Duel Links - "
+   }
+  },
+  "A Man With Dice As Earrings": {
+   "monstros": [
+    "Gradius",
+    "Gradius",
+    "Gradius",
+    "DUCKER Mobile Cannon",
+    "DUCKER Mobile Cannon",
+    "Gradius' Option",
+    "Gradius' Option",
+    "Gradius' Option",
+    "Jade Knight",
+    "Jade Knight",
+    "Jade Knight",
+    "Victory Viper XX03",
+    "Victory Viper XX03",
+    "Victory Viper XX03"
+   ],
+   "magias": [
+    "Fairy Meteor Crush",
+    "Fairy Meteor Crush",
+    "Gravity Blaster",
+    "Gravity Blaster",
+    "Limiter Removal",
+    "Machina Armored Unit",
+    "Machina Armored Unit",
+    "Power Capsule",
+    "Power Capsule",
+    "Power Capsule",
+    "Riryoku",
+    "Riryoku",
+    "Shrink",
+    "Shrink",
+    "United We Stand",
+    "United We Stand",
+    "United We Stand"
+   ],
+   "armadilhas": [
+    "Lumenize",
+    "Lumenize",
+    "Lumenize",
+    "Safe Zone",
+    "Safe Zone",
+    "Safe Zone"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 10,
+    "jogo": "Tag Force",
+    "nome": "A Man With Dice As Earrings"
+   }
+  },
+  "Token Dungeon": {
+   "monstros": [
+    "Blue Thunder T-45",
+    "Blue Thunder T-45",
+    "Blue Thunder T-45",
+    "DUCKER Mobile Cannon",
+    "DUCKER Mobile Cannon",
+    "Jade Knight",
+    "Jade Knight",
+    "Jade Knight",
+    "Lord British Space Fighter",
+    "Lord British Space Fighter",
+    "Lord British Space Fighter",
+    "Mecha Phantom Beast Hamstrat",
+    "Mecha Phantom Beast Hamstrat",
+    "Mecha Phantom Beast Megaraptor",
+    "Mecha Phantom Beast Megaraptor",
+    "Mecha Phantom Beast Megaraptor"
+   ],
+   "magias": [
+    "Gravity Blaster",
+    "Gravity Blaster",
+    "Limiter Removal",
+    "Luminous Spark",
+    "Luminous Spark",
+    "Machina Armored Unit",
+    "Machina Armored Unit",
+    "Shrink",
+    "Shrink",
+    "Shrink",
+    "Solidarity",
+    "Solidarity",
+    "Solidarity"
+   ],
+   "armadilhas": [
+    "Aerial Recharge",
+    "Aerial Recharge",
+    "Aerial Recharge",
+    "Safe Zone",
+    "Safe Zone",
+    "Token Stampede",
+    "Token Stampede",
+    "Token Stampede"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 23,
+    "jogo": "Tag Force",
+    "nome": "Token Dungeon"
+   }
+  },
+  "I Hate Magic": {
+   "monstros": [
+    "Gradius",
+    "Gradius",
+    "Gradius",
+    "Oni Tank T-34",
+    "Oni Tank T-34",
+    "Oni Tank T-34",
+    "Spikebot",
+    "The Statue of Easter Island",
+    "The Statue of Easter Island",
+    "The Statue of Easter Island",
+    "Ambitious Gofer",
+    "Brain Golem",
+    "Delta Tri",
+    "Delta Tri",
+    "Delta Tri",
+    "DUCKER Mobile Cannon",
+    "DUCKER Mobile Cannon",
+    "Flint Lock",
+    "Flint Lock",
+    "Flint Lock",
+    "Gradius' Option",
+    "Gradius' Option",
+    "Gradius' Option",
+    "Solar Flare Dragon",
+    "Solar Flare Dragon",
+    "Trigon",
+    "Trigon"
+   ],
+   "magias": [
+    "Cyclon Laser",
+    "Cyclon Laser",
+    "Dragon Laser",
+    "Fairy Meteor Crush",
+    "Fairy Meteor Crush",
+    "Flint",
+    "Flint",
+    "Flint Missile",
+    "Flint Missile"
+   ],
+   "armadilhas": [
+    "Riryoku Field",
+    "Riryoku Field",
+    "Safe Zone",
+    "Safe Zone"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 3,
+    "lv": 27,
+    "jogo": "Tag Force",
+    "nome": "I Hate Magic"
+   }
+  }
+ }
+}

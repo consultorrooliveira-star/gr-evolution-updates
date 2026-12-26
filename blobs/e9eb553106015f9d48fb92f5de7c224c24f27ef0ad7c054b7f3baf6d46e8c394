@@ -1,0 +1,372 @@
+{
+ "personagem": "Camula",
+ "era": "GX",
+ "fonte": "Yugipedia - Camula's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Despair from the Dark",
+    "Ryu Kokki",
+    "Vampire Genesis",
+    "Vampire Lady",
+    "Vampire Lord"
+   ],
+   "magias": [
+    "Book of Life",
+    "Giant Trunade",
+    "Illusion Gate",
+    "Pot of Greed"
+   ],
+   "armadilhas": [],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Vampire Bat",
+    "Zombie Werewolf",
+    "Genesis Crisis",
+    "Infernalvania",
+    "Red Ghost Moon",
+    "Zombie Bed"
+   ],
+   "fiel": {
+    "monstros": [
+     "Blood Sucker",
+     "Blood Sucker",
+     "Blood Sucker",
+     "Despair from the Dark",
+     "Despair from the Dark",
+     "Despair from the Dark",
+     "Ryu Kokki",
+     "Ryu Kokki",
+     "Vampire Baby",
+     "Vampire Baby",
+     "Vampire Baby",
+     "Vampire Genesis",
+     "Vampire Lady",
+     "Vampire Lady",
+     "Vampire Lady",
+     "Vampire Lord",
+     "Vampire Lord",
+     "Vampire Lord",
+     "Vampire Sorcerer",
+     "Vampire Sorcerer",
+     "Vampire Sorcerer",
+     "Vampire Vamp",
+     "Vampire Vamp",
+     "Vampire Scarlet Scourge",
+     "Vampire Fraulein",
+     "Zombie Master",
+     "Zombie Master"
+    ],
+    "magias": [
+     "Allure of Darkness",
+     "Book of Life",
+     "Foolish Burial",
+     "Giant Trunade",
+     "Monster Reborn",
+     "Overpowering Eye",
+     "Overpowering Eye",
+     "Overpowering Eye",
+     "Pot of Greed",
+     "Vampire Kingdom",
+     "Vampire Kingdom",
+     "Vampire Kingdom"
+    ],
+    "armadilhas": [
+     "Call of the Haunted",
+     "Call of the Haunted",
+     "Vampire Takeover",
+     "Vampire Domination"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "Shadow of the Vampire": {
+   "monstros": [
+    "Goblin Zombie",
+    "Goblin Zombie",
+    "Mezuki",
+    "Mezuki",
+    "Mezuki",
+    "Pyramid Turtle",
+    "Pyramid Turtle",
+    "Pyramid Turtle",
+    "Shadow Vampire",
+    "Shadow Vampire",
+    "Shadow Vampire",
+    "Vampire Duke",
+    "Vampire Duke",
+    "Vampire Duke",
+    "Vampire Sorcerer",
+    "Vampire Sorcerer",
+    "Vampire Sorcerer",
+    "Zombie Master",
+    "Zombie Master"
+   ],
+   "magias": [
+    "Allure of Darkness",
+    "Book of Life",
+    "Book of Life",
+    "Book of Life",
+    "Burial from a Different Dimension",
+    "Dark Hole",
+    "Foolish Burial",
+    "Premature Burial",
+    "Lightning Vortex",
+    "Lightning Vortex",
+    "Mystical Space Typhoon",
+    "Vampire Kingdom",
+    "Vampire Kingdom",
+    "Vampire Kingdom"
+   ],
+   "armadilhas": [
+    "Bottomless Trap Hole",
+    "Call of the Haunted",
+    "Call of the Haunted",
+    "Call of the Haunted",
+    "Compulsory Evacuation Device",
+    "Vampire Takeover",
+    "Vampire Takeover"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 33,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Shadow of the Vampire"
+   }
+  },
+  "My Ideal City": {
+   "monstros": [
+    "Giant Rat",
+    "Giant Rat",
+    "Goblin Zombie",
+    "Goblin Zombie",
+    "Morphing Jar",
+    "Patrician of Darkness",
+    "Pyramid Turtle",
+    "Pyramid Turtle",
+    "Pyramid Turtle",
+    "Spirit Reaper",
+    "Vampire Genesis",
+    "Vampire Lady",
+    "Vampire Lady",
+    "Vampire Lord",
+    "Vampire Lord",
+    "Vampire's Curse",
+    "Vampire's Curse",
+    "Zombie Master",
+    "Zombie Master"
+   ],
+   "magias": [
+    "Book of Life",
+    "Book of Life",
+    "Brain Control",
+    "Call of the Mummy",
+    "Call of the Mummy",
+    "Card of Safe Return",
+    "Card of Safe Return",
+    "Creature Swap",
+    "Creature Swap",
+    "Giant Trunade",
+    "Heavy Storm",
+    "Monster Reborn",
+    "Mystical Space Typhoon",
+    "Nobleman of Crossout",
+    "Overpowering Eye",
+    "Overpowering Eye",
+    "Premature Burial",
+    "Zombie World",
+    "Zombie World"
+   ],
+   "armadilhas": [
+    "Mirror Force",
+    "Raigeki Break",
+    "Raigeki Break",
+    "Torrential Tribute"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 36,
+    "jogo": "Tag Force",
+    "nome": "My Ideal City"
+   }
+  },
+  "Immortal Ones": {
+   "monstros": [
+    "Despair from the Dark",
+    "Double Coston",
+    "Fear from the Dark",
+    "Patrician of Darkness",
+    "Pyramid Turtle",
+    "Pyramid Turtle",
+    "Pyramid Turtle",
+    "Spirit Reaper",
+    "Spirit Reaper",
+    "The Dark - Hex-Sealed Fusion",
+    "The Dark - Hex-Sealed Fusion",
+    "Vampire Genesis",
+    "Vampire Genesis",
+    "Vampire Lady",
+    "Vampire Lady",
+    "Vampire Lord",
+    "Vampire Lord"
+   ],
+   "magias": [
+    "Book of Life",
+    "Book of Life",
+    "Book of Life",
+    "Call of the Mummy",
+    "Call of the Mummy",
+    "Giant Trunade",
+    "Giant Trunade",
+    "Heavy Storm",
+    "Illusion Gate",
+    "Mystical Space Typhoon",
+    "Overpowering Eye",
+    "Overpowering Eye",
+    "Premature Burial"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Magic Jammer",
+    "Magic Jammer",
+    "Raigeki Break",
+    "Raigeki Break",
+    "Torrential Tribute"
+   ],
+   "extra": [
+    "Reaper on the Nightmare",
+    "Reaper on the Nightmare",
+    "Reaper on the Nightmare"
+   ],
+   "rituais": [],
+   "historia": {
+    "ordem": 3,
+    "lv": 39,
+    "jogo": "Tag Force",
+    "nome": "Immortal Ones"
+   }
+  },
+  "Dancers of the Night": {
+   "monstros": [
+    "Goblin Zombie",
+    "Goblin Zombie",
+    "Mezuki",
+    "Morphing Jar",
+    "Pyramid Turtle",
+    "Pyramid Turtle",
+    "Shadow Vampire",
+    "Shadow Vampire",
+    "Vampire Dragon",
+    "Vampire Duke",
+    "Vampire Duke",
+    "Vampire Genesis",
+    "Vampire Hunter",
+    "Vampire Hunter",
+    "Vampire Hunter",
+    "Vampire Lady",
+    "Vampire Lady",
+    "Vampire Lady",
+    "Vampire Lord",
+    "Vampire Lord",
+    "Vampire Sorcerer",
+    "Vampire Sorcerer",
+    "Vampire Vamp"
+   ],
+   "magias": [
+    "Book of Life",
+    "Book of Life",
+    "Mystical Space Typhoon",
+    "Mystical Space Typhoon",
+    "Overpowering Eye",
+    "Overpowering Eye",
+    "Overpowering Eye",
+    "Soul Exchange",
+    "Soul Exchange",
+    "Transmodify",
+    "Transmodify",
+    "Vampire Kingdom",
+    "Vampire Kingdom"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Call of the Haunted",
+    "Torrential Tribute",
+    "Vampire Takeover"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 4,
+    "lv": 42,
+    "jogo": "Tag Force",
+    "nome": "Dancers of the Night"
+   }
+  },
+  "Vampire Kingdom": {
+   "monstros": [
+    "Blood Sucker",
+    "Blood Sucker",
+    "Blood Sucker",
+    "Despair from the Dark",
+    "Despair from the Dark",
+    "Despair from the Dark",
+    "Ryu Kokki",
+    "Ryu Kokki",
+    "Vampire Baby",
+    "Vampire Baby",
+    "Vampire Baby",
+    "Vampire Genesis",
+    "Vampire Lady",
+    "Vampire Lady",
+    "Vampire Lady",
+    "Vampire Lord",
+    "Vampire Lord",
+    "Vampire Lord",
+    "Vampire Sorcerer",
+    "Vampire Sorcerer",
+    "Vampire Sorcerer",
+    "Vampire Vamp",
+    "Vampire Vamp",
+    "Vampire Scarlet Scourge",
+    "Vampire Fraulein",
+    "Zombie Master",
+    "Zombie Master"
+   ],
+   "magias": [
+    "Allure of Darkness",
+    "Book of Life",
+    "Foolish Burial",
+    "Giant Trunade",
+    "Monster Reborn",
+    "Overpowering Eye",
+    "Overpowering Eye",
+    "Overpowering Eye",
+    "Pot of Greed",
+    "Vampire Kingdom",
+    "Vampire Kingdom",
+    "Vampire Kingdom"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Call of the Haunted",
+    "Vampire Takeover",
+    "Vampire Domination"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 5,
+    "lv": 48,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Vampire Kingdom"
+   }
+  }
+ }
+}

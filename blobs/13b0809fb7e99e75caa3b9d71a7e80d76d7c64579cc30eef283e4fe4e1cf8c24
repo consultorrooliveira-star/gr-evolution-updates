@@ -1,0 +1,364 @@
+{
+ "personagem": "Mako Tsunami",
+ "era": "DM",
+ "fonte": "Yugipedia - Mako Tsunami's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Amphibian Beast",
+    "Flying Fish",
+    "Great White",
+    "Jellyfish",
+    "The Legendary Fisherman"
+   ],
+   "magias": [
+    "Fortress Whale's Oath",
+    "Return of the Doomed",
+    "Umi"
+   ],
+   "armadilhas": [
+    "Tornado Wall",
+    "Torrential Tribute"
+   ],
+   "extra": [],
+   "rituais": [
+    "Fortress Whale"
+   ],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Amphibian Beast",
+     "Aqua Snake",
+     "Aqua Snake",
+     "Crazy Fish",
+     "Fiend Kraken",
+     "Fiend Kraken",
+     "Fiend Kraken",
+     "Flying Fish",
+     "Flying Fish",
+     "Flying Fish",
+     "Giant Red Seasnake",
+     "Great White",
+     "Great White",
+     "Great White",
+     "Island Turtle",
+     "Island Turtle",
+     "Jellyfish",
+     "Jellyfish",
+     "Jellyfish",
+     "Kairyu-Shin",
+     "Kairyu-Shin",
+     "Kairyu-Shin",
+     "Mad Lobster",
+     "The Legendary Fisherman",
+     "The Legendary Fisherman"
+    ],
+    "magias": [
+     "Fissure",
+     "Fortress Whale's Oath",
+     "Fortress Whale's Oath",
+     "Mystical Space Typhoon",
+     "Mystical Space Typhoon",
+     "Return of the Doomed",
+     "Terraforming",
+     "Umi",
+     "Umi",
+     "Umi"
+    ],
+    "armadilhas": [
+     "Tornado Wall",
+     "Tornado Wall",
+     "Torrential Tribute"
+    ],
+    "extra": [],
+    "rituais": [
+     "Fortress Whale",
+     "Fortress Whale"
+    ],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "Ritual of the Gishki": {
+   "monstros": [
+    "Gishki Abyss",
+    "Gishki Abyss",
+    "Gishki Abyss",
+    "Gishki Ariel",
+    "Gishki Ariel",
+    "Gishki Ariel",
+    "Gishki Avance",
+    "Gishki Avance",
+    "Gishki Beast",
+    "Gishki Beast",
+    "Gishki Beast",
+    "Gishki Natalia",
+    "Gishki Shadow",
+    "Gishki Shadow",
+    "Gishki Shadow",
+    "Gishki Vision",
+    "Gishki Vision",
+    "Gishki Vision"
+   ],
+   "magias": [
+    "Gishki Aquamirror",
+    "Gishki Aquamirror",
+    "Gishki Aquamirror",
+    "Mound of the Bound Creator",
+    "Mound of the Bound Creator",
+    "Mystical Space Typhoon",
+    "Mystical Space Typhoon",
+    "Salvage",
+    "Salvage",
+    "Salvage"
+   ],
+   "armadilhas": [
+    "Aquamirror Meditation",
+    "Breakthrough Skill",
+    "Compulsory Evacuation Device",
+    "Metal Reflect Slime",
+    "Metal Reflect Slime",
+    "Metal Reflect Slime",
+    "Mirror Force",
+    "Mirror Force",
+    "Wiretap"
+   ],
+   "extra": [],
+   "rituais": [
+    "Gishki Zielgigas",
+    "Gishki Zielgigas",
+    "Gishki Zielgigas"
+   ],
+   "historia": {
+    "ordem": 1,
+    "lv": 19,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Ritual of the Gishki"
+   }
+  },
+  "Legendary Ocean": {
+   "monstros": [
+    "Amphibian Beast",
+    "Aqua Snake",
+    "Aqua Snake",
+    "Crazy Fish",
+    "Fiend Kraken",
+    "Fiend Kraken",
+    "Fiend Kraken",
+    "Flying Fish",
+    "Flying Fish",
+    "Flying Fish",
+    "Giant Red Seasnake",
+    "Great White",
+    "Great White",
+    "Great White",
+    "Island Turtle",
+    "Island Turtle",
+    "Jellyfish",
+    "Jellyfish",
+    "Jellyfish",
+    "Kairyu-Shin",
+    "Kairyu-Shin",
+    "Kairyu-Shin",
+    "Mad Lobster",
+    "The Legendary Fisherman",
+    "The Legendary Fisherman"
+   ],
+   "magias": [
+    "Fissure",
+    "Fortress Whale's Oath",
+    "Fortress Whale's Oath",
+    "Mystical Space Typhoon",
+    "Mystical Space Typhoon",
+    "Return of the Doomed",
+    "Terraforming",
+    "Umi",
+    "Umi",
+    "Umi"
+   ],
+   "armadilhas": [
+    "Tornado Wall",
+    "Tornado Wall",
+    "Torrential Tribute"
+   ],
+   "extra": [],
+   "rituais": [
+    "Fortress Whale",
+    "Fortress Whale"
+   ],
+   "historia": {
+    "ordem": 2,
+    "lv": 30,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Legendary Ocean"
+   }
+  },
+  "Legendary Ocean 2": {
+   "monstros": [
+    "Amphibian Beast",
+    "Giant Red Seasnake",
+    "Giant Red Seasnake",
+    "Abyss Soldier",
+    "Abyss Soldier",
+    "Catapult Turtle",
+    "Catapult Turtle",
+    "Maiden of the Aqua",
+    "Mother Grizzly",
+    "Mother Grizzly",
+    "Mother Grizzly",
+    "Penguin Soldier",
+    "Penguin Soldier",
+    "Revival Jam",
+    "Revival Jam",
+    "Sangan",
+    "Sinister Serpent",
+    "Star Boy",
+    "The Legendary Fisherman",
+    "The Legendary Fisherman",
+    "Tribe-Infecting Virus"
+   ],
+   "magias": [
+    "A Legendary Ocean",
+    "A Legendary Ocean",
+    "A Legendary Ocean",
+    "Graceful Charity",
+    "Lightning Vortex",
+    "Mystical Space Typhoon",
+    "Pot of Greed",
+    "Salvage",
+    "Snatch Steal",
+    "Terraforming",
+    "United We Stand"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Divine Wrath",
+    "Dust Tornado",
+    "Raigeki Break",
+    "Tornado Wall",
+    "Tornado Wall",
+    "Torrential Tribute"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 3,
+    "lv": 33,
+    "jogo": "Nightmare Troubadour",
+    "nome": "Legendary Ocean"
+   }
+  },
+  "Big Catch": {
+   "monstros": [
+    "Amphibian Beast",
+    "Amphibian Beast",
+    "Fiend Kraken",
+    "Fiend Kraken",
+    "Fiend Kraken",
+    "Great White",
+    "Great White",
+    "Great White",
+    "Jellyfish",
+    "Jellyfish",
+    "Jellyfish",
+    "Kairyu-Shin",
+    "Abyss Soldier",
+    "Manju of the Ten Thousand Hands",
+    "Manju of the Ten Thousand Hands",
+    "Mother Grizzly",
+    "Mother Grizzly",
+    "Sangan",
+    "Sinister Serpent",
+    "The Legendary Fisherman",
+    "The Legendary Fisherman"
+   ],
+   "magias": [
+    "Fortress Whale's Oath",
+    "Graceful Charity",
+    "Mystical Space Typhoon",
+    "Pot of Greed",
+    "Return of the Doomed",
+    "Salvage",
+    "Salvage",
+    "Steel Shell",
+    "Steel Shell",
+    "Umi",
+    "Umi",
+    "Umi"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Raigeki Break",
+    "Respect Play",
+    "Respect Play",
+    "Tornado Wall",
+    "Torrential Tribute"
+   ],
+   "extra": [],
+   "rituais": [
+    "Fortress Whale"
+   ],
+   "historia": {
+    "ordem": 4,
+    "lv": 36,
+    "jogo": "Nightmare Troubadour",
+    "nome": "Big Catch"
+   }
+  },
+  "Peak Daedalus": {
+   "monstros": [
+    "Cannonball Spear Shellfish",
+    "Cannonball Spear Shellfish",
+    "Cannonball Spear Shellfish",
+    "Levia-Dragon - Daedalus",
+    "Levia-Dragon - Daedalus",
+    "Levia-Dragon - Daedalus",
+    "Lost Blue Breaker",
+    "Maiden of the Aqua",
+    "Maiden of the Aqua",
+    "Maiden of the Aqua",
+    "Ocean Dragon Lord - Neo-Daedalus",
+    "Ocean Dragon Lord - Neo-Daedalus",
+    "Orca Mega-Fortress of Darkness",
+    "Orca Mega-Fortress of Darkness",
+    "Orca Mega-Fortress of Darkness",
+    "The Legendary Fisherman",
+    "Torpedo Fish",
+    "Torpedo Fish",
+    "Torpedo Fish",
+    "Warrior of Atlantis",
+    "Warrior of Atlantis",
+    "Warrior of Atlantis"
+   ],
+   "magias": [
+    "A Legendary Ocean",
+    "A Legendary Ocean",
+    "A Legendary Ocean",
+    "Salvage",
+    "Salvage",
+    "Surface",
+    "Surface",
+    "Surface",
+    "The Monarchs Stormforth",
+    "The Monarchs Stormforth",
+    "The Monarchs Stormforth"
+   ],
+   "armadilhas": [
+    "Forgotten Temple of the Deep",
+    "Forgotten Temple of the Deep",
+    "Forgotten Temple of the Deep",
+    "Tornado Wall",
+    "Tornado Wall",
+    "Torrential Tribute",
+    "Torrential Tribute"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 5,
+    "lv": 46,
+    "jogo": "Tag Force",
+    "nome": "Peak Daedalus"
+   }
+  }
+ }
+}

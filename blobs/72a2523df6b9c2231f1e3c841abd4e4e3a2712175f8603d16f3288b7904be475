@@ -1,0 +1,355 @@
+{
+ "personagem": "Titan",
+ "era": "GX",
+ "fonte": "Yugipedia - Titan's Decks (anime)",
+ "decks": {
+  "Chess Archfiend Deck": {
+   "monstros": [
+    "Desrook Archfiend",
+    "Desrook Archfiend",
+    "Desrook Archfiend",
+    "Infernalqueen Archfiend",
+    "Skull Archfiend of Lightning",
+    "Terrorking Archfiend"
+   ],
+   "magias": [
+    "Archfiend's Oath",
+    "Double Spell",
+    "Pandemonium"
+   ],
+   "armadilhas": [
+    "Battle-Scarred"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Archfiend Emperor, the First Lord of Horror",
+     "Archfiend Heiress",
+     "Archfiend Heiress",
+     "Archfiend Heiress",
+     "Darkbishop Archfiend",
+     "Darkbishop Archfiend",
+     "Darkbishop Archfiend",
+     "Desrook Archfiend",
+     "Desrook Archfiend",
+     "Desrook Archfiend",
+     "Infernalqueen Archfiend",
+     "Infernalqueen Archfiend",
+     "Infernalqueen Archfiend",
+     "Skull Archfiend of Lightning",
+     "Skull Archfiend of Lightning",
+     "Skull Archfiend of Lightning",
+     "Terrorking Archfiend",
+     "Terrorking Archfiend",
+     "Terrorking Archfiend"
+    ],
+    "magias": [
+     "Archfiend Palabyrinth",
+     "Archfiend Palabyrinth",
+     "Archfiend's Oath",
+     "Double Spell",
+     "Double Spell",
+     "Monster Reborn",
+     "Mystical Space Typhoon",
+     "Pandemonium",
+     "Pandemonium",
+     "Pandemonium",
+     "Terraforming",
+     "Terraforming",
+     "Terraforming"
+    ],
+    "armadilhas": [
+     "Archfiend's Roar",
+     "Archfiend's Roar",
+     "Battle-Scarred",
+     "Battle-Scarred",
+     "Battle-Scarred",
+     "Life Absorbing Machine",
+     "Life Absorbing Machine",
+     "Life Absorbing Machine"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "The Ghostrick Surprise": {
+   "monstros": [
+    "Crane Crane",
+    "Ghostrick Doll",
+    "Ghostrick Ghoul",
+    "Ghostrick Jackfrost",
+    "Ghostrick Jackfrost",
+    "Ghostrick Jiangshi",
+    "Ghostrick Jiangshi",
+    "Ghostrick Jiangshi",
+    "Ghostrick Lantern",
+    "Ghostrick Lantern",
+    "Ghostrick Lantern",
+    "Ghostrick Mary",
+    "Ghostrick Mary",
+    "Ghostrick Mary",
+    "Ghostrick Specter",
+    "Ghostrick Specter",
+    "Ghostrick Specter",
+    "Ghostrick Stein",
+    "Ghostrick Witch",
+    "The Dark Creator",
+    "The Dark Creator",
+    "The Dark Creator",
+    "Tour Guide From the Underworld",
+    "Tour Guide From the Underworld"
+   ],
+   "magias": [
+    "Ghostrick Mansion",
+    "Ghostrick Mansion",
+    "Ghostrick Mansion",
+    "Mystical Space Typhoon",
+    "Mystical Space Typhoon",
+    "Rank-Up-Magic Astral Force",
+    "Rank-Up-Magic Astral Force",
+    "Swords of Concealing Light",
+    "Swords of Concealing Light"
+   ],
+   "armadilhas": [
+    "Ghostrick Scare",
+    "Ghostrick Vanish",
+    "Mirror Force",
+    "Mirror Force",
+    "Mirror Force",
+    "Needle Ceiling",
+    "Needle Ceiling"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 20,
+    "jogo": "Legacy of the Duelist",
+    "nome": "The Ghostrick Surprise"
+   }
+  },
+  "Dark Pillar": {
+   "monstros": [
+    "Archfiend Soldier",
+    "Archfiend Soldier",
+    "Archfiend Soldier",
+    "Summoned Skull",
+    "Darkbishop Archfiend",
+    "Darkbishop Archfiend",
+    "Desrook Archfiend",
+    "Desrook Archfiend",
+    "Infernalqueen Archfiend",
+    "Infernalqueen Archfiend",
+    "Shadowknight Archfiend",
+    "Shadowknight Archfiend",
+    "Skull Archfiend of Lightning",
+    "Skull Archfiend of Lightning",
+    "Terrorking Archfiend",
+    "Terrorking Archfiend",
+    "Vilepawn Archfiend",
+    "Vilepawn Archfiend"
+   ],
+   "magias": [
+    "Axe of Despair",
+    "Axe of Despair",
+    "Checkmate",
+    "Checkmate",
+    "Falling Down",
+    "Falling Down",
+    "Heavy Storm",
+    "Mystical Space Typhoon",
+    "Pandemonium",
+    "Pandemonium",
+    "Pandemonium",
+    "Pot of Greed",
+    "Premature Burial",
+    "The Puppet Magic of Dark Ruler"
+   ],
+   "armadilhas": [
+    "Archfiend's Roar",
+    "Bark of Dark Ruler",
+    "Bark of Dark Ruler",
+    "Battle-Scarred",
+    "Battle-Scarred",
+    "Call of the Haunted",
+    "Hidden Soldiers",
+    "Soul Demolition"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 39,
+    "jogo": "Tag Force",
+    "nome": "Dark Pillar"
+   }
+  },
+  "Shadow Duelist": {
+   "monstros": [
+    "Summoned Skull",
+    "Archfiend General",
+    "Archfiend General",
+    "Darkbishop Archfiend",
+    "Desrook Archfiend",
+    "Desrook Archfiend",
+    "Desrook Archfiend",
+    "Infernalqueen Archfiend",
+    "Shadowknight Archfiend",
+    "Shadowknight Archfiend",
+    "Shadowknight Archfiend",
+    "Skull Archfiend of Lightning",
+    "Skull Archfiend of Lightning",
+    "Terrorking Archfiend",
+    "Terrorking Archfiend",
+    "Terrorking Archfiend",
+    "Vilepawn Archfiend",
+    "Vilepawn Archfiend",
+    "Vilepawn Archfiend"
+   ],
+   "magias": [
+    "Archfiend's Oath",
+    "Axe of Despair",
+    "Axe of Despair",
+    "Falling Down",
+    "Falling Down",
+    "Heavy Storm",
+    "Mystical Space Typhoon",
+    "Nobleman of Crossout",
+    "Pandemonium",
+    "Pandemonium",
+    "Pandemonium",
+    "Premature Burial",
+    "Snatch Steal"
+   ],
+   "armadilhas": [
+    "Archfiend's Roar",
+    "Archfiend's Roar",
+    "Archfiend's Roar",
+    "Battle-Scarred",
+    "Battle-Scarred",
+    "Call of the Haunted",
+    "Sakuretsu Armor",
+    "Sakuretsu Armor"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 3,
+    "lv": 42,
+    "jogo": "Tag Force",
+    "nome": "Shadow Duelist"
+   }
+  },
+  "Titan: Next": {
+   "monstros": [
+    "Archfiend Soldier",
+    "Archfiend Soldier",
+    "Archfiend Soldier",
+    "Beast of Talwar",
+    "Beast of Talwar",
+    "Beast of Talwar",
+    "Summoned Skull",
+    "Summoned Skull",
+    "Summoned Skull",
+    "Manju of the Ten Thousand Hands",
+    "Manju of the Ten Thousand Hands",
+    "Manju of the Ten Thousand Hands",
+    "Mist Archfiend",
+    "Mist Archfiend"
+   ],
+   "magias": [
+    "Advanced Ritual Art",
+    "Advanced Ritual Art",
+    "Advanced Ritual Art",
+    "Axe of Despair",
+    "Axe of Despair",
+    "Brain Control",
+    "Brain Control",
+    "Falling Down",
+    "Falling Down",
+    "Heavy Storm",
+    "Mystical Space Typhoon",
+    "Premature Burial",
+    "Recurring Nightmare",
+    "Recurring Nightmare",
+    "Ritual of the Matador",
+    "Ritual of the Matador",
+    "Snatch Steal"
+   ],
+   "armadilhas": [
+    "Birthright",
+    "Birthright",
+    "Call of the Haunted",
+    "Sakuretsu Armor",
+    "Sakuretsu Armor"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 4,
+    "lv": 45,
+    "jogo": "Tag Force",
+    "nome": "Titan: Next"
+   }
+  },
+  "Terror from the Demon World": {
+   "monstros": [
+    "Archfiend Soldier",
+    "Archfiend Soldier",
+    "Archfiend Soldier",
+    "Archfiend Cavalry",
+    "Archfiend Cavalry",
+    "Archfiend Cavalry",
+    "Archfiend Commander",
+    "Archfiend Commander",
+    "Archfiend Emperor, the First Lord of Horror",
+    "Archfiend Emperor, the First Lord of Horror",
+    "Archfiend Empress",
+    "Archfiend Empress",
+    "Archfiend Giant",
+    "Archfiend Giant",
+    "Battle Fader",
+    "Gorz the Emissary of Darkness",
+    "Trance Archfiend",
+    "Trance Archfiend",
+    "Trance Archfiend"
+   ],
+   "magias": [
+    "Allure of Darkness",
+    "Archfiend Palabyrinth",
+    "Archfiend Palabyrinth",
+    "Axe of Despair",
+    "Axe of Despair",
+    "Card Destruction",
+    "Falling Down",
+    "Falling Down",
+    "Foolish Burial",
+    "Mystical Space Typhoon",
+    "Mystical Space Typhoon",
+    "Terraforming"
+   ],
+   "armadilhas": [
+    "Archfiend's Roar",
+    "Archfiend's Roar",
+    "Call of the Haunted",
+    "Call of the Haunted",
+    "Dark Illusion",
+    "Dark Illusion",
+    "Darklight",
+    "Darklight",
+    "Needlebug Nest"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 5,
+    "lv": 50,
+    "jogo": "Tag Force",
+    "nome": "Terror from the Demon World"
+   }
+  }
+ }
+}

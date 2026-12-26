@@ -1,0 +1,378 @@
+{
+ "personagem": "Chumley Huffington",
+ "era": "GX",
+ "fonte": "Yugipedia - Chumley Huffington's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Big Koala",
+    "Big Koala",
+    "Big Koala",
+    "Des Kangaroo",
+    "Des Koala",
+    "Des Koala",
+    "Eucalyptus Mole",
+    "Second Goblin"
+   ],
+   "magias": [
+    "Ayers Rock Sunrise",
+    "De-Fusion",
+    "Dian Keto the Cure Master",
+    "Polymerization",
+    "Pot of Greed",
+    "Scapegoat",
+    "Silent Doom",
+    "The Big March of Animals",
+    "Wild Nature's Release"
+   ],
+   "armadilhas": [
+    "Beast Soul Swap",
+    "Cross Counter",
+    "Destruction Punch"
+   ],
+   "extra": [
+    "Master of Oz"
+   ],
+   "rituais": [],
+   "faltando": [
+    "Koala March",
+    "Animal Trail"
+   ],
+   "fiel": {
+    "monstros": [
+     "Big Koala",
+     "Big Koala",
+     "Big Koala",
+     "Bubonic Vermin",
+     "Bubonic Vermin",
+     "Bubonic Vermin",
+     "Des Kangaroo",
+     "Des Kangaroo",
+     "Des Kangaroo",
+     "Des Koala",
+     "Des Koala",
+     "Des Koala",
+     "Gyaku-Gire Panda",
+     "Gyaku-Gire Panda",
+     "Gyaku-Gire Panda",
+     "Nimble Momonga",
+     "Nimble Momonga",
+     "Nimble Momonga",
+     "Eucalyptus Mole",
+     "Second Goblin"
+    ],
+    "magias": [
+     "Ayers Rock Sunrise",
+     "Ayers Rock Sunrise",
+     "De-Fusion",
+     "Dian Keto the Cure Master",
+     "Heavy Storm",
+     "Last Will",
+     "Mystical Space Typhoon",
+     "Pot of Greed",
+     "Premature Burial",
+     "Scapegoat",
+     "United We Stand",
+     "Wild Nature's Release",
+     "Wild Nature's Release",
+     "Ayers Rock Sunrise",
+     "De-Fusion"
+    ],
+    "armadilhas": [
+     "Beast Soul Swap",
+     "Beast Soul Swap",
+     "Call of the Haunted",
+     "Destruction Punch",
+     "Destruction Punch"
+    ],
+    "extra": [
+     "Master of Oz",
+     "Master of Oz",
+     "Master of Oz"
+    ],
+    "rituais": [],
+    "fonte": "Tag Force - Satsuma Dimension Style"
+   }
+  },
+  "Oz Carnival": {
+   "monstros": [
+    "Des Koala",
+    "Giant Rat",
+    "Giant Rat",
+    "Giant Rat",
+    "Green Baboon, Defender of the Forest",
+    "Gyaku-Gire Panda",
+    "Morphing Jar",
+    "Nimble Momonga",
+    "Nimble Momonga",
+    "Nimble Momonga",
+    "Rescue Cat",
+    "Rescue Cat",
+    "Rescue Cat"
+   ],
+   "magias": [
+    "Brain Control",
+    "Change of Heart",
+    "Creature Swap",
+    "Creature Swap",
+    "Fissure",
+    "Foolish Burial",
+    "Foolish Burial",
+    "Giant Trunade",
+    "Heavy Storm",
+    "Mind Control",
+    "Mind Control",
+    "Mind Control",
+    "Monster Reborn",
+    "Mystical Space Typhoon",
+    "Pot of Avarice",
+    "Premature Burial",
+    "Scapegoat",
+    "Smashing Ground",
+    "Snatch Steal"
+   ],
+   "armadilhas": [
+    "Royal Decree",
+    "Royal Decree",
+    "Royal Decree"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 15,
+    "jogo": "Tag Force",
+    "nome": "Oz Carnival"
+   }
+  },
+  "Oz Dance": {
+   "monstros": [
+    "Big Koala",
+    "Big Koala",
+    "Des Kangaroo",
+    "Des Kangaroo",
+    "Des Koala",
+    "Des Koala",
+    "Gyaku-Gire Panda",
+    "King of the Swamp",
+    "King of the Swamp",
+    "Maji-Gire Panda",
+    "Morphing Jar",
+    "Nimble Momonga",
+    "Nimble Momonga",
+    "Nimble Momonga",
+    "Sangan",
+    "The Earth - Hex-Sealed Fusion",
+    "The Earth - Hex-Sealed Fusion"
+   ],
+   "magias": [
+    "Ancient Rules",
+    "Book of Moon",
+    "Dian Keto the Cure Master",
+    "Giant Trunade",
+    "Heavy Storm",
+    "Monster Reborn",
+    "Mystical Space Typhoon",
+    "Premature Burial",
+    "Scapegoat",
+    "Wild Nature's Release"
+   ],
+   "armadilhas": [
+    "Beast Soul Swap",
+    "Birthright",
+    "Destruction Punch",
+    "Mirror Force",
+    "Torrential Tribute"
+   ],
+   "extra": [
+    "Master of Oz",
+    "Master of Oz",
+    "Master of Oz"
+   ],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 20,
+    "jogo": "Tag Force",
+    "nome": "Oz Dance"
+   }
+  },
+  "Oz: Beast Friendship": {
+   "monstros": [
+    "Big Koala",
+    "Big Koala",
+    "Des Kangaroo",
+    "Des Kangaroo",
+    "Des Kangaroo",
+    "Des Koala",
+    "Des Koala",
+    "Des Koala",
+    "Giant Rat",
+    "Giant Rat",
+    "Giant Rat",
+    "Mother Grizzly",
+    "Mother Grizzly",
+    "Mother Grizzly",
+    "Sea Koala",
+    "Sea Koala",
+    "The Earth - Hex-Sealed Fusion",
+    "The Earth - Hex-Sealed Fusion",
+    "The Earth - Hex-Sealed Fusion",
+    "Tree Otter",
+    "Tree Otter"
+   ],
+   "magias": [
+    "Ayers Rock Sunrise",
+    "Ayers Rock Sunrise",
+    "Ayers Rock Sunrise",
+    "Creature Swap",
+    "Creature Swap",
+    "Creature Swap",
+    "Megamorph",
+    "Megamorph",
+    "Wild Nature's Release",
+    "Wild Nature's Release"
+   ],
+   "armadilhas": [
+    "Beast Rising",
+    "Beast Rising",
+    "Fusion Reserve",
+    "Fusion Reserve",
+    "Horn of the Phantom Beast",
+    "Horn of the Phantom Beast"
+   ],
+   "extra": [
+    "Koalo-Koala",
+    "Koalo-Koala",
+    "Koalo-Koala",
+    "Master of Oz",
+    "Master of Oz",
+    "Master of Oz"
+   ],
+   "rituais": [],
+   "historia": {
+    "ordem": 3,
+    "lv": 27,
+    "jogo": "Tag Force",
+    "nome": "Oz: Beast Friendship"
+   }
+  },
+  "Ayers Rock Sunrise (Legacy of the Duelist)": {
+   "monstros": [
+    "Big Koala",
+    "Big Koala",
+    "Big Koala",
+    "Des Kangaroo",
+    "Des Kangaroo",
+    "Des Kangaroo",
+    "Des Koala",
+    "Des Koala",
+    "Des Koala",
+    "Des Wombat",
+    "Des Wombat",
+    "Kangaroo Champ",
+    "Kangaroo Champ",
+    "Kangaroo Champ",
+    "Nimble Momonga",
+    "Nimble Momonga",
+    "Nimble Momonga",
+    "Sea Koala",
+    "Sea Koala",
+    "Sea Koala",
+    "Tree Otter",
+    "Tree Otter",
+    "Tree Otter"
+   ],
+   "magias": [
+    "Ayers Rock Sunrise",
+    "Ayers Rock Sunrise",
+    "Ayers Rock Sunrise",
+    "Fusion Recovery",
+    "Fusion Sage",
+    "Pot of Greed",
+    "Scapegoat",
+    "The Big March of Animals",
+    "The Big March of Animals",
+    "Wild Nature's Release",
+    "Wild Nature's Release"
+   ],
+   "armadilhas": [
+    "Beast Soul Swap",
+    "Beast Soul Swap",
+    "Destruction Punch"
+   ],
+   "extra": [
+    "Koalo-Koala",
+    "Koalo-Koala",
+    "Koalo-Koala",
+    "Master of Oz",
+    "Master of Oz",
+    "Master of Oz"
+   ],
+   "rituais": [],
+   "historia": {
+    "ordem": 4,
+    "lv": 30,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Ayers Rock Sunrise (Legacy of the Duelist)"
+   }
+  },
+  "Oz: Beast Drama": {
+   "monstros": [
+    "Big Koala",
+    "Big Koala",
+    "Big Koala",
+    "Des Kangaroo",
+    "Des Kangaroo",
+    "Des Kangaroo",
+    "Des Koala",
+    "Des Koala",
+    "Giant Rat",
+    "Giant Rat",
+    "Giant Rat",
+    "Gyaku-Gire Panda",
+    "Gyaku-Gire Panda",
+    "Kangaroo Champ",
+    "Kangaroo Champ",
+    "Maji-Gire Panda",
+    "Maji-Gire Panda",
+    "Vampiric Koala",
+    "Vampiric Koala",
+    "Vampiric Koala"
+   ],
+   "magias": [
+    "Ayers Rock Sunrise",
+    "Ayers Rock Sunrise",
+    "Beast Rage",
+    "Beast Rage",
+    "Fusion Gate",
+    "Fusion Gate",
+    "Fusion Gate",
+    "Megamorph",
+    "Megamorph",
+    "Wild Nature's Release",
+    "Wild Nature's Release"
+   ],
+   "armadilhas": [
+    "Beast Rising",
+    "Beast Rising",
+    "Fusion Reserve",
+    "Fusion Reserve",
+    "Horn of the Phantom Beast",
+    "Horn of the Phantom Beast"
+   ],
+   "extra": [
+    "Master of Oz",
+    "Master of Oz",
+    "Master of Oz"
+   ],
+   "rituais": [],
+   "historia": {
+    "ordem": 5,
+    "lv": 34,
+    "jogo": "Tag Force",
+    "nome": "Oz: Beast Drama"
+   }
+  }
+ }
+}

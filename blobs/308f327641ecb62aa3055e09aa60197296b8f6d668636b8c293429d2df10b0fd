@@ -1,0 +1,397 @@
+{
+ "personagem": "Jim Crocodile Cook",
+ "era": "GX",
+ "fonte": "Yugipedia - Jim Crocodile Cook's Decks (anime)",
+ "decks": {
+  "Fossil Deck": {
+   "monstros": [
+    "Flint Cragger",
+    "Fossil Dyna Pachycephalo",
+    "Gaia Plate the Earth Giant",
+    "Shell Knight",
+    "Weathering Soldier"
+   ],
+   "magias": [
+    "Fossil Fusion",
+    "Fossil Fusion",
+    "Miracle Rupture",
+    "Pot of Avarice",
+    "Specimen Inspection",
+    "Time Stream",
+    "Time Stream"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Sakuretsu Armor"
+   ],
+   "extra": [
+    "Fossil Dragon Skullgar",
+    "Fossil Dragon Skullgios",
+    "Fossil Machine Skull Buggy",
+    "Fossil Machine Skull Convoy",
+    "Fossil Machine Skull Wagon",
+    "Fossil Warrior Skull Bone",
+    "Fossil Warrior Skull King",
+    "Fossil Warrior Skull Knight"
+   ],
+   "rituais": [],
+   "faltando": [
+    "Sample Fossil",
+    "Uluru's Guardian",
+    "Dowsing Burn",
+    "Fossil Hammer",
+    "Half Life",
+    "Sacred Defense Barrier",
+    "Uluru the Guardian Spirit"
+   ],
+   "fiel": {
+    "monstros": [
+     "Fossil Dyna Pachycephalo",
+     "Fossil Dyna Pachycephalo",
+     "Fossil Dyna Pachycephalo",
+     "Fossil Tusker",
+     "Fossil Tusker",
+     "Fossil Tusker",
+     "Gaia Plate the Earth Giant",
+     "Gaia Plate the Earth Giant",
+     "Gaia Plate the Earth Giant",
+     "Gigantes",
+     "Gigantes",
+     "Gigantes",
+     "Golem Sentry",
+     "Golem Sentry",
+     "Golem Sentry",
+     "Legendary Jujitsu Master",
+     "Legendary Jujitsu Master",
+     "Legendary Jujitsu Master",
+     "Lost Guardian",
+     "Megarock Dragon",
+     "Morphing Jar",
+     "Flint Cragger",
+     "Shell Knight",
+     "Weathering Soldier"
+    ],
+    "magias": [
+     "Card Destruction",
+     "Fossil Fusion",
+     "Fossil Fusion",
+     "Fossil Fusion",
+     "Time Stream"
+    ],
+    "armadilhas": [
+     "Call of the Haunted",
+     "Call of the Haunted",
+     "Gozen Match",
+     "Gozen Match",
+     "Release from Stone",
+     "Release from Stone",
+     "Rivalry of Warlords",
+     "Rivalry of Warlords",
+     "Rock Bombardment",
+     "Rock Bombardment",
+     "Rock Bombardment"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Tag Force - Today's Strongest Deck!"
+   }
+  },
+  "Cenozoic Dragon": {
+   "monstros": [
+    "Ancient Jar",
+    "Ancient Jar",
+    "Ancient Jar",
+    "Haniwa",
+    "Haniwa",
+    "Haniwa",
+    "Pot the Trick",
+    "Pot the Trick",
+    "Pot the Trick",
+    "Golem Sentry",
+    "Golem Sentry",
+    "Golem Sentry",
+    "Lost Guardian",
+    "Manju of the Ten Thousand Hands",
+    "Manju of the Ten Thousand Hands",
+    "Manju of the Ten Thousand Hands",
+    "Megarock Dragon",
+    "Megarock Dragon",
+    "Megarock Dragon",
+    "Morphing Jar",
+    "Senju of the Thousand Hands"
+   ],
+   "magias": [
+    "Advanced Ritual Art",
+    "Advanced Ritual Art",
+    "End of the World",
+    "Fossil Fusion",
+    "Fossil Fusion",
+    "Fulfillment of the Contract",
+    "Heavy Storm",
+    "Metamorphosis",
+    "Mystical Space Typhoon",
+    "Nobleman of Crossout",
+    "Painful Choice",
+    "Premature Burial",
+    "Snatch Steal",
+    "Swords of Revealing Light"
+   ],
+   "armadilhas": [
+    "Bottomless Trap Hole",
+    "Mirror Force",
+    "Ring of Destruction",
+    "Torrential Tribute",
+    "Widespread Ruin"
+   ],
+   "extra": [
+    "Cyber Ogre 2",
+    "Cyber Ogre 2",
+    "Cyber Ogre 2",
+    "Cyber Twin Dragon",
+    "Cyber Twin Dragon",
+    "Cyber Twin Dragon",
+    "Gatling Dragon",
+    "Gatling Dragon",
+    "Gatling Dragon"
+   ],
+   "rituais": [
+    "Demise, King of Armageddon",
+    "Demise, King of Armageddon",
+    "Demise, King of Armageddon"
+   ],
+   "historia": {
+    "ordem": 1,
+    "lv": 8,
+    "jogo": "Tag Force",
+    "nome": "Cenozoic Dragon"
+   }
+  },
+  "Fossil Hunter": {
+   "monstros": [
+    "Golem Sentry",
+    "Golem Sentry",
+    "Golem Sentry",
+    "Great Spirit",
+    "Great Spirit",
+    "Great Spirit",
+    "Guardian Sphinx",
+    "Guardian Sphinx",
+    "Guardian Statue",
+    "Guardian Statue",
+    "Guardian Statue",
+    "Medusa Worm",
+    "Medusa Worm",
+    "Medusa Worm",
+    "Moai Interceptor Cannons",
+    "Moai Interceptor Cannons",
+    "Moai Interceptor Cannons",
+    "Morphing Jar"
+   ],
+   "magias": [
+    "Book of Moon",
+    "Canyon",
+    "Canyon",
+    "Canyon",
+    "Fossil Fusion",
+    "Fossil Fusion",
+    "Fossil Fusion",
+    "Heavy Storm",
+    "Mystical Space Typhoon",
+    "Premature Burial",
+    "Shrink",
+    "Shrink",
+    "Shrink",
+    "Swords of Revealing Light",
+    "Time Stream",
+    "Time Stream"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Dust Tornado",
+    "Dust Tornado",
+    "Ring of Destruction",
+    "Rock Bombardment",
+    "Rock Bombardment",
+    "Staunch Defender",
+    "Staunch Defender"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 11,
+    "jogo": "Tag Force",
+    "nome": "Fossil Hunter"
+   }
+  },
+  "Hello, Brother!": {
+   "monstros": [
+    "Fossil Dyna Pachycephalo",
+    "Gigantes",
+    "Gigantes",
+    "Golem Sentry",
+    "Golem Sentry",
+    "Golem Sentry",
+    "Guardian Sphinx",
+    "Guardian Sphinx",
+    "Legendary Jujitsu Master",
+    "Legendary Jujitsu Master",
+    "Lost Guardian",
+    "Megarock Dragon",
+    "Megarock Dragon",
+    "Megarock Dragon",
+    "Morphing Jar",
+    "Sand Moth",
+    "Sand Moth"
+   ],
+   "magias": [
+    "Acidic Downpour",
+    "Acidic Downpour",
+    "Acidic Downpour",
+    "Card Destruction",
+    "Fossil Fusion",
+    "Fossil Fusion",
+    "Fossil Fusion",
+    "Giant Trunade",
+    "Hand Destruction",
+    "Hand Destruction",
+    "Heavy Storm",
+    "Monster Reborn",
+    "Mystical Space Typhoon",
+    "Premature Burial",
+    "Swords of Revealing Light",
+    "Time Stream"
+   ],
+   "armadilhas": [
+    "Mirror Force",
+    "Release from Stone",
+    "Release from Stone",
+    "Reverse Trap",
+    "Sakuretsu Armor",
+    "Sakuretsu Armor",
+    "Torrential Tribute"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 3,
+    "lv": 19,
+    "jogo": "Tag Force",
+    "nome": "Hello, Brother!"
+   }
+  },
+  "Hard as a Rock": {
+   "monstros": [
+    "Giant Soldier of Stone",
+    "Big Piece Golem",
+    "Big Piece Golem",
+    "Big Piece Golem",
+    "Fossil Tusker",
+    "Fossil Tusker",
+    "Fossil Tusker",
+    "Gaia Plate the Earth Giant",
+    "Gaia Plate the Earth Giant",
+    "Gigastone Omega",
+    "Gigastone Omega",
+    "Lost Guardian",
+    "Lost Guardian",
+    "Medium Piece Golem",
+    "Medium Piece Golem",
+    "Medium Piece Golem",
+    "Megarock Dragon",
+    "Megarock Dragon",
+    "Megarock Dragon",
+    "Small Piece Golem",
+    "Small Piece Golem",
+    "Small Piece Golem",
+    "The Earth - Hex-Sealed Fusion",
+    "The Earth - Hex-Sealed Fusion",
+    "The Earth - Hex-Sealed Fusion"
+   ],
+   "magias": [
+    "Catapult Zone",
+    "Catapult Zone",
+    "Catapult Zone",
+    "Fusion Sage",
+    "Mystical Space Typhoon",
+    "Mystical Space Typhoon",
+    "Pot of Avarice"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Call of the Haunted",
+    "Call of the Haunted",
+    "Release from Stone",
+    "Release from Stone"
+   ],
+   "extra": [
+    "Multiple Piece Golem",
+    "Multiple Piece Golem",
+    "Multiple Piece Golem"
+   ],
+   "rituais": [],
+   "historia": {
+    "ordem": 4,
+    "lv": 36,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Hard as a Rock"
+   }
+  },
+  "Rock Bombardment": {
+   "monstros": [
+    "Fossil Dyna Pachycephalo",
+    "Fossil Dyna Pachycephalo",
+    "Fossil Dyna Pachycephalo",
+    "Gaia Plate the Earth Giant",
+    "Gaia Plate the Earth Giant",
+    "Gaia Plate the Earth Giant",
+    "Gigantes",
+    "Gigantes",
+    "Koa'ki Meiru Boulder",
+    "Koa'ki Meiru Boulder",
+    "Koa'ki Meiru Boulder",
+    "Koa'ki Meiru Guardian",
+    "Koa'ki Meiru Guardian",
+    "Koa'ki Meiru Guardian",
+    "Koa'ki Meiru Prototype",
+    "Koa'ki Meiru Prototype",
+    "Koa'ki Meiru Prototype",
+    "Koa'ki Meiru Sandman",
+    "Koa'ki Meiru Sandman",
+    "Koa'ki Meiru Sandman",
+    "Koa'ki Meiru Wall",
+    "Koa'ki Meiru Wall",
+    "Koa'ki Meiru Wall",
+    "Neo-Spacian Grand Mole",
+    "Revival Golem",
+    "Revival Golem",
+    "Revival Golem"
+   ],
+   "magias": [
+    "Catapult Zone",
+    "Catapult Zone",
+    "Catapult Zone",
+    "Dark Hole",
+    "Diamond Core of Koa'ki Meiru",
+    "Mystical Space Typhoon",
+    "Raigeki",
+    "Terraforming"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Call of the Haunted",
+    "Call of the Haunted",
+    "Dimensional Prison",
+    "Release from Stone"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 5,
+    "lv": 40,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Rock Bombardment"
+   }
+  }
+ }
+}

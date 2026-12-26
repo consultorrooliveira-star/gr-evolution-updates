@@ -1,0 +1,255 @@
+{
+ "personagem": "Bandit Keith",
+ "era": "DM",
+ "fonte": "Yugipedia - Bandit Keith's Decks (anime)",
+ "decks": {
+  "Duelist Kingdom Deck": {
+   "monstros": [
+    "Ancient Tool",
+    "Gatekeeper",
+    "Launcher Spider",
+    "Pendulum Machine",
+    "Sword Slasher",
+    "Slot Machine",
+    "Zoa",
+    "Barrel Dragon",
+    "Blast Sphere",
+    "Metalzoa"
+   ],
+   "magias": [
+    "7 Completed",
+    "7 Completed",
+    "7 Completed",
+    "Stop Defense"
+   ],
+   "armadilhas": [
+    "Time Machine"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Pillager",
+    "Magic Metal Force"
+   ],
+   "fiel": {
+    "monstros": [
+     "Ancient Tool",
+     "Gatekeeper",
+     "Gatekeeper",
+     "Launcher Spider",
+     "Launcher Spider",
+     "Launcher Spider",
+     "Pendulum Machine",
+     "Pendulum Machine",
+     "Slot Machine",
+     "Slot Machine",
+     "Slot Machine",
+     "Sword Slasher",
+     "Sword Slasher",
+     "Zoa",
+     "Zoa",
+     "Zoa",
+     "Barrel Dragon",
+     "Barrel Dragon",
+     "Barrel Dragon",
+     "Blast Sphere",
+     "Blast Sphere",
+     "Metalzoa"
+    ],
+    "magias": [
+     "7 Completed",
+     "7 Completed",
+     "7 Completed",
+     "Mausoleum of the Emperor",
+     "Mausoleum of the Emperor",
+     "Mausoleum of the Emperor",
+     "Mystical Space Typhoon",
+     "Stop Defense",
+     "Swing of Memories",
+     "Terraforming",
+     "Terraforming",
+     "Terraforming"
+    ],
+    "armadilhas": [
+     "Birthright",
+     "Metalmorph",
+     "Metalmorph",
+     "Metalmorph",
+     "Time Machine",
+     "Time Machine"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "Zera to Infinity": {
+   "monstros": [
+    "Ground Attacker Bugroth",
+    "Ground Attacker Bugroth",
+    "Ground Attacker Bugroth",
+    "Mechanicalchaser",
+    "Mechanicalchaser",
+    "Mechanicalchaser",
+    "Megasonic Eye",
+    "Seiyaryu",
+    "Yaiba Robo",
+    "Yaiba Robo",
+    "Yaiba Robo",
+    "Adhesive Explosive",
+    "Blast Sphere",
+    "Blast Sphere",
+    "Blast Sphere",
+    "Cyber Jar",
+    "Machine King",
+    "Machine King"
+   ],
+   "magias": [
+    "Advanced Ritual Art",
+    "Allure of Darkness",
+    "Curse of Fiend",
+    "Curse of Fiend",
+    "Graceful Charity",
+    "Machine Conversion Factory",
+    "Machine Conversion Factory",
+    "Machine Conversion Factory",
+    "Soul Taker",
+    "Stop Defense",
+    "Tribute to the Doomed",
+    "Tribute to the Doomed",
+    "Tribute to the Doomed",
+    "Zera Ritual",
+    "Zera Ritual",
+    "Zera Ritual"
+   ],
+   "armadilhas": [
+    "Magic Jammer",
+    "Seven Tools of the Bandit",
+    "Solemn Judgment"
+   ],
+   "extra": [],
+   "rituais": [
+    "Zera the Mant",
+    "Zera the Mant",
+    "Zera the Mant"
+   ],
+   "historia": {
+    "ordem": 1,
+    "lv": 31,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Zera to Infinity"
+   }
+  },
+  "Machine Mayhem": {
+   "monstros": [
+    "Gradius",
+    "Gradius",
+    "Gradius",
+    "Launcher Spider",
+    "Mechanicalchaser",
+    "Mechanicalchaser",
+    "Mechanicalchaser",
+    "Pendulum Machine",
+    "Robotic Knight",
+    "Robotic Knight",
+    "Robotic Knight",
+    "Slot Machine",
+    "Zoa",
+    "Barrel Dragon",
+    "Barrel Dragon",
+    "Blast Sphere",
+    "Blast Sphere",
+    "Blast Sphere",
+    "Metalzoa",
+    "Sangan"
+   ],
+   "magias": [
+    "7 Completed",
+    "7 Completed",
+    "Dark Factory of Mass Production",
+    "Fissure",
+    "Germ Infection",
+    "Graceful Charity",
+    "Limiter Removal",
+    "Machine Conversion Factory",
+    "Machine Conversion Factory",
+    "Pot of Greed",
+    "Scapegoat",
+    "Scapegoat",
+    "Stop Defense",
+    "Tribute Doll",
+    "Tribute Doll"
+   ],
+   "armadilhas": [
+    "Metalmorph",
+    "Metalmorph",
+    "Time Machine",
+    "Time Machine"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 42,
+    "jogo": "Nightmare Troubadour",
+    "nome": "Machine Mayhem"
+   }
+  },
+  "Armed Metal Zoa": {
+   "monstros": [
+    "Ancient Tool",
+    "Gatekeeper",
+    "Gatekeeper",
+    "Launcher Spider",
+    "Launcher Spider",
+    "Launcher Spider",
+    "Pendulum Machine",
+    "Pendulum Machine",
+    "Slot Machine",
+    "Slot Machine",
+    "Slot Machine",
+    "Sword Slasher",
+    "Sword Slasher",
+    "Zoa",
+    "Zoa",
+    "Zoa",
+    "Barrel Dragon",
+    "Barrel Dragon",
+    "Barrel Dragon",
+    "Blast Sphere",
+    "Blast Sphere",
+    "Metalzoa"
+   ],
+   "magias": [
+    "7 Completed",
+    "7 Completed",
+    "7 Completed",
+    "Mausoleum of the Emperor",
+    "Mausoleum of the Emperor",
+    "Mausoleum of the Emperor",
+    "Mystical Space Typhoon",
+    "Stop Defense",
+    "Swing of Memories",
+    "Terraforming",
+    "Terraforming",
+    "Terraforming"
+   ],
+   "armadilhas": [
+    "Birthright",
+    "Metalmorph",
+    "Metalmorph",
+    "Metalmorph",
+    "Time Machine",
+    "Time Machine"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 3,
+    "lv": 50,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Armed Metal Zoa"
+   }
+  }
+ }
+}

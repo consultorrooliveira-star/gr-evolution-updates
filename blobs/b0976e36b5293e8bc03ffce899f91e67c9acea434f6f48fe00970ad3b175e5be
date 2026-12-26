@@ -1,0 +1,333 @@
+{
+ "personagem": "Bastion Misawa",
+ "era": "GX",
+ "fonte": "Yugipedia - Bastion Misawa's Decks (anime)",
+ "decks": {
+  "Earth Deck": {
+   "monstros": [],
+   "magias": [],
+   "armadilhas": [],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Conduction Warrior Linear Magnum ±",
+    "Magnet Warrior Ω－",
+    "Magnet Warrior Σ－",
+    "Magnet Warrior Σ＋",
+    "Magnet Conductor Plus",
+    "Power Off",
+    "Magnet Force Minus",
+    "One Hundred Thousand Gauss"
+   ],
+   "fiel": {
+    "monstros": [
+     "Gene-Warped Warwolf",
+     "Gene-Warped Warwolf",
+     "Gene-Warped Warwolf",
+     "Giant Soldier of Stone",
+     "Giant Soldier of Stone",
+     "Giant Soldier of Stone",
+     "Skull Dog Marron",
+     "Skull Dog Marron",
+     "Skull Dog Marron",
+     "The Dragon Dwelling in the Cave",
+     "The Dragon Dwelling in the Cave",
+     "The Dragon Dwelling in the Cave",
+     "Breaker the Magical Warrior"
+    ],
+    "magias": [
+     "Berserker Soul",
+     "Fissure",
+     "Giant Trunade",
+     "Gold Sarcophagus",
+     "Heart of the Underdog",
+     "Heart of the Underdog",
+     "Heart of the Underdog",
+     "Heavy Storm",
+     "Monster Reborn",
+     "Mystical Space Typhoon",
+     "Premature Burial",
+     "Raigeki",
+     "Smashing Ground"
+    ],
+    "armadilhas": [
+     "Mirror Force",
+     "Torrential Tribute"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Tag Force - Dueling Soul"
+   }
+  },
+  "Invasion of Flames": {
+   "monstros": [
+    "A-Team: Trap Disposal Unit",
+    "A-Team: Trap Disposal Unit",
+    "Iron Blacksmith Kotetsu",
+    "Iron Blacksmith Kotetsu",
+    "Little Chimera",
+    "Little Chimera",
+    "Little Chimera",
+    "Raging Flame Sprite",
+    "Raging Flame Sprite",
+    "Raging Flame Sprite",
+    "UFO Turtle",
+    "UFO Turtle",
+    "Ultimate Baseball Kid",
+    "Ultimate Baseball Kid",
+    "Ultimate Baseball Kid"
+   ],
+   "magias": [
+    "Dark Hole",
+    "Heavy Storm",
+    "Level Limit - Area B",
+    "Level Limit - Area B",
+    "Mage Power",
+    "Molten Destruction",
+    "Molten Destruction",
+    "Mystical Space Typhoon",
+    "Premature Burial",
+    "Swords of Revealing Light",
+    "Twin Swords of Flashing Light - Tryce",
+    "Twin Swords of Flashing Light - Tryce",
+    "United We Stand"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Gravity Bind",
+    "Gravity Bind",
+    "Magic Jammer",
+    "Raigeki Break",
+    "Raigeki Break",
+    "Seven Tools of the Bandit",
+    "Solemn Judgment",
+    "Solemn Judgment",
+    "Spiritual Fire Art - Kurenai"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 8,
+    "jogo": "Tag Force",
+    "nome": "Invasion of Flames"
+   }
+  },
+  "Intro Level": {
+   "monstros": [
+    "Abaki",
+    "Abaki",
+    "Abaki",
+    "Fox Fire",
+    "Fox Fire",
+    "Goka, the Pyre of Malice",
+    "Goka, the Pyre of Malice",
+    "Goka, the Pyre of Malice",
+    "Pyramid Turtle",
+    "Pyramid Turtle",
+    "Pyramid Turtle",
+    "Solar Flare Dragon",
+    "Solar Flare Dragon",
+    "Solar Flare Dragon",
+    "The Thing in the Crater",
+    "The Thing in the Crater",
+    "UFO Turtle",
+    "UFO Turtle",
+    "UFO Turtle"
+   ],
+   "magias": [
+    "Book of Life",
+    "Book of Life",
+    "Book of Life",
+    "Heavy Storm",
+    "Mage Power",
+    "Mist Body",
+    "Mist Body",
+    "Mystical Space Typhoon",
+    "Pot of Avarice",
+    "Premature Burial",
+    "Rush Recklessly",
+    "Rush Recklessly",
+    "Shrink",
+    "Shrink",
+    "Snatch Steal",
+    "United We Stand"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Mirror Force",
+    "Ring of Destruction",
+    "Spiritual Earth Art - Kurogane",
+    "Spiritual Fire Art - Kurenai"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 29,
+    "jogo": "Tag Force",
+    "nome": "Intro Level"
+   }
+  },
+  "Brilliant Radiance": {
+   "monstros": [
+    "Blade Knight",
+    "Blade Knight",
+    "Copycat",
+    "Disciple of the Forbidden Spell",
+    "Disciple of the Forbidden Spell",
+    "Disciple of the Forbidden Spell",
+    "Electromagnetic Bagworm",
+    "Freed the Brave Wanderer",
+    "Freed the Brave Wanderer",
+    "Jowgen the Spiritualist",
+    "Jowgen the Spiritualist",
+    "Kaiser Glider",
+    "Kaiser Glider",
+    "Marshmallon",
+    "Ninja Grandmaster Sasuke",
+    "Ninja Grandmaster Sasuke",
+    "Reflect Bounder",
+    "White Magician Pikeru"
+   ],
+   "magias": [
+    "Heavy Storm",
+    "Lightning Vortex",
+    "Luminous Spark",
+    "Luminous Spark",
+    "Mystical Space Typhoon",
+    "Pot of Greed",
+    "Special Hurricane",
+    "Special Hurricane",
+    "Swords of Revealing Light"
+   ],
+   "armadilhas": [
+    "Bottomless Trap Hole",
+    "Bottomless Trap Hole",
+    "Magic Jammer",
+    "Magic Jammer",
+    "Non-Fusion Area",
+    "Non-Fusion Area",
+    "Really Eternal Rest",
+    "Seven Tools of the Bandit",
+    "Seven Tools of the Bandit",
+    "Torrential Tribute",
+    "Widespread Ruin",
+    "Widespread Ruin"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 3,
+    "lv": 32,
+    "jogo": "Tag Force",
+    "nome": "Brilliant Radiance"
+   }
+  },
+  "Water of Tranquility": {
+   "monstros": [
+    "Abyss Soldier",
+    "Abyss Soldier",
+    "Bitelon",
+    "Bitelon",
+    "Bitelon",
+    "Hydrogeddon",
+    "Hydrogeddon",
+    "Hydrogeddon",
+    "Nightmare Penguin",
+    "Nightmare Penguin",
+    "Nightmare Penguin",
+    "Oxygeddon",
+    "Oxygeddon",
+    "Oxygeddon",
+    "Penguin Soldier",
+    "Penguin Soldier",
+    "Star Boy",
+    "Star Boy",
+    "Tribe-Infecting Virus",
+    "Water Dragon"
+   ],
+   "magias": [
+    "Bonding - H2O",
+    "Bonding - H2O",
+    "Book of Moon",
+    "Heavy Storm",
+    "Lightning Vortex",
+    "Mystical Space Typhoon",
+    "Pot of Avarice",
+    "Pot of Greed",
+    "Premature Burial",
+    "Snatch Steal",
+    "Umiiruka",
+    "Umiiruka",
+    "Umiiruka"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Dust Tornado",
+    "Dust Tornado",
+    "Spiritual Water Art - Aoi",
+    "Torrential Tribute"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 4,
+    "lv": 37,
+    "jogo": "Tag Force",
+    "nome": "Water of Tranquility"
+   }
+  },
+  "Enveloping Darkness": {
+   "monstros": [
+    "Luster Dragon",
+    "Luster Dragon",
+    "Luster Dragon",
+    "Mad Dog of Darkness",
+    "Mad Dog of Darkness",
+    "Mad Dog of Darkness",
+    "Caius the Shadow Monarch",
+    "Caius the Shadow Monarch",
+    "Caius the Shadow Monarch",
+    "Dark Simorgh",
+    "Dark Simorgh",
+    "Dark Simorgh",
+    "Manju of the Ten Thousand Hands",
+    "Manju of the Ten Thousand Hands",
+    "Manju of the Ten Thousand Hands",
+    "Sonic Bird",
+    "Sonic Bird",
+    "Sonic Bird"
+   ],
+   "magias": [
+    "Advanced Ritual Art",
+    "Heavy Storm",
+    "Monster Reborn",
+    "Mystic Plasma Zone",
+    "Mystic Plasma Zone",
+    "Mystical Space Typhoon",
+    "Premature Burial"
+   ],
+   "armadilhas": [
+    "Anti-Spell Fragrance",
+    "Anti-Spell Fragrance",
+    "Anti-Spell Fragrance",
+    "Dark Spirit Art - Greed",
+    "Final Attack Orders",
+    "Final Attack Orders",
+    "Mirror Force",
+    "Spirit Barrier",
+    "Spirit Barrier",
+    "Torrential Tribute"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 5,
+    "lv": 44,
+    "jogo": "Tag Force",
+    "nome": "Enveloping Darkness"
+   }
+  }
+ }
+}

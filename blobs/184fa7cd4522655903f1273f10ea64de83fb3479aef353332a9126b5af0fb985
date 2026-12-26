@@ -1,0 +1,278 @@
+{
+ "personagem": "Marcel Bonaparte",
+ "era": "GX",
+ "fonte": "Yugipedia - Marcel Bonaparte's Decks (anime)",
+ "decks": {
+  "Exodia Deck": {
+   "monstros": [
+    "Left Arm of the Forbidden One",
+    "Left Leg of the Forbidden One",
+    "Right Arm of the Forbidden One",
+    "Right Leg of the Forbidden One",
+    "Exodia the Forbidden One",
+    "Mad Reloader"
+   ],
+   "magias": [
+    "Pot of Avarice",
+    "Reload"
+   ],
+   "armadilhas": [
+    "Break the Seal",
+    "Break the Seal"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Alexandrite Dragon",
+     "Alexandrite Dragon",
+     "Alexandrite Dragon",
+     "Armored Zombie",
+     "Armored Zombie",
+     "Dragon Zombie",
+     "Dragon Zombie",
+     "Dragon Zombie",
+     "Gemini Elf",
+     "Gemini Elf",
+     "Gemini Elf",
+     "Gene-Warped Warwolf",
+     "Gene-Warped Warwolf",
+     "Gene-Warped Warwolf",
+     "Ghoul with an Appetite",
+     "Ghoul with an Appetite",
+     "Ghoul with an Appetite",
+     "Left Arm of the Forbidden One",
+     "Left Leg of the Forbidden One",
+     "Master Kyonshee",
+     "Master Kyonshee",
+     "Master Kyonshee",
+     "Right Arm of the Forbidden One",
+     "Right Leg of the Forbidden One",
+     "Vorse Raider",
+     "Vorse Raider",
+     "Vorse Raider",
+     "Exodia the Forbidden One",
+     "Left Arm of the Forbidden One",
+     "Left Leg of the Forbidden One",
+     "Right Arm of the Forbidden One",
+     "Right Leg of the Forbidden One",
+     "Exodia the Forbidden One",
+     "Mad Reloader"
+    ],
+    "magias": [
+     "Heart of the Underdog",
+     "Heart of the Underdog",
+     "Heart of the Underdog",
+     "Pot of Avarice",
+     "Reload"
+    ],
+    "armadilhas": [
+     "Break the Seal"
+    ],
+    "extra": [
+     "Dragonecro Nethersoul Dragon",
+     "Dragonecro Nethersoul Dragon",
+     "Dragonecro Nethersoul Dragon",
+     "First of the Dragons",
+     "First of the Dragons",
+     "First of the Dragons"
+    ],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "Sacred Beast Deck": {
+   "monstros": [
+    "Chaos Core",
+    "Dark Summoning Beast",
+    "Hamon, Lord of Striking Thunder",
+    "Phantom of Chaos",
+    "Raviel, Lord of Phantasms",
+    "Uria, Lord of Searing Flames"
+   ],
+   "magias": [
+    "Dimension Fusion Destruction",
+    "Chaos Form"
+   ],
+   "armadilhas": [
+    "Chaos Burst"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Dark Shrine Bribery",
+    "Immortal Class",
+    "Chaos Phantasm Armityle"
+   ],
+   "fiel": {
+    "monstros": [
+     "Battle Fader",
+     "Battle Fader",
+     "Battle Fader",
+     "Hamon, Lord of Striking Thunder",
+     "Hamon, Lord of Striking Thunder",
+     "Hamon, Lord of Striking Thunder",
+     "Necro Defender",
+     "Necro Defender",
+     "Necro Defender",
+     "Phantom of Chaos",
+     "Phantom of Chaos",
+     "Phantom of Chaos",
+     "Raviel, Lord of Phantasms",
+     "Raviel, Lord of Phantasms",
+     "Raviel, Lord of Phantasms",
+     "Uria, Lord of Searing Flames",
+     "Uria, Lord of Searing Flames",
+     "Uria, Lord of Searing Flames"
+    ],
+    "magias": [
+     "Graceful Charity",
+     "Graceful Charity",
+     "Graceful Charity",
+     "Messenger of Peace",
+     "Messenger of Peace",
+     "Messenger of Peace",
+     "Supply Squad",
+     "Supply Squad",
+     "Supply Squad"
+    ],
+    "armadilhas": [
+     "Chaos Burst",
+     "Coffin Seller",
+     "Coffin Seller",
+     "Coffin Seller",
+     "Dark Bribe",
+     "DNA Surgery",
+     "DNA Surgery",
+     "DNA Surgery",
+     "Metal Reflect Slime",
+     "Metal Reflect Slime",
+     "Metal Reflect Slime",
+     "Stronghold the Moving Fortress",
+     "Stronghold the Moving Fortress",
+     "Stronghold the Moving Fortress",
+     "Swamp Mirrorer",
+     "Swamp Mirrorer",
+     "Swamp Mirrorer"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "The Advent of Exodia": {
+   "monstros": [
+    "Alexandrite Dragon",
+    "Alexandrite Dragon",
+    "Alexandrite Dragon",
+    "Armored Zombie",
+    "Armored Zombie",
+    "Dragon Zombie",
+    "Dragon Zombie",
+    "Dragon Zombie",
+    "Gemini Elf",
+    "Gemini Elf",
+    "Gemini Elf",
+    "Gene-Warped Warwolf",
+    "Gene-Warped Warwolf",
+    "Gene-Warped Warwolf",
+    "Ghoul with an Appetite",
+    "Ghoul with an Appetite",
+    "Ghoul with an Appetite",
+    "Left Arm of the Forbidden One",
+    "Left Leg of the Forbidden One",
+    "Master Kyonshee",
+    "Master Kyonshee",
+    "Master Kyonshee",
+    "Right Arm of the Forbidden One",
+    "Right Leg of the Forbidden One",
+    "Vorse Raider",
+    "Vorse Raider",
+    "Vorse Raider",
+    "Exodia the Forbidden One"
+   ],
+   "magias": [
+    "Heart of the Underdog",
+    "Heart of the Underdog",
+    "Heart of the Underdog"
+   ],
+   "armadilhas": [],
+   "extra": [
+    "Dragonecro Nethersoul Dragon",
+    "Dragonecro Nethersoul Dragon",
+    "Dragonecro Nethersoul Dragon",
+    "First of the Dragons",
+    "First of the Dragons",
+    "First of the Dragons"
+   ],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 33,
+    "jogo": "Legacy of the Duelist",
+    "nome": "The Advent of Exodia"
+   }
+  },
+  "Phantasm Armityle": {
+   "monstros": [
+    "Battle Fader",
+    "Battle Fader",
+    "Battle Fader",
+    "Hamon, Lord of Striking Thunder",
+    "Hamon, Lord of Striking Thunder",
+    "Hamon, Lord of Striking Thunder",
+    "Necro Defender",
+    "Necro Defender",
+    "Necro Defender",
+    "Phantom of Chaos",
+    "Phantom of Chaos",
+    "Phantom of Chaos",
+    "Raviel, Lord of Phantasms",
+    "Raviel, Lord of Phantasms",
+    "Raviel, Lord of Phantasms",
+    "Uria, Lord of Searing Flames",
+    "Uria, Lord of Searing Flames",
+    "Uria, Lord of Searing Flames"
+   ],
+   "magias": [
+    "Graceful Charity",
+    "Graceful Charity",
+    "Graceful Charity",
+    "Messenger of Peace",
+    "Messenger of Peace",
+    "Messenger of Peace",
+    "Supply Squad",
+    "Supply Squad",
+    "Supply Squad"
+   ],
+   "armadilhas": [
+    "Chaos Burst",
+    "Coffin Seller",
+    "Coffin Seller",
+    "Coffin Seller",
+    "Dark Bribe",
+    "DNA Surgery",
+    "DNA Surgery",
+    "DNA Surgery",
+    "Metal Reflect Slime",
+    "Metal Reflect Slime",
+    "Metal Reflect Slime",
+    "Stronghold the Moving Fortress",
+    "Stronghold the Moving Fortress",
+    "Stronghold the Moving Fortress",
+    "Swamp Mirrorer",
+    "Swamp Mirrorer",
+    "Swamp Mirrorer"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 48,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Phantasm Armityle"
+   }
+  }
+ }
+}

@@ -1,0 +1,273 @@
+{
+ "personagem": "Tea Gardner",
+ "era": "DM",
+ "fonte": "Yugipedia - Tea Gardner's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Fairy's Gift",
+    "Happy Lover",
+    "Petit Angel",
+    "Petit Angel",
+    "Shining Friendship",
+    "Magician of Faith"
+   ],
+   "magias": [
+    "Breath of Light",
+    "De-Spell",
+    "Elf's Light",
+    "Silver Bow and Arrow"
+   ],
+   "armadilhas": [
+    "Waboku"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Dark Magician",
+     "Mokey Mokey",
+     "Mokey Mokey",
+     "Mokey Mokey",
+     "Petit Moth",
+     "Petit Moth",
+     "Red Archery Girl",
+     "Red Archery Girl",
+     "Skull Servant",
+     "Skull Servant",
+     "Dancing Fairy",
+     "Dark Magician Girl",
+     "Dark Magician Girl",
+     "Des Koala",
+     "Magician of Faith",
+     "Magician of Faith",
+     "Penguin Knight",
+     "Skelengel",
+     "Skelengel",
+     "Skelengel",
+     "Fairy's Gift",
+     "Happy Lover",
+     "Petit Angel"
+    ],
+    "magias": [
+     "Breath of Light",
+     "Breath of Light",
+     "De-Spell",
+     "De-Spell",
+     "Elf's Light",
+     "Elf's Light",
+     "Offerings to the Doomed",
+     "Rain of Mercy",
+     "Rain of Mercy",
+     "Silver Bow and Arrow"
+    ],
+    "armadilhas": [
+     "Gift of The Mystical Elf",
+     "Gift of The Mystical Elf",
+     "Pikeru's Circle of Enchantment",
+     "Pikeru's Circle of Enchantment",
+     "Solemn Wishes",
+     "Solemn Wishes",
+     "Waboku"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Nightmare Troubadour - Magic Stage!"
+   }
+  },
+  "Deck 2": {
+   "monstros": [
+    "Ancient Elf",
+    "Gemini Elf",
+    "Petit Angel",
+    "Dark Magician Girl",
+    "Fire Sorcerer",
+    "Maha Vailo",
+    "Skelengel"
+   ],
+   "magias": [
+    "Graceful Charity",
+    "Magic Formula",
+    "Mystical Space Typhoon",
+    "Offerings to the Doomed",
+    "Polymerization",
+    "Pot of Greed",
+    "Sage's Stone"
+   ],
+   "armadilhas": [
+    "Michizure",
+    "Mirror Force"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Dark Magician",
+     "Fairy's Gift",
+     "Dark Magician Girl",
+     "Dark Magician Girl",
+     "Dark Magician Girl",
+     "Fire Sorcerer",
+     "Magical Exemplar",
+     "Magical Exemplar",
+     "Magical Exemplar",
+     "Magician's Valkyria",
+     "Magician's Valkyria",
+     "Magician's Valkyria",
+     "Maha Vailo",
+     "Skilled Dark Magician",
+     "Skilled Dark Magician",
+     "Skilled Dark Magician",
+     "Summoner Monk"
+    ],
+    "magias": [
+     "Bound Wand",
+     "Instant Fusion",
+     "Instant Fusion",
+     "Instant Fusion",
+     "Magic Formula",
+     "Magic Formula",
+     "Magical Citadel of Endymion",
+     "Magical Citadel of Endymion",
+     "Magical Citadel of Endymion",
+     "One-Shot Wand",
+     "Sage's Stone",
+     "Sage's Stone",
+     "Spell Power Grasp",
+     "Spell Power Grasp",
+     "Spell Power Grasp",
+     "Transmodify",
+     "Transmodify",
+     "Wonder Wand"
+    ],
+    "armadilhas": [
+     "Magician's Circle",
+     "Magician's Circle",
+     "Magician's Circle",
+     "Pitch-Black Power Stone",
+     "Pitch-Black Power Stone"
+    ],
+    "extra": [
+     "Musician King",
+     "Musician King",
+     "Musician King"
+    ],
+    "rituais": [],
+    "fonte": "Tag Force - Sage's Stone - The End"
+   }
+  },
+  "Dance Groove": {
+   "monstros": [
+    "Dark Magician",
+    "Mokey Mokey",
+    "Mokey Mokey",
+    "Mokey Mokey",
+    "Petit Moth",
+    "Petit Moth",
+    "Red Archery Girl",
+    "Red Archery Girl",
+    "Skull Servant",
+    "Skull Servant",
+    "Dancing Fairy",
+    "Dark Magician Girl",
+    "Dark Magician Girl",
+    "Des Koala",
+    "Magician of Faith",
+    "Magician of Faith",
+    "Penguin Knight",
+    "Skelengel",
+    "Skelengel",
+    "Skelengel"
+   ],
+   "magias": [
+    "Breath of Light",
+    "Breath of Light",
+    "De-Spell",
+    "De-Spell",
+    "Elf's Light",
+    "Elf's Light",
+    "Offerings to the Doomed",
+    "Rain of Mercy",
+    "Rain of Mercy",
+    "Silver Bow and Arrow"
+   ],
+   "armadilhas": [
+    "Gift of The Mystical Elf",
+    "Gift of The Mystical Elf",
+    "Pikeru's Circle of Enchantment",
+    "Pikeru's Circle of Enchantment",
+    "Solemn Wishes",
+    "Solemn Wishes",
+    "Waboku"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 21,
+    "jogo": "Nightmare Troubadour",
+    "nome": "Dance Groove"
+   }
+  },
+  "Sage's Stone - Third Act": {
+   "monstros": [
+    "Dark Magician",
+    "Fairy's Gift",
+    "Dark Magician Girl",
+    "Dark Magician Girl",
+    "Fire Sorcerer",
+    "Fire Sorcerer",
+    "Magical Exemplar",
+    "Magical Exemplar",
+    "Magical Exemplar",
+    "Magician's Valkyria",
+    "Magician's Valkyria",
+    "Magician's Valkyria",
+    "Maha Vailo",
+    "Maha Vailo",
+    "Skilled Dark Magician",
+    "Skilled Dark Magician",
+    "Skilled Dark Magician",
+    "Summoner Monk"
+   ],
+   "magias": [
+    "Bound Wand",
+    "Bound Wand",
+    "Bound Wand",
+    "Instant Fusion",
+    "Magic Formula",
+    "Magic Formula",
+    "Magical Citadel of Endymion",
+    "Magical Citadel of Endymion",
+    "Magical Citadel of Endymion",
+    "One-Shot Wand",
+    "One-Shot Wand",
+    "Sage's Stone",
+    "Sage's Stone",
+    "Spell Power Grasp",
+    "Spell Power Grasp",
+    "Spell Power Grasp",
+    "Transmodify",
+    "Transmodify",
+    "Wonder Wand",
+    "Wonder Wand"
+   ],
+   "armadilhas": [
+    "Pitch-Black Power Stone",
+    "Pitch-Black Power Stone"
+   ],
+   "extra": [
+    "Musician King"
+   ],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 33,
+    "jogo": "Tag Force",
+    "nome": "Sage's Stone - Third Act"
+   }
+  }
+ }
+}

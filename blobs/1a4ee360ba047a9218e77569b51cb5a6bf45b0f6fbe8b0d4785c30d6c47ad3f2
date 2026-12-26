@@ -1,0 +1,129 @@
+{
+ "personagem": "Espa Roba",
+ "era": "DM",
+ "fonte": "Yugipedia - Espa Roba's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Cyber Raider",
+    "Serpent Night Dragon",
+    "Jinzo",
+    "Reflect Bounder",
+    "The Fiend Megacyber"
+   ],
+   "magias": [
+    "Amplifier",
+    "Mesmeric Control",
+    "Mind Control"
+   ],
+   "armadilhas": [],
+   "extra": [],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "The Illusory Gentleman",
+     "The Illusory Gentleman",
+     "Big Eye",
+     "Big Eye",
+     "Cyber Raider",
+     "Cyber Raider",
+     "Cyber Raider",
+     "Hiro's Shadow Scout",
+     "Hiro's Shadow Scout",
+     "Hiro's Shadow Scout",
+     "Jinzo",
+     "Jinzo #7",
+     "Jinzo #7",
+     "Magician of Faith",
+     "Magician of Faith",
+     "Reflect Bounder",
+     "The Fiend Megacyber",
+     "Serpent Night Dragon",
+     "Jinzo",
+     "Reflect Bounder"
+    ],
+    "magias": [
+     "Amplifier",
+     "Amplifier",
+     "Mesmeric Control",
+     "Mesmeric Control",
+     "Mesmeric Control",
+     "Mind Control",
+     "Mind Control",
+     "Mind Control",
+     "Mind Wipe",
+     "Mind Wipe",
+     "Pot of Greed",
+     "Senri Eye",
+     "Senri Eye"
+    ],
+    "armadilhas": [
+     "Altar for Tribute",
+     "Altar for Tribute",
+     "Mind Haxorz",
+     "Mind Haxorz",
+     "The Eye of Truth",
+     "The Eye of Truth",
+     "The Eye of Truth"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Nightmare Troubadour - Cyber Energy"
+   }
+  },
+  "ESP Deck": {
+   "monstros": [
+    "The Illusory Gentleman",
+    "The Illusory Gentleman",
+    "The Illusory Gentleman",
+    "Big Eye",
+    "Cyber Raider",
+    "Cyber Raider",
+    "Cyber Raider",
+    "Hiro's Shadow Scout",
+    "Hiro's Shadow Scout",
+    "Jinzo",
+    "Jinzo #7",
+    "Jinzo #7",
+    "Magician of Faith",
+    "Magician of Faith",
+    "Reflect Bounder",
+    "The Fiend Megacyber",
+    "The Fiend Megacyber"
+   ],
+   "magias": [
+    "Amplifier",
+    "Amplifier",
+    "Gift of the Martyr",
+    "Mesmeric Control",
+    "Mesmeric Control",
+    "Mind Control",
+    "Mind Control",
+    "Mind Control",
+    "Mind Wipe",
+    "Mind Wipe",
+    "Mystical Space Typhoon",
+    "Pot of Greed",
+    "Senri Eye",
+    "Senri Eye"
+   ],
+   "armadilhas": [
+    "Altar for Tribute",
+    "Altar for Tribute",
+    "Mind Haxorz",
+    "Mind Haxorz",
+    "The Eye of Truth",
+    "The Eye of Truth"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 28,
+    "jogo": "Nightmare Troubadour",
+    "nome": "ESP Deck"
+   }
+  }
+ }
+}

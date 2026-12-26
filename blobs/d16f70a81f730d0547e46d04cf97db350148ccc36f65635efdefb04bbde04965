@@ -1,0 +1,134 @@
+{
+ "personagem": "Alister",
+ "era": "DM",
+ "fonte": "Yugipedia - Alister's Decks (anime)",
+ "decks": {
+  "Army Deck": {
+   "monstros": [
+    "Cyber Soldier of Darkworld",
+    "Science Soldier",
+    "Spell Canceller"
+   ],
+   "magias": [
+    "Emergency Provisions",
+    "The Seal of Orichalcos"
+   ],
+   "armadilhas": [],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Air Fortress Ziggurat",
+    "KC-1 Crayton",
+    "Kinetic Soldier",
+    "Junk Dealer",
+    "Sky Union",
+    "Toy Robot Box",
+    "Soldier Revolt",
+    "Tank Corps"
+   ],
+   "fiel": {
+    "monstros": [
+     "Cyber Soldier of Darkworld",
+     "Cyber Soldier of Darkworld",
+     "Cyber Soldier of Darkworld",
+     "Science Soldier",
+     "Science Soldier",
+     "Science Soldier",
+     "Backup Warrior",
+     "Backup Warrior",
+     "Backup Warrior",
+     "Cipher Soldier",
+     "Cipher Soldier",
+     "Cipher Soldier",
+     "Dynatherium",
+     "Dynatherium",
+     "Rescue Warrior",
+     "Rescue Warrior",
+     "Rescue Warrior",
+     "Search Striker",
+     "Search Striker",
+     "Search Striker",
+     "Spell Canceller",
+     "Spell Canceller",
+     "Tactical Espionage Expert",
+     "Tactical Espionage Expert",
+     "Spell Canceller"
+    ],
+    "magias": [
+     "Emergency Provisions",
+     "Monster Reborn",
+     "Monster Reborn",
+     "Monster Reborn",
+     "Pot of Greed",
+     "Terraforming",
+     "Terraforming",
+     "The Seal of Orichalcos",
+     "The Seal of Orichalcos",
+     "The Seal of Orichalcos",
+     "Emergency Provisions"
+    ],
+    "armadilhas": [
+     "Royal Decree",
+     "Royal Decree",
+     "Royal Decree"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "Soldiers of Orichalcos": {
+   "monstros": [
+    "Cyber Soldier of Darkworld",
+    "Cyber Soldier of Darkworld",
+    "Cyber Soldier of Darkworld",
+    "Science Soldier",
+    "Science Soldier",
+    "Science Soldier",
+    "Backup Warrior",
+    "Backup Warrior",
+    "Backup Warrior",
+    "Cipher Soldier",
+    "Cipher Soldier",
+    "Cipher Soldier",
+    "Dynatherium",
+    "Dynatherium",
+    "Rescue Warrior",
+    "Rescue Warrior",
+    "Rescue Warrior",
+    "Search Striker",
+    "Search Striker",
+    "Search Striker",
+    "Spell Canceller",
+    "Spell Canceller",
+    "Tactical Espionage Expert",
+    "Tactical Espionage Expert"
+   ],
+   "magias": [
+    "Emergency Provisions",
+    "Monster Reborn",
+    "Monster Reborn",
+    "Monster Reborn",
+    "Pot of Greed",
+    "Terraforming",
+    "Terraforming",
+    "The Seal of Orichalcos",
+    "The Seal of Orichalcos",
+    "The Seal of Orichalcos"
+   ],
+   "armadilhas": [
+    "Royal Decree",
+    "Royal Decree",
+    "Royal Decree"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 29,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Soldiers of Orichalcos"
+   }
+  }
+ }
+}

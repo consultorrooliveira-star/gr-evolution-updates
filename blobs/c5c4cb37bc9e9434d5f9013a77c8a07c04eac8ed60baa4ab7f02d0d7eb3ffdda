@@ -1,0 +1,453 @@
+{
+ "personagem": "Ishizu Ishtar",
+ "era": "DM",
+ "fonte": "Yugipedia - Ishizu Ishtar's Decks (anime)",
+ "decks": {
+  "Deck 1": {
+   "monstros": [
+    "Agido",
+    "Kelbek",
+    "Keldo",
+    "Mudora"
+   ],
+   "magias": [
+    "Monster Reborn",
+    "Spell Reproduction",
+    "Swords of Revealing Light"
+   ],
+   "armadilhas": [
+    "Exchange of the Spirit",
+    "Muko",
+    "Muko"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Zorga",
+    "Michizure of Doom",
+    "Sword of Dogra",
+    "Sacrifice's Blast"
+   ],
+   "fiel": {
+    "monstros": [
+     "Agido",
+     "Agido",
+     "Agido",
+     "Darklord Edeh Arae",
+     "Darklord Edeh Arae",
+     "Kelbek",
+     "Kelbek",
+     "Kelbek",
+     "Keldo",
+     "Keldo",
+     "Majestic Mech - Ohka",
+     "Majestic Mech - Ohka",
+     "Mudora",
+     "Mudora",
+     "Mudora",
+     "Skelengel",
+     "Spirit of the Breeze",
+     "Watapon",
+     "Zolga",
+     "Zolga",
+     "Zolga"
+    ],
+    "magias": [
+     "Cestus of Dagla",
+     "Cestus of Dagla",
+     "Cestus of Dagla",
+     "Dragged Down into the Grave",
+     "Dragged Down into the Grave",
+     "Graceful Charity",
+     "Graceful Charity",
+     "Graceful Charity",
+     "Monster Reborn",
+     "Pot of Greed",
+     "Spell Reproduction",
+     "Swords of Revealing Light",
+     "Swords of Revealing Light",
+     "Swords of Revealing Light"
+    ],
+    "armadilhas": [
+     "Exchange of the Spirit",
+     "Exchange of the Spirit",
+     "Exchange of the Spirit",
+     "Needlebug Nest",
+     "Muko"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "Deck 2": {
+   "monstros": [
+    "Gravekeeper's Assailant",
+    "Gravekeeper's Commandant",
+    "Gravekeeper's Descendant",
+    "Gravekeeper's Headman",
+    "Gravekeeper's Priestess",
+    "Gravekeeper's Spear Soldier",
+    "Gravekeeper's Spiritualist",
+    "Obelisk the Tormentor"
+   ],
+   "magias": [
+    "Card of Sanctity",
+    "De-Fusion",
+    "Gravekeeper's Stele",
+    "Necrovalley Throne",
+    "Necrovalley",
+    "Polymerization",
+    "Pot of Desires",
+    "Pot of Extravagance",
+    "Pot of Greed",
+    "Tribute to the Doomed"
+   ],
+   "armadilhas": [
+    "Blast Held by a Tribute",
+    "Enchanted Javelin",
+    "Imperial Tombs of Necrovalley",
+    "Mirror Force",
+    "Necrovalley Temple",
+    "Waboku",
+    "Widespread Ruin"
+   ],
+   "extra": [
+    "Gravekeeper's Supernaturalist"
+   ],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Gravekeeper's Ambusher",
+     "Gravekeeper's Assailant",
+     "Gravekeeper's Commandant",
+     "Gravekeeper's Commandant",
+     "Gravekeeper's Commandant",
+     "Gravekeeper's Descendant",
+     "Gravekeeper's Descendant",
+     "Gravekeeper's Guard",
+     "Gravekeeper's Guard",
+     "Gravekeeper's Heretic",
+     "Gravekeeper's Nobleman",
+     "Gravekeeper's Priestess",
+     "Gravekeeper's Priestess",
+     "Gravekeeper's Priestess",
+     "Gravekeeper's Recruiter",
+     "Gravekeeper's Recruiter",
+     "Gravekeeper's Shaman",
+     "Gravekeeper's Spear Soldier",
+     "Gravekeeper's Spy",
+     "Gravekeeper's Spy",
+     "Gravekeeper's Visionary"
+    ],
+    "magias": [
+     "Dark Hole",
+     "Gravekeeper's Stele",
+     "Gravekeeper's Stele",
+     "Gravekeeper's Stele",
+     "Hidden Temples of Necrovalley",
+     "Hidden Temples of Necrovalley",
+     "Mystical Space Typhoon",
+     "Mystical Space Typhoon",
+     "Mystical Space Typhoon",
+     "Necrovalley",
+     "Necrovalley",
+     "Necrovalley",
+     "Royal Tribute",
+     "Royal Tribute",
+     "Royal Tribute"
+    ],
+    "armadilhas": [
+     "Imperial Tombs of Necrovalley",
+     "Imperial Tombs of Necrovalley",
+     "Rite of Spirit",
+     "Rite of Spirit"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Tag Force - Gravekeeper's Allies"
+   }
+  },
+  "Lead into Zero": {
+   "monstros": [
+    "Copycat",
+    "Copycat",
+    "Cyber Jar",
+    "Hiro's Shadow Scout",
+    "Hiro's Shadow Scout",
+    "Hiro's Shadow Scout",
+    "Magician of Faith",
+    "Magician of Faith",
+    "Morphing Jar",
+    "Morphing Jar #2",
+    "Morphing Jar #2",
+    "Morphing Jar #2",
+    "Needle Worm",
+    "Needle Worm",
+    "Needle Worm",
+    "Night Assailant",
+    "Servant of Catabolism",
+    "Spirit Reaper",
+    "Spirit Reaper"
+   ],
+   "magias": [
+    "Book of Moon",
+    "Book of Moon",
+    "Graceful Charity",
+    "Gravekeeper's Servant",
+    "Gravekeeper's Servant",
+    "Level Limit - Area B",
+    "Level Limit - Area B",
+    "Nobleman of Crossout",
+    "Nobleman of Crossout",
+    "Pot of Greed",
+    "Scapegoat",
+    "Soul Reversal",
+    "The Shallow Grave",
+    "The Shallow Grave",
+    "The Shallow Grave"
+   ],
+   "armadilhas": [
+    "Assault on GHQ",
+    "Assault on GHQ",
+    "Assault on GHQ",
+    "Gravity Bind",
+    "Gravity Bind",
+    "Robbin' Zombie"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 8,
+    "jogo": "Nightmare Troubadour",
+    "nome": "Lead into Zero"
+   }
+  },
+  "Gravekeeper's Ancestors": {
+   "monstros": [
+    "A Cat of Ill Omen",
+    "A Cat of Ill Omen",
+    "An Owl of Luck",
+    "An Owl of Luck",
+    "Cobraman Sakuzy",
+    "Gravekeeper's Assailant",
+    "Gravekeeper's Assailant",
+    "Gravekeeper's Cannonholder",
+    "Gravekeeper's Cannonholder",
+    "Gravekeeper's Cannonholder",
+    "Gravekeeper's Chief",
+    "Gravekeeper's Curse",
+    "Gravekeeper's Curse",
+    "Gravekeeper's Guard",
+    "Gravekeeper's Guard",
+    "Gravekeeper's Spear Soldier",
+    "Gravekeeper's Spear Soldier",
+    "Gravekeeper's Spy",
+    "Gravekeeper's Spy",
+    "Gravekeeper's Vassal",
+    "Gravekeeper's Vassal",
+    "Gravekeeper's Watcher",
+    "Gravekeeper's Watcher"
+   ],
+   "magias": [
+    "Blessings of the Nile",
+    "Blessings of the Nile",
+    "Dragged Down into the Grave",
+    "Dragged Down into the Grave",
+    "Dragged Down into the Grave",
+    "Gravekeeper's Stele",
+    "Gravekeeper's Stele",
+    "Necrovalley",
+    "Necrovalley",
+    "Necrovalley",
+    "Royal Tribute",
+    "Royal Tribute"
+   ],
+   "armadilhas": [
+    "Blast Held by a Tribute",
+    "Blast Held by a Tribute",
+    "Rite of Spirit",
+    "Rite of Spirit",
+    "Rite of Spirit"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 20,
+    "jogo": "Tag Force",
+    "nome": "Gravekeeper's Ancestors"
+   }
+  },
+  "Gravekeeper's Posterity": {
+   "monstros": [
+    "Charm of Shabti",
+    "Gravekeeper's Ambusher",
+    "Gravekeeper's Ambusher",
+    "Gravekeeper's Assailant",
+    "Gravekeeper's Commandant",
+    "Gravekeeper's Commandant",
+    "Gravekeeper's Commandant",
+    "Gravekeeper's Descendant",
+    "Gravekeeper's Descendant",
+    "Gravekeeper's Guard",
+    "Gravekeeper's Guard",
+    "Gravekeeper's Nobleman",
+    "Gravekeeper's Nobleman",
+    "Gravekeeper's Priestess",
+    "Gravekeeper's Priestess",
+    "Gravekeeper's Priestess",
+    "Gravekeeper's Recruiter",
+    "Gravekeeper's Recruiter",
+    "Gravekeeper's Shaman",
+    "Gravekeeper's Spy",
+    "Gravekeeper's Spy",
+    "Gravekeeper's Spy",
+    "Gravekeeper's Visionary"
+   ],
+   "magias": [
+    "Gravekeeper's Stele",
+    "Gravekeeper's Stele",
+    "Hidden Temples of Necrovalley",
+    "Hidden Temples of Necrovalley",
+    "Necrovalley",
+    "Necrovalley",
+    "Necrovalley",
+    "Royal Tribute",
+    "Royal Tribute",
+    "Royal Tribute"
+   ],
+   "armadilhas": [
+    "Imperial Tombs of Necrovalley",
+    "Imperial Tombs of Necrovalley",
+    "Imperial Tombs of Necrovalley",
+    "Judgment of Anubis",
+    "Rite of Spirit",
+    "Rite of Spirit",
+    "Rite of Spirit"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 3,
+    "lv": 25,
+    "jogo": "Tag Force",
+    "nome": "Gravekeeper's Posterity"
+   }
+  },
+  "Gravekeeper's Angels": {
+   "monstros": [
+    "Orion the Battle King",
+    "Orion the Battle King",
+    "Agido",
+    "Agido",
+    "Agido",
+    "Hourglass of Courage",
+    "Hourglass of Courage",
+    "Kelbek",
+    "Kelbek",
+    "Kelbek",
+    "Keldo",
+    "Keldo",
+    "Keldo",
+    "Mudora",
+    "Mudora",
+    "Mudora",
+    "Skelengel",
+    "Skelengel",
+    "Zolga",
+    "Zolga",
+    "Zolga"
+   ],
+   "magias": [
+    "Dragged Down into the Grave",
+    "Dragged Down into the Grave",
+    "Dragged Down into the Grave",
+    "Gravekeeper's Servant",
+    "Gravekeeper's Servant",
+    "Gravekeeper's Servant",
+    "Spring of Rebirth",
+    "Spring of Rebirth"
+   ],
+   "armadilhas": [
+    "Attack and Receive",
+    "Attack and Receive",
+    "Attack and Receive",
+    "Blast Held by a Tribute",
+    "Blast Held by a Tribute",
+    "Grave Lure",
+    "Grave Lure",
+    "Graverobber's Retribution",
+    "Numinous Healer",
+    "Numinous Healer",
+    "Numinous Healer"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 4,
+    "lv": 28,
+    "jogo": "Tag Force",
+    "nome": "Gravekeeper's Angels"
+   }
+  },
+  "Beyond the Grave": {
+   "monstros": [
+    "Agido",
+    "Agido",
+    "Agido",
+    "Darklord Edeh Arae",
+    "Darklord Edeh Arae",
+    "Kelbek",
+    "Kelbek",
+    "Kelbek",
+    "Keldo",
+    "Keldo",
+    "Majestic Mech - Ohka",
+    "Majestic Mech - Ohka",
+    "Mudora",
+    "Mudora",
+    "Mudora",
+    "Skelengel",
+    "Spirit of the Breeze",
+    "Watapon",
+    "Zolga",
+    "Zolga",
+    "Zolga"
+   ],
+   "magias": [
+    "Cestus of Dagla",
+    "Cestus of Dagla",
+    "Cestus of Dagla",
+    "Dragged Down into the Grave",
+    "Dragged Down into the Grave",
+    "Graceful Charity",
+    "Graceful Charity",
+    "Graceful Charity",
+    "Monster Reborn",
+    "Pot of Greed",
+    "Spell Reproduction",
+    "Swords of Revealing Light",
+    "Swords of Revealing Light",
+    "Swords of Revealing Light"
+   ],
+   "armadilhas": [
+    "Exchange of the Spirit",
+    "Exchange of the Spirit",
+    "Exchange of the Spirit",
+    "Needlebug Nest",
+    "Muko"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 5,
+    "lv": 33,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Beyond the Grave"
+   }
+  }
+ }
+}

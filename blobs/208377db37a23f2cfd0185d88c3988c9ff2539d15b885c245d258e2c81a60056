@@ -1,0 +1,305 @@
+{
+ "personagem": "Bonz",
+ "era": "DM",
+ "fonte": "Yugipedia - Bonz's Decks (anime)",
+ "decks": {
+  "Duelist Kingdom Deck": {
+   "monstros": [
+    "Armored Zombie",
+    "Clown Zombie",
+    "Crawling Dragon",
+    "Dragon Zombie",
+    "The Snake Hair",
+    "Zanki",
+    "Crass Clown",
+    "Pumpking the King of Ghosts"
+   ],
+   "magias": [
+    "Stop Defense"
+   ],
+   "armadilhas": [
+    "Call of the Haunted"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Armored Zombie",
+     "Armored Zombie",
+     "Armored Zombie",
+     "Clown Zombie",
+     "Clown Zombie",
+     "Clown Zombie",
+     "Crawling Dragon",
+     "Dragon Zombie",
+     "Dragon Zombie",
+     "Dragon Zombie",
+     "Graveyard and the Hand of Invitation",
+     "Graveyard and the Hand of Invitation",
+     "The Snake Hair",
+     "The Snake Hair",
+     "Zanki",
+     "Castle of Dark Illusions",
+     "Crass Clown",
+     "Pumpking the King of Ghosts",
+     "Pumpking the King of Ghosts",
+     "Pumpking the King of Ghosts",
+     "Vampire Dragon",
+     "Vampire Dragon",
+     "Zombie Mammoth",
+     "Zombie Master",
+     "Zombie Master"
+    ],
+    "magias": [
+     "Book of Life",
+     "Call of the Mummy",
+     "Call of the Mummy",
+     "Stop Defense",
+     "Stop Defense",
+     "Stop Defense",
+     "Tribute to the Doomed",
+     "Tribute to the Doomed",
+     "Vampire Kingdom",
+     "Vampire Kingdom",
+     "Vampire Kingdom",
+     "Zombie World"
+    ],
+    "armadilhas": [
+     "Call of the Haunted",
+     "Call of the Haunted",
+     "Call of the Haunted"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "Spook and Boo": {
+   "monstros": [
+    "Armored Zombie",
+    "Armored Zombie",
+    "Armored Zombie",
+    "Clown Zombie",
+    "Clown Zombie",
+    "Clown Zombie",
+    "Crawling Dragon",
+    "Crawling Dragon",
+    "Dragon Zombie",
+    "Dragon Zombie",
+    "The Snake Hair",
+    "The Snake Hair",
+    "The Snake Hair",
+    "Zanki",
+    "Zanki",
+    "Castle of Dark Illusions",
+    "Castle of Dark Illusions",
+    "Crass Clown",
+    "Crass Clown",
+    "Pumpking the King of Ghosts",
+    "Pumpking the King of Ghosts"
+   ],
+   "magias": [
+    "Curse of Fiend",
+    "Curse of Fiend",
+    "Foolish Burial",
+    "Red Medicine",
+    "Stop Defense",
+    "Stop Defense",
+    "Stop Defense",
+    "Vengeful Bog Spirit",
+    "Vengeful Bog Spirit",
+    "Violet Crystal",
+    "Violet Crystal"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Labyrinth of Nightmare",
+    "Labyrinth of Nightmare",
+    "Robbin' Zombie",
+    "Skull Invitation",
+    "Skull Invitation",
+    "Skull Lair",
+    "Skull Lair"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 25,
+    "jogo": "Nightmare Troubadour",
+    "nome": "Spook and Boo"
+   }
+  },
+  "Rise of the Zombies (Legacy of the Duelist)": {
+   "monstros": [
+    "Armored Zombie",
+    "Armored Zombie",
+    "Armored Zombie",
+    "Clown Zombie",
+    "Clown Zombie",
+    "Clown Zombie",
+    "Crawling Dragon",
+    "Dragon Zombie",
+    "Dragon Zombie",
+    "Dragon Zombie",
+    "Graveyard and the Hand of Invitation",
+    "Graveyard and the Hand of Invitation",
+    "The Snake Hair",
+    "The Snake Hair",
+    "Zanki",
+    "Castle of Dark Illusions",
+    "Crass Clown",
+    "Pumpking the King of Ghosts",
+    "Pumpking the King of Ghosts",
+    "Pumpking the King of Ghosts",
+    "Vampire Dragon",
+    "Vampire Dragon",
+    "Zombie Mammoth",
+    "Zombie Master",
+    "Zombie Master"
+   ],
+   "magias": [
+    "Book of Life",
+    "Call of the Mummy",
+    "Call of the Mummy",
+    "Stop Defense",
+    "Stop Defense",
+    "Stop Defense",
+    "Tribute to the Doomed",
+    "Tribute to the Doomed",
+    "Vampire Kingdom",
+    "Vampire Kingdom",
+    "Vampire Kingdom",
+    "Zombie World"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Call of the Haunted",
+    "Call of the Haunted"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 32,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Rise of the Zombies (Legacy of the Duelist)"
+   }
+  },
+  "Armageddon": {
+   "monstros": [
+    "Cosmo Queen",
+    "Cosmo Queen",
+    "Cosmo Queen",
+    "Djinn Cursenchanter of Rituals",
+    "Djinn Cursenchanter of Rituals",
+    "Djinn Cursenchanter of Rituals",
+    "Djinn Presider of Rituals",
+    "Djinn Presider of Rituals",
+    "Djinn Presider of Rituals",
+    "Djinn Releaser of Rituals",
+    "Djinn Releaser of Rituals",
+    "Manju of the Ten Thousand Hands",
+    "Manju of the Ten Thousand Hands",
+    "Manju of the Ten Thousand Hands",
+    "Ritual Raven",
+    "Ritual Raven",
+    "Ritual Raven",
+    "Senju of the Thousand Hands",
+    "Senju of the Thousand Hands",
+    "Senju of the Thousand Hands",
+    "Sonic Bird",
+    "Sonic Bird",
+    "Sonic Bird"
+   ],
+   "magias": [
+    "Advanced Ritual Art",
+    "Advanced Ritual Art",
+    "Allure of Darkness",
+    "Dark Hole",
+    "End of the World",
+    "End of the World",
+    "End of the World",
+    "Mystical Space Typhoon",
+    "Raigeki"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Call of the Haunted"
+   ],
+   "extra": [],
+   "rituais": [
+    "Demise, King of Armageddon",
+    "Demise, King of Armageddon",
+    "Demise, King of Armageddon",
+    "Ruin, Queen of Oblivion",
+    "Ruin, Queen of Oblivion",
+    "Ruin, Queen of Oblivion"
+   ],
+   "historia": {
+    "ordem": 3,
+    "lv": 36,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Armageddon"
+   }
+  },
+  "The Dark Master": {
+   "monstros": [
+    "Cosmo Queen",
+    "Cosmo Queen",
+    "Cosmo Queen",
+    "Dice Jar",
+    "Dice Jar",
+    "Djinn Cursenchanter of Rituals",
+    "Djinn Cursenchanter of Rituals",
+    "Djinn Cursenchanter of Rituals",
+    "Djinn Presider of Rituals",
+    "Djinn Presider of Rituals",
+    "Djinn Presider of Rituals",
+    "Ritual Raven",
+    "Ritual Raven",
+    "Ritual Raven",
+    "Snipe Hunter",
+    "Snipe Hunter",
+    "Snipe Hunter"
+   ],
+   "magias": [
+    "Contract with the Dark Master",
+    "Contract with the Dark Master",
+    "Contract with the Dark Master",
+    "End of the World",
+    "End of the World",
+    "End of the World",
+    "Ritual Cage",
+    "Ritual Cage",
+    "Ritual Cage"
+   ],
+   "armadilhas": [
+    "Dice Re-Roll",
+    "Dice Re-Roll",
+    "Dice Re-Roll",
+    "Ritual Buster",
+    "Ritual Buster"
+   ],
+   "extra": [],
+   "rituais": [
+    "Dark Master - Zorc",
+    "Dark Master - Zorc",
+    "Dark Master - Zorc",
+    "Demise, King of Armageddon",
+    "Demise, King of Armageddon",
+    "Demise, King of Armageddon",
+    "Ruin, Queen of Oblivion",
+    "Ruin, Queen of Oblivion",
+    "Ruin, Queen of Oblivion"
+   ],
+   "historia": {
+    "ordem": 4,
+    "lv": 39,
+    "jogo": "Legacy of the Duelist",
+    "nome": "The Dark Master"
+   }
+  }
+ }
+}

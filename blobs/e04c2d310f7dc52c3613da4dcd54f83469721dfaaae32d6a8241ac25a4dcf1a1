@@ -1,0 +1,153 @@
+{
+ "personagem": "Mokuba Kaiba",
+ "era": "DM",
+ "fonte": "Yugipedia - Mokuba Kaiba's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Dark King of the Abyss",
+    "Golgoil",
+    "Kanan the Swordmistress",
+    "Kanan the Swordmistress",
+    "Kanan the Swordmistress",
+    "Kattapillar",
+    "Left Arm of the Forbidden One",
+    "Left Leg of the Forbidden One",
+    "Living Vase",
+    "Madjinn Gunn",
+    "Mountain Warrior",
+    "Mystical Elf",
+    "Right Arm of the Forbidden One",
+    "Right Leg of the Forbidden One",
+    "The 13th Grave",
+    "Trial of Nightmare",
+    "Turtle Tiger",
+    "Cyber-Stein",
+    "Giant Rat",
+    "Kuriboh",
+    "Morphing Jar #2",
+    "Sinister Serpent",
+    "Time Wizard"
+   ],
+   "magias": [
+    "Heavy Storm",
+    "Raigeki"
+   ],
+   "armadilhas": [
+    "Magic Jammer"
+   ],
+   "extra": [
+    "Blue-Eyes Ultimate Dragon"
+   ],
+   "rituais": [],
+   "faltando": [
+    "Dimensional Warrior"
+   ],
+   "fiel": {
+    "monstros": [
+     "Alexandrite Dragon",
+     "Alexandrite Dragon",
+     "Blue-Eyes White Dragon",
+     "Luster Dragon",
+     "Luster Dragon",
+     "Luster Dragon",
+     "Luster Dragon #2",
+     "Luster Dragon #2",
+     "Mystical Elf",
+     "Mystical Elf",
+     "Kaibaman",
+     "Kaibaman",
+     "Lord of D.",
+     "Lord of D.",
+     "Dark King of the Abyss",
+     "Golgoil",
+     "Kanan the Swordmistress",
+     "Kanan the Swordmistress",
+     "Kanan the Swordmistress",
+     "Kattapillar",
+     "Left Arm of the Forbidden One",
+     "Left Leg of the Forbidden One",
+     "Living Vase",
+     "Madjinn Gunn",
+     "Mountain Warrior",
+     "Mystical Elf",
+     "Right Arm of the Forbidden One",
+     "Right Leg of the Forbidden One",
+     "The 13th Grave",
+     "Trial of Nightmare",
+     "Turtle Tiger",
+     "Cyber-Stein",
+     "Giant Rat",
+     "Kuriboh"
+    ],
+    "magias": [
+     "The Flute of Summoning Dragon",
+     "The Flute of Summoning Dragon"
+    ],
+    "armadilhas": [
+     "Birthright",
+     "Birthright",
+     "Gift of The Mystical Elf",
+     "Negate Attack"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Duel Links - "
+   }
+  },
+  "It's Mokuba!": {
+   "monstros": [
+    "Big Koala",
+    "Dark Rabbit",
+    "Dark Rabbit",
+    "Griffore",
+    "Griffore",
+    "Griffore",
+    "Krokodilus",
+    "Krokodilus",
+    "Rude Kaiser",
+    "Ryu-Ran",
+    "Toon Alligator",
+    "Toon Alligator",
+    "Torike",
+    "Torike",
+    "Torike",
+    "Des Koala",
+    "Des Koala",
+    "Des Koala",
+    "Penguin Soldier"
+   ],
+   "magias": [
+    "Back to Square One",
+    "Back to Square One",
+    "Beast Fangs",
+    "Beast Fangs",
+    "Forest",
+    "Forest",
+    "Mooyan Curry",
+    "Mooyan Curry",
+    "Stray Lambs",
+    "Stray Lambs",
+    "The Big March of Animals",
+    "The Big March of Animals",
+    "Tribute Doll"
+   ],
+   "armadilhas": [
+    "Adhesion Trap Hole",
+    "Fiend Comedian",
+    "Fiend Comedian",
+    "House of Adhesive Tape",
+    "Taunt",
+    "Token Feastevil"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 22,
+    "jogo": "Nightmare Troubadour",
+    "nome": "It's Mokuba!"
+   }
+  }
+ }
+}

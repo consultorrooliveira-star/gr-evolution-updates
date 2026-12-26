@@ -1,0 +1,411 @@
+{
+ "personagem": "Rex Raptor",
+ "era": "DM",
+ "fonte": "Yugipedia - Rex Raptor's Decks (anime)",
+ "decks": {
+  "Anime Deck - Season 1": {
+   "monstros": [
+    "Crawling Dragon #2",
+    "Megazowler",
+    "Red-Eyes Black Dragon",
+    "Serpent Night Dragon",
+    "Sword Arm of Dragon",
+    "Trakodon",
+    "Two-Headed King Rex",
+    "Uraby"
+   ],
+   "magias": [
+    "Dragon Nails"
+   ],
+   "armadilhas": [
+    "Bottomless Trap Hole"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Crawling Dragon #2",
+     "Crawling Dragon #2",
+     "Crawling Dragon #2",
+     "Megazowler",
+     "Red-Eyes Black Dragon",
+     "Red-Eyes Black Dragon",
+     "Red-Eyes Black Dragon",
+     "Serpent Night Dragon",
+     "Serpent Night Dragon",
+     "Sword Arm of Dragon",
+     "Trakodon",
+     "Trakodon",
+     "Trakodon",
+     "Two-Headed King Rex",
+     "Two-Headed King Rex",
+     "Two-Headed King Rex",
+     "Uraby",
+     "Uraby",
+     "Uraby",
+     "Black Dragon's Chick",
+     "Black Dragon's Chick",
+     "Gale Lizard",
+     "Gilasaurus",
+     "Gilasaurus",
+     "Miracle Jurassic Egg"
+    ],
+    "magias": [
+     "Dragon Treasure",
+     "Dragon Treasure",
+     "Fossil Dig",
+     "Monster Gate",
+     "Monster Reborn",
+     "Soul Exchange",
+     "Soul Exchange",
+     "Terraforming",
+     "Wasteland",
+     "Wasteland",
+     "Wasteland"
+    ],
+    "armadilhas": [
+     "Bottomless Trap Hole",
+     "Reinforcements",
+     "Threatening Roar",
+     "Threatening Roar"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "High DEF": {
+   "monstros": [
+    "Abyss Flower",
+    "Armaill",
+    "Battle Warrior",
+    "Crawling Dragon #2",
+    "Crawling Dragon #2",
+    "Crawling Dragon #2",
+    "Cyber Commander",
+    "Djinn the Watcher of the Wind",
+    "Gate Deeg",
+    "Graveyard and the Hand of Invitation",
+    "Hercules Beetle",
+    "Kumootoko",
+    "Launcher Spider",
+    "Meda Bat",
+    "Mega Thunderball",
+    "Megasonic Eye",
+    "Megazowler",
+    "Mikazukinoyaiba",
+    "Mystical Capture Chain",
+    "Obese Marmot of Nefariousness",
+    "Ocubeam",
+    "One-Eyed Shield Dragon",
+    "Rock Ogre Grotto #2",
+    "Spiked Snail",
+    "Sword Arm of Dragon",
+    "Tenderness",
+    "The Drdek",
+    "Trent",
+    "Turtle Raccoon",
+    "Two-Headed King Rex",
+    "Two-Headed King Rex",
+    "Two-Headed King Rex",
+    "Mad Sword Beast",
+    "Mad Sword Beast"
+   ],
+   "magias": [
+    "Change of Heart",
+    "Dark Hole",
+    "Polymerization",
+    "Raigeki",
+    "Snatch Steal",
+    "Swords of Revealing Light"
+   ],
+   "armadilhas": [],
+   "extra": [
+    "Bracchio-raidus"
+   ],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Abyss Flower",
+     "Armaill",
+     "Battle Warrior",
+     "Crawling Dragon #2",
+     "Crawling Dragon #2",
+     "Crawling Dragon #2",
+     "Cyber Commander",
+     "Djinn the Watcher of the Wind",
+     "Gate Deeg",
+     "Graveyard and the Hand of Invitation",
+     "Hercules Beetle",
+     "Kumootoko",
+     "Launcher Spider",
+     "Meda Bat",
+     "Mega Thunderball",
+     "Megasonic Eye",
+     "Megazowler",
+     "Mikazukinoyaiba",
+     "Mystical Capture Chain",
+     "Obese Marmot of Nefariousness",
+     "Ocubeam",
+     "One-Eyed Shield Dragon",
+     "Rock Ogre Grotto #2",
+     "Spiked Snail",
+     "Sword Arm of Dragon",
+     "Tenderness",
+     "The Drdek",
+     "Trent",
+     "Turtle Raccoon",
+     "Two-Headed King Rex",
+     "Two-Headed King Rex",
+     "Two-Headed King Rex",
+     "Mad Sword Beast",
+     "Mad Sword Beast",
+     "Abyss Flower"
+    ],
+    "magias": [
+     "Change of Heart",
+     "Dark Hole",
+     "Raigeki",
+     "Snatch Steal",
+     "Swords of Revealing Light"
+    ],
+    "armadilhas": [],
+    "extra": [
+     "Bracchio-raidus"
+    ],
+    "rituais": [],
+    "fonte": "World Championship - "
+   }
+  },
+  "Rise of the Evolsaur": {
+   "monstros": [
+    "Evolsaur Cerato",
+    "Evolsaur Cerato",
+    "Evolsaur Cerato",
+    "Evolsaur Darwino",
+    "Evolsaur Darwino",
+    "Evolsaur Diplo",
+    "Evolsaur Diplo",
+    "Evoltile Gephyro",
+    "Evoltile Najasho",
+    "Evoltile Najasho",
+    "Evoltile Najasho",
+    "Evoltile Odonto",
+    "Evoltile Odonto",
+    "Evoltile Odonto",
+    "Evolsaur Vulcano",
+    "Evolsaur Vulcano",
+    "Evolsaur Vulcano",
+    "Evoltile Westlo",
+    "Evoltile Westlo",
+    "Evoltile Westlo"
+   ],
+   "magias": [
+    "Dark Hole",
+    "Evo-Diversity",
+    "Evo-Diversity",
+    "Evo-Diversity",
+    "Evo-Force",
+    "Evo-Force",
+    "Evo-Force",
+    "Evo-Price",
+    "Evo-Price",
+    "Evo-Price",
+    "Mystical Space Typhoon",
+    "Mystical Space Typhoon",
+    "Soul Charge"
+   ],
+   "armadilhas": [
+    "Bottomless Trap Hole",
+    "Compulsory Evacuation Device",
+    "Evo-Singularity",
+    "Evo-Singularity",
+    "Evo-Singularity",
+    "Mirror Force",
+    "Mirror Force"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 27,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Rise of the Evolsaur"
+   }
+  },
+  "Dino Destruction": {
+   "monstros": [
+    "Crawling Dragon #2",
+    "Crawling Dragon #2",
+    "Crawling Dragon #2",
+    "Megazowler",
+    "Megazowler",
+    "Red-Eyes Black Dragon",
+    "Sword Arm of Dragon",
+    "Sword Arm of Dragon",
+    "Two-Headed King Rex",
+    "Two-Headed King Rex",
+    "Two-Headed King Rex",
+    "Tyhone",
+    "Tyhone",
+    "Tyhone",
+    "Uraby",
+    "Uraby",
+    "Uraby",
+    "Giant Rat",
+    "Giant Rat",
+    "Gilasaurus",
+    "Gilasaurus",
+    "Mad Sword Beast",
+    "Mad Sword Beast"
+   ],
+   "magias": [
+    "Pot of Greed",
+    "Raise Body Heat",
+    "Raise Body Heat",
+    "Raise Body Heat",
+    "Red Medicine",
+    "Red Medicine",
+    "Stim-Pack",
+    "Wasteland",
+    "Wasteland"
+   ],
+   "armadilhas": [
+    "Eatgaboon",
+    "Eatgaboon",
+    "House of Adhesive Tape",
+    "House of Adhesive Tape",
+    "Jar of Greed",
+    "Negate Attack"
+   ],
+   "extra": [
+    "Bracchio-raidus",
+    "Bracchio-raidus",
+    "Bracchio-raidus"
+   ],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 30,
+    "jogo": "Nightmare Troubadour",
+    "nome": "Dino Destruction"
+   }
+  },
+  "Raptor Rampage": {
+   "monstros": [
+    "Crawling Dragon #2",
+    "Crawling Dragon #2",
+    "Crawling Dragon #2",
+    "Megazowler",
+    "Megazowler",
+    "Red-Eyes Black Dragon",
+    "Sword Arm of Dragon",
+    "Sword Arm of Dragon",
+    "Two-Headed King Rex",
+    "Two-Headed King Rex",
+    "Two-Headed King Rex",
+    "Tyhone",
+    "Uraby",
+    "Uraby",
+    "Uraby",
+    "Giant Rat",
+    "Giant Rat",
+    "Giant Rat",
+    "Gilasaurus",
+    "Gilasaurus",
+    "Gilasaurus",
+    "Mad Sword Beast",
+    "Mad Sword Beast"
+   ],
+   "magias": [
+    "Mystical Space Typhoon",
+    "Ookazi",
+    "Ookazi",
+    "Pot of Greed",
+    "Raise Body Heat",
+    "Raise Body Heat",
+    "Raise Body Heat",
+    "Wasteland",
+    "Wasteland"
+   ],
+   "armadilhas": [
+    "Adhesion Trap Hole",
+    "Adhesion Trap Hole",
+    "Jar of Greed",
+    "Negate Attack",
+    "Trap Hole",
+    "Trap Hole"
+   ],
+   "extra": [
+    "Bracchio-raidus",
+    "Bracchio-raidus",
+    "Bracchio-raidus"
+   ],
+   "rituais": [],
+   "historia": {
+    "ordem": 3,
+    "lv": 33,
+    "jogo": "Nightmare Troubadour",
+    "nome": "Raptor Rampage"
+   }
+  },
+  "Red-Eyed Dinosaurs": {
+   "monstros": [
+    "Crawling Dragon #2",
+    "Crawling Dragon #2",
+    "Crawling Dragon #2",
+    "Megazowler",
+    "Red-Eyes Black Dragon",
+    "Red-Eyes Black Dragon",
+    "Red-Eyes Black Dragon",
+    "Serpent Night Dragon",
+    "Serpent Night Dragon",
+    "Sword Arm of Dragon",
+    "Trakodon",
+    "Trakodon",
+    "Trakodon",
+    "Two-Headed King Rex",
+    "Two-Headed King Rex",
+    "Two-Headed King Rex",
+    "Uraby",
+    "Uraby",
+    "Uraby",
+    "Black Dragon's Chick",
+    "Black Dragon's Chick",
+    "Gale Lizard",
+    "Gilasaurus",
+    "Gilasaurus",
+    "Miracle Jurassic Egg"
+   ],
+   "magias": [
+    "Dragon Treasure",
+    "Dragon Treasure",
+    "Fossil Dig",
+    "Monster Gate",
+    "Monster Reborn",
+    "Soul Exchange",
+    "Soul Exchange",
+    "Terraforming",
+    "Wasteland",
+    "Wasteland",
+    "Wasteland"
+   ],
+   "armadilhas": [
+    "Bottomless Trap Hole",
+    "Reinforcements",
+    "Threatening Roar",
+    "Threatening Roar"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 4,
+    "lv": 36,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Red-Eyed Dinosaurs"
+   }
+  }
+ }
+}

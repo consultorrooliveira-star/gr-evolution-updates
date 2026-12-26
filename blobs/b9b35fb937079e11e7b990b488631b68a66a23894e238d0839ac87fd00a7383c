@@ -1,0 +1,187 @@
+{
+ "personagem": "Dartz",
+ "era": "DM",
+ "fonte": "Yugipedia - Dartz's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Divine Serpent Geh",
+    "Orichalcos Shunoros",
+    "Timeater"
+   ],
+   "magias": [
+    "The Seal of Orichalcos"
+   ],
+   "armadilhas": [],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Orichalcos Aristeros",
+    "Orichalcos Dexia",
+    "Orichalcos Gigas",
+    "Orichalcos Kyutora",
+    "Orichalcos Malevolence",
+    "Mirror Knight Calling",
+    "Impact Revive",
+    "Orichalcos Deuteros",
+    "Orichalcos Mirror",
+    "Orichalcos Tritos",
+    "Twin Bow Centaur",
+    "Martyr Curse"
+   ],
+   "fiel": {
+    "monstros": [
+     "7 Colored Fish",
+     "7 Colored Fish",
+     "7 Colored Fish",
+     "Alexandrite Dragon",
+     "Alexandrite Dragon",
+     "Alexandrite Dragon",
+     "Gene-Warped Warwolf",
+     "Gene-Warped Warwolf",
+     "Gene-Warped Warwolf",
+     "Giant Red Seasnake",
+     "Giant Red Seasnake",
+     "Giant Red Seasnake",
+     "Venom Cobra",
+     "Venom Cobra",
+     "Venom Cobra",
+     "Orichalcos Shunoros",
+     "Orichalcos Shunoros",
+     "Orichalcos Shunoros",
+     "Divine Serpent Geh",
+     "Timeater"
+    ],
+    "magias": [
+     "Dark Hole",
+     "Dark Hole",
+     "Heart of the Underdog",
+     "Heart of the Underdog",
+     "Mage Power",
+     "Mage Power",
+     "Supply Squad",
+     "The Seal of Orichalcos",
+     "The Seal of Orichalcos",
+     "The Seal of Orichalcos"
+    ],
+    "armadilhas": [
+     "Call of the Haunted",
+     "Call of the Haunted",
+     "Cry Havoc!",
+     "Dimensional Prison",
+     "Ojama Trio",
+     "Safe Zone"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "Serene Aroma": {
+   "monstros": [
+    "Aroma Jar",
+    "Aroma Jar",
+    "Aroma Jar",
+    "Aromage Bergamot",
+    "Aromage Bergamot",
+    "Aromage Cananga",
+    "Aromage Cananga",
+    "Aromage Cananga",
+    "Aromage Jasmine",
+    "Aromage Jasmine",
+    "Aromage Jasmine",
+    "Aromage Rosemary",
+    "Aromage Rosemary",
+    "Aromage Rosemary",
+    "Chirubimé, Princess of Autumn Leaves",
+    "Crane Crane",
+    "Crane Crane",
+    "Crane Crane",
+    "Golden Ladybug",
+    "Golden Ladybug",
+    "Lonefire Blossom",
+    "Lonefire Blossom",
+    "Lonefire Blossom"
+   ],
+   "magias": [
+    "Aroma Garden",
+    "Aroma Garden",
+    "Aroma Garden",
+    "Mystical Space Typhoon",
+    "Raigeki",
+    "Terraforming",
+    "Terraforming"
+   ],
+   "armadilhas": [
+    "Draining Shield",
+    "Dried Winds",
+    "Dried Winds",
+    "Dried Winds",
+    "Humid Winds",
+    "Humid Winds",
+    "Humid Winds",
+    "Solemn Wishes",
+    "Solemn Wishes",
+    "Solemn Wishes"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 26,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Serene Aroma"
+   }
+  },
+  "Power of Orichalcos": {
+   "monstros": [
+    "7 Colored Fish",
+    "7 Colored Fish",
+    "7 Colored Fish",
+    "Alexandrite Dragon",
+    "Alexandrite Dragon",
+    "Alexandrite Dragon",
+    "Gene-Warped Warwolf",
+    "Gene-Warped Warwolf",
+    "Gene-Warped Warwolf",
+    "Giant Red Seasnake",
+    "Giant Red Seasnake",
+    "Giant Red Seasnake",
+    "Venom Cobra",
+    "Venom Cobra",
+    "Venom Cobra",
+    "Orichalcos Shunoros",
+    "Orichalcos Shunoros",
+    "Orichalcos Shunoros"
+   ],
+   "magias": [
+    "Dark Hole",
+    "Dark Hole",
+    "Heart of the Underdog",
+    "Heart of the Underdog",
+    "Mage Power",
+    "Mage Power",
+    "Supply Squad",
+    "The Seal of Orichalcos",
+    "The Seal of Orichalcos",
+    "The Seal of Orichalcos"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Call of the Haunted",
+    "Cry Havoc!",
+    "Dimensional Prison",
+    "Ojama Trio",
+    "Safe Zone"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 33,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Power of Orichalcos"
+   }
+  }
+ }
+}

@@ -1,0 +1,221 @@
+{
+ "personagem": "Rebecca Hawkins",
+ "era": "DM",
+ "fonte": "Yugipedia - Rebecca Hawkins's Decks (anime)",
+ "decks": {
+  "Anime Deck - Season 1": {
+   "monstros": [
+    "Millennium Shield",
+    "Cannon Soldier",
+    "Cannon Soldier",
+    "Electric Snake",
+    "Sangan",
+    "Sangan",
+    "Sangan",
+    "Shadow Ghoul",
+    "Skelengel",
+    "Witch of the Black Forest",
+    "Witch of the Black Forest",
+    "Witch of the Black Forest"
+   ],
+   "magias": [
+    "Ring of Magnetism",
+    "Stop Defense",
+    "Tribute to the Doomed"
+   ],
+   "armadilhas": [],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Judgment Blaster"
+   ],
+   "fiel": {
+    "monstros": [
+     "Dancing Elf",
+     "Dancing Elf",
+     "Dancing Elf",
+     "Fairy Dragon",
+     "Fairy Dragon",
+     "Fairy Dragon",
+     "Key Mace",
+     "Key Mace",
+     "Nekogal #1",
+     "Nekogal #1",
+     "Electric Snake",
+     "Electric Snake",
+     "Electric Snake",
+     "Sangan",
+     "Skelengel",
+     "Millennium Shield",
+     "Cannon Soldier",
+     "Cannon Soldier",
+     "Sangan",
+     "Sangan",
+     "Shadow Ghoul",
+     "Skelengel",
+     "Witch of the Black Forest",
+     "Witch of the Black Forest",
+     "Witch of the Black Forest"
+    ],
+    "magias": [
+     "Goblin Thief",
+     "Ring of Magnetism",
+     "Silent Doom",
+     "Spring of Rebirth",
+     "Stop Defense",
+     "Ring of Magnetism",
+     "Stop Defense",
+     "Tribute to the Doomed"
+    ],
+    "armadilhas": [],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Duel Links - "
+   }
+  },
+  "Anime Deck - Season 5": {
+   "monstros": [
+    "Luster Dragon",
+    "Luster Dragon #2",
+    "Cure Mermaid",
+    "Fire Princess",
+    "Guardian Angel Joan",
+    "Injection Fairy Lily",
+    "Witch of the Black Forest"
+   ],
+   "magias": [
+    "Dragon's Gunfire",
+    "Graceful Charity",
+    "Polymerization",
+    "Pot of Greed",
+    "Ring of Magnetism",
+    "Scapegoat",
+    "Silent Doom",
+    "Stamping Destruction",
+    "The Shallow Grave",
+    "Token Thanksgiving",
+    "Tribute to the Doomed"
+   ],
+   "armadilhas": [
+    "Dragon's Rage",
+    "Gravity Bind",
+    "Imperial Order",
+    "Rope of Life"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Ruby Dragon",
+    "Diamond Head Dragon",
+    "Marie the Fallen One",
+    "Adamantine Sword Revival"
+   ],
+   "fiel": {
+    "monstros": [
+     "Luster Dragon",
+     "Luster Dragon",
+     "Luster Dragon #2",
+     "Cure Mermaid",
+     "Cure Mermaid",
+     "Cure Mermaid",
+     "Dancing Fairy",
+     "Dancing Fairy",
+     "Dancing Fairy",
+     "Guardian Angel Joan",
+     "Injection Fairy Lily",
+     "Shadow Ghoul",
+     "Spirit of the Breeze",
+     "Spirit of the Breeze",
+     "Luster Dragon",
+     "Luster Dragon #2",
+     "Fire Princess",
+     "Guardian Angel Joan",
+     "Injection Fairy Lily",
+     "Witch of the Black Forest"
+    ],
+    "magias": [
+     "Dragon's Gunfire",
+     "Emergency Provisions",
+     "Stamping Destruction",
+     "Stray Lambs",
+     "Trade-In",
+     "Dragon's Gunfire",
+     "Graceful Charity",
+     "Polymerization",
+     "Pot of Greed",
+     "Ring of Magnetism",
+     "Scapegoat",
+     "Silent Doom",
+     "Stamping Destruction",
+     "The Shallow Grave",
+     "Token Thanksgiving",
+     "Tribute to the Doomed"
+    ],
+    "armadilhas": [
+     "Dragon's Rage",
+     "Dragon's Rage",
+     "Gravity Bind",
+     "Imperial Order"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Duel Links - "
+   }
+  },
+  "Big Bang USA": {
+   "monstros": [
+    "Cannon Soldier",
+    "Cannon Soldier",
+    "Cannon Soldier",
+    "Copycat",
+    "D.D. Warrior Lady",
+    "Dancing Fairy",
+    "Dancing Fairy",
+    "Dancing Fairy",
+    "Fire Princess",
+    "Fire Princess",
+    "Fire Princess",
+    "Injection Fairy Lily",
+    "Magician of Faith",
+    "Sangan",
+    "Servant of Catabolism",
+    "Servant of Catabolism",
+    "Sinister Serpent",
+    "Skull-Mark Ladybug",
+    "Skull-Mark Ladybug"
+   ],
+   "magias": [
+    "Goblin Thief",
+    "Graceful Charity",
+    "Level Limit - Area B",
+    "Level Limit - Area B",
+    "Lightning Vortex",
+    "Mystical Space Typhoon",
+    "Poison of the Old Man",
+    "Pot of Greed",
+    "Scapegoat",
+    "Scapegoat",
+    "Scapegoat",
+    "Token Thanksgiving"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Gravity Bind",
+    "Gravity Bind",
+    "Mirror Force",
+    "Seven Tools of the Bandit",
+    "Solemn Wishes",
+    "Solemn Wishes",
+    "Ultimate Offering"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 21,
+    "jogo": "Nightmare Troubadour",
+    "nome": "Big Bang USA"
+   }
+  }
+ }
+}

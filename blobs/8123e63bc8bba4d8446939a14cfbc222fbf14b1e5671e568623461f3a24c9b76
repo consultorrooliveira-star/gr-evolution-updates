@@ -1,0 +1,143 @@
+{
+ "personagem": "Valon",
+ "era": "DM",
+ "fonte": "Yugipedia - Valon's Decks (anime)",
+ "decks": {
+  "Armor Deck": {
+   "monstros": [],
+   "magias": [
+    "Kishido Spirit",
+    "Monster Reborn",
+    "My Body as a Shield",
+    "The Seal of Orichalcos"
+   ],
+   "armadilhas": [],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Active Guard",
+    "Advanced Shield",
+    "Big Bang Blow",
+    "Black Hole Shield",
+    "Burning Knuckle",
+    "Buster Knuckle",
+    "Buster Pyle",
+    "Double Cloth Armor",
+    "Jet Gauntlet",
+    "Over Boost",
+    "Psychic Armor Head",
+    "Trap Buster",
+    "Armored Gravitation",
+    "Data Brain",
+    "Full Armor Gravitation",
+    "Phoenix Gravitation",
+    "Extinction Fist",
+    "Magnet Armor"
+   ],
+   "fiel": {
+    "monstros": [
+     "Ancient Gear Box",
+     "Ancient Gear Box",
+     "Ancient Gear Box",
+     "Deskbot 002",
+     "Deskbot 002",
+     "Deskbot 002",
+     "Deskbot 003",
+     "Deskbot 003",
+     "Deskbot 003",
+     "Deskbot 004",
+     "Deskbot 004",
+     "Deskbot 004",
+     "Geargiano",
+     "Geargiano",
+     "Geargiano"
+    ],
+    "magias": [
+     "Machine Assembly Line",
+     "Machine Duplication",
+     "Machine Duplication",
+     "Machine Duplication",
+     "Monster Reborn",
+     "One for One",
+     "Pot of Duality",
+     "Pot of Duality",
+     "Terraforming",
+     "Terraforming",
+     "Terraforming",
+     "The Seal of Orichalcos",
+     "The Seal of Orichalcos",
+     "The Seal of Orichalcos",
+     "Kishido Spirit",
+     "Monster Reborn",
+     "My Body as a Shield"
+    ],
+    "armadilhas": [
+     "Call of the Haunted",
+     "Call of the Haunted",
+     "Damage Condenser",
+     "Damage Condenser",
+     "Jar of Greed",
+     "Sakuretsu Armor",
+     "Sakuretsu Armor",
+     "Sakuretsu Armor"
+    ],
+    "extra": [],
+    "rituais": [],
+    "fonte": "Legacy of the Duelist - "
+   }
+  },
+  "Machines of Orichalcos": {
+   "monstros": [
+    "Ancient Gear Box",
+    "Ancient Gear Box",
+    "Ancient Gear Box",
+    "Deskbot 002",
+    "Deskbot 002",
+    "Deskbot 002",
+    "Deskbot 003",
+    "Deskbot 003",
+    "Deskbot 003",
+    "Deskbot 004",
+    "Deskbot 004",
+    "Deskbot 004",
+    "Geargiano",
+    "Geargiano",
+    "Geargiano"
+   ],
+   "magias": [
+    "Machine Assembly Line",
+    "Machine Duplication",
+    "Machine Duplication",
+    "Machine Duplication",
+    "Monster Reborn",
+    "One for One",
+    "Pot of Duality",
+    "Pot of Duality",
+    "Terraforming",
+    "Terraforming",
+    "Terraforming",
+    "The Seal of Orichalcos",
+    "The Seal of Orichalcos",
+    "The Seal of Orichalcos"
+   ],
+   "armadilhas": [
+    "Call of the Haunted",
+    "Call of the Haunted",
+    "Damage Condenser",
+    "Damage Condenser",
+    "Jar of Greed",
+    "Sakuretsu Armor",
+    "Sakuretsu Armor",
+    "Sakuretsu Armor"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 8,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Machines of Orichalcos"
+   }
+  }
+ }
+}
