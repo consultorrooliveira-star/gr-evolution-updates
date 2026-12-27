@@ -1,0 +1,169 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Cenas da história, nome do jogador e créditos
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js (não ligar na lista de plugins).
+ * As cenas ficam em data/gre/cenas.json, feitas do ROTEIRO_HISTORIA.md por GR_EVOLUTION\gerar_cenas.py.
+ * Cada cena roda uma vez por campanha: perfil.historia.cenas guarda as que já foram vistas.
+ *   quando: abertura, chegada (entrou no capítulo), antes / depois (do duelo com k), final (Praça, depois do Paradox)
+ * O nome digitado fica em perfil.nome e entra no lugar de {NOME}, depois da tradução.
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, W = () => Graphics.width, H = () => Graphics.height;
+const MARCA = "\u2063"; // na frente das falas das cenas: elas são traduzidas, recebem o nome e quebram a linha aqui
+GRE.cenas = [];
+(() => { const x = new XMLHttpRequest(); x.open("GET", "data/gre/cenas.json"); x.overrideMimeType("application/json"); x.onload = () => { if (x.status < 400) GRE.cenas = JSON.parse(x.responseText); }; x.send(); })();
+
+const hist = () => { const p = GRE.perfilDecks && GRE.perfilDecks(); return p ? p.historia : null; };
+const vistas = () => { const h = hist(); return h ? h.cenas || (h.cenas = {}) : {}; };
+const marcar = id => { vistas()[id] = 1; GRE.savePerfil(); };
+GRE.nomeJogador = () => (GRE.perfil && GRE.perfil.nome) || "Duelista";
+GRE.limparNome = s => String(s || "").replace(/[\\{}<>|\u2063\n\r\t]/g, "").replace(/\s+/g, " ").trim().slice(0, 12).trim();
+
+// ---------------------------------------------------------------- falas
+const quebrar = (s, max = 52) => { const out = [""]; for (const p of s.split(" ")) { const u = out.length - 1; if (out[u] && (out[u] + " " + p).length > max) out.push(p); else out[u] += (out[u] ? " " : "") + p; } return out; };
+const equilibrar = s => { const n = quebrar(s).length; let m = 52; while (n > 1 && m > 20 && quebrar(s, m - 1).length === n) m--; return quebrar(s, m).join("\n"); }; // linhas de tamanho parecido, sem palavra sozinha
+GRE.textoCena = s => equilibrar(GRE.tr(s).replace(/\{NOME\}/g, () => GRE.nomeJogador()));
+const _all = Game_Message.prototype.allText;
+Game_Message.prototype.allText = function() { const t = this._texts[0]; return t && t[0] === MARCA ? GRE.textoCena(t.slice(1)) : _all.call(this); };
+
+const cmd = (code, indent, ...parameters) => ({ code, indent, parameters });
+const falar = (l, i, [nome, texto, rosto, exp]) => l.push(cmd(101, i, rosto || "", exp || 0, 0, 2, nome), cmd(401, i, MARCA + texto));
+function comandos(cena) {
+    const l = [];
+    for (const p of cena.passos) {
+        if (Array.isArray(p)) falar(l, 0, p);
+        else if (p.opcoes) {
+            l.push(cmd(102, 0, p.opcoes, -1, 0, 1, 0));
+            p.opcoes.forEach((o, n) => { l.push(cmd(402, 0, n, o)); falar(l, 1, p.respostas[n]); l.push(cmd(0, 1)); });
+            l.push(cmd(404, 0));
+        } else if (p.fx.startsWith("espera:")) l.push(cmd(230, 0, +p.fx.slice(7)));
+        else if (p.fx === "nome") l.push(cmd(355, 0, "SceneManager.push(Scene_GRENome);"), cmd(230, 0, 5));
+        else if (p.fx === "creditos") l.push(cmd(355, 0, "SceneManager.push(Scene_GRECreditos);"), cmd(230, 0, 5));
+        else if (p.fx === "se:Fanfare") l.push(cmd(249, 0, { name: "Fanfare2", volume: 85, pitch: 100, pan: 0 }));
+        else if (p.fx.startsWith("se:")) l.push(cmd(250, 0, { name: p.fx.slice(3), volume: 80, pitch: 100, pan: 0 }));
+        else l.push(cmd(355, 0, "GRE.cenaFx(" + JSON.stringify(p.fx) + ");"));
+    }
+    l.push(cmd(355, 0, "GRE.cenaFx('claro');")); return l;
+}
+const porId = id => GRE.cenas.find(c => c.id === id);
+// toca as cenas dentro do evento que chamou (o evento continua depois delas)
+function tocar(interp, cenas) {
+    if (!cenas.length) return;
+    const l = cenas.flatMap(comandos); l.push(cmd(0, 0)); cenas.forEach(c => { vistas()[c.id] = 1; }); GRE.savePerfil();
+    interp.setupChild(l, interp.eventId());
+}
+
+// ---------------------------------------------------------------- quando cada cena aparece
+const pendentes = (quando, k) => { const v = vistas(), h = hist(); if (!h) return [];
+    return GRE.cenas.filter(c => c.quando === quando && !v[c.id] && c.k.includes(k) && (quando === "antes" ? !h.venceu[k] : c.modo === "algum" || c.k.every(x => h.venceu[x]))); };
+GRE.cenaAntes = (interp, k) => tocar(interp, pendentes("antes", k));
+const depois = k => (GRE.primeiraVitoria ? pendentes("depois", k) : []);
+GRE.cenaTroca = k => depois(k).some(c => c.troca); // a cena já traz a fala do duelista
+GRE.cenaDepois = (interp, k) => tocar(interp, depois(k));
+// Paradox vencido: todo mundo se encontra na Praça
+GRE.irParaFinal = () => { if (vistas().paradox && !vistas().final) { AudioManager.playSe({ name: "Teleport", volume: 80, pitch: 100, pan: 0 }); $gamePlayer.reserveTransfer($dataSystem.startMapId, 15, 11, 8, 2); } };
+
+const NOME = { id: "nome", passos: [["Solomon Muto (voz)", "Espere! Eu ainda não sei o seu nome.", "DL_12", 5], { fx: "nome" }, ["Solomon Muto (voz)", "{NOME}... Bonito nome. Vou me lembrar dele.", "DL_12", 1]] };
+function daVez() { // cena que começa sozinha no mapa
+    const h = hist(); if (!h || !GRE.cenas.length || !GRE.caps.length) return null;
+    const v = vistas(), m = $gameMap.mapId();
+    if (!h.prologo) return m === $dataSystem.startMapId ? porId("abertura") : null;
+    if (!GRE.perfil.nome) return NOME; // campanha começada antes da versão 124
+    if (m === $dataSystem.startMapId) return v.paradox && !v.final ? porId("final") : null;
+    const i = GRE.caps.findIndex(c => c.mapa === m); if (i < 0) return null;
+    const c = GRE.cenas.find(q => q.quando === "chegada" && q.cap === GRE.caps[i].id); if (!c || v[c.id]) return null;
+    if (GRE.chefeVencido(i) || GRE.caps[i].duelistas.some(k => h.venceu[k])) { marcar(c.id); return null; } // já tinha passado por aqui
+    return c;
+}
+const _upd = Scene_Map.prototype.update;
+Scene_Map.prototype.update = function() {
+    _upd.call(this);
+    if (!this.isActive() || SceneManager.isSceneChanging() || GRE.waitingDuel || $gameMap.isEventRunning() || $gameMessage.isBusy() || $gamePlayer.isTransferring() || this.isFading()) return;
+    const c = daVez(); if (!c) return;
+    if (c.id !== "nome" && c.id !== "abertura") marcar(c.id); // o nome e a abertura só contam quando chegam ao fim
+    const l = comandos(c); if (c.id === "abertura") l.push(cmd(355, 0, "GRE.fimPrologo();")); l.push(cmd(0, 0));
+    $gameMap._interpreter.setup(l, 0);
+};
+// Campanha nova: a tela já abre escura, sem mostrar a Praça antes da hora
+const _create = Scene_Map.prototype.createSpriteset;
+class Sprite_GRECena extends Sprite {
+    constructor() {
+        super(); const mk = cor => { const s = new Sprite(new Bitmap(W(), H())); s.bitmap.fillAll(cor); s.opacity = 0; this.addChild(s); return s; };
+        this._preto = mk("#000000"); this._branco = mk("#ffffff"); this._tremor = 0;
+        const h = hist(); if (fx.preto || (h && !h.prologo && GRE.cenas.length && $gameMap.mapId() === $dataSystem.startMapId)) { fx.preto = true; this._preto.opacity = 255; }
+    }
+    update() {
+        super.update();
+        this._preto.opacity = Math.max(0, Math.min(255, this._preto.opacity + (fx.preto ? 9 : -9)));
+        if (fx.clarao) { fx.clarao = false; this._branco.opacity = 255; } else this._branco.opacity = Math.max(0, this._branco.opacity - 6);
+        if (fx.tremor) { fx.tremor = false; this._tremor = 50; }
+        const m = this.parent, escuro = this._preto.opacity > 0; if (m && m._mapNameWindow) m._mapNameWindow.visible = !escuro; if (m && m._menuButton && escuro) m._menuButton.visible = false;
+        const s = this.parent, x = this._tremor > 0 ? Math.round(Math.sin(this._tremor * 1.7) * this._tremor / 4) : 0; if (this._tremor > 0) this._tremor--;
+        if (s && x !== this._x) { this._x = x; for (const a of [s._greAmb, s._spriteset]) if (a) a.x = x; }
+    }
+}
+const fx = { preto: false, clarao: false, tremor: false };
+GRE.cenaFx = f => { if (f === "escuro") fx.preto = true; else if (f === "claro") fx.preto = false; else fx[f] = true; };
+Scene_Map.prototype.createSpriteset = function() { _create.call(this); this._greCena = new Sprite_GRECena(); this.addChildAt(this._greCena, this._greBusto ? this.children.indexOf(this._greBusto) : this.children.length); };
+for (const k of ["setupNewGame", "extractSaveContents"]) { const o = DataManager[k]; DataManager[k] = function(...a) { fx.preto = false; return o.apply(this, a); }; }
+
+// ---------------------------------------------------------------- tela do nome
+class Scene_GRENome extends Scene_Base {
+    create() {
+        super.create(); const bg = new Sprite(new Bitmap(W(), H())); GRE.ui.paintBackground(bg.bitmap); this.addChild(bg);
+        this._ui = new Sprite(new Bitmap(W(), H())); this.addChild(this._ui); this._dirty = true; this._hov = false; this._aviso = false;
+        this._ok = { x: W() / 2 - 140, y: 300, w: 280, h: 62 }; // tudo na metade de cima: embaixo fica o teclado do celular
+        this._v = GRE.perfil.nome || "";
+        this._cx = new GRE.Caixa({ x: W() / 2 - 260, y: 200, w: 520, h: 66 }, this._v, GRE.tr("Seu nome"), v => { this._v = v; this._aviso = false; this._dirty = true; }, () => this.confirmar());
+        this._cx.el.maxLength = 12; this._cx.el.style.textAlign = "center";
+    }
+    start() { super.start(); this._cx.el.focus(); }
+    confirmar() {
+        if (this._fim) return; const n = GRE.limparNome(this._v);
+        if (!n) { SoundManager.playBuzzer(); this._aviso = true; this._dirty = true; return; }
+        this._fim = true; SoundManager.playOk(); GRE.perfil.nome = n; GRE.savePerfil(); const a = $gameActors.actor(1); if (a) a.setName(n); SceneManager.pop();
+    }
+    terminate() { super.terminate(); if (this._cx) { this._cx.remove(); this._cx = null; } }
+    update() {
+        super.update(); if (this._cx) this._cx.update();
+        const r = this._ok, x = TouchInput.x, y = TouchInput.y, h = x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+        if (h !== this._hov) { this._hov = h; this._dirty = true; }
+        if (h && TouchInput.isTriggered()) this.confirmar();
+        if (!this._dirty) return; this._dirty = false;
+        const b = this._ui.bitmap; b.clear(); b.fontFace = $gameSystem.mainFontFace(); b.outlineWidth = 5; b.outlineColor = "rgba(0,0,0,0.85)";
+        b.fontSize = 38; b.fontBold = true; b.textColor = "#e8c25a"; b.drawText("Como você se chama?", 0, 70, W(), 54, "center"); b.fontBold = false;
+        b.fontSize = 20; b.textColor = "#ffffff"; b.drawText("Os personagens vão chamar você por este nome.", 0, 132, W(), 32, "center");
+        GRE.ui.button(b, r, "Este é o meu nome", h, !GRE.limparNome(this._v));
+        if (this._aviso) { b.fontSize = 20; b.textColor = "#ffb070"; b.drawText("Digite um nome para continuar.", 0, 376, W(), 30, "center"); }
+        b.baseTexture.update();
+    }
+}
+window.Scene_GRENome = Scene_GRENome;
+
+// ---------------------------------------------------------------- créditos
+const CREDITOS = [["YU-GI-OH! GR EVOLUTION", 40, "#e8c25a"], [""], ["Obrigado por jogar!", 30, "#ffffff"], [""], [""],
+    ["Um jogo de fã, feito sem fins lucrativos", 24, "#ffffff"], ["por duelistas, para duelistas.", 24, "#ffffff"], [""], [""],
+    ["Yu-Gi-Oh! foi criado por", 24, "#a9b8e0"], ["Kazuki Takahashi", 34, "#ffffff"], [""], [""],
+    ["Inspirado em", 24, "#a9b8e0"], ["Forbidden Memories", 28, "#ffffff"], ["Duel Monsters", 28, "#ffffff"], ["Yu-Gi-Oh! GX", 28, "#ffffff"], [""], [""],
+    ["E, no papel de quem salvou todas as eras,", 24, "#a9b8e0"], ["{NOME}", 46, "#ffe08a"], [""], [""], [""],
+    ["Todas as eras sabem o seu nome.", 28, "#ffffff"], ["Continue duelando!", 28, "#e8c25a"]];
+class Scene_GRECreditos extends Scene_Base {
+    create() {
+        super.create(); const f = new Sprite(new Bitmap(W(), H())); f.bitmap.fillAll("#000000"); this.addChild(f);
+        const alt = CREDITOS.reduce((a, l) => a + (l[1] || 24) + 20, 0), s = (this._s = new Sprite(new Bitmap(W(), alt))), b = s.bitmap; let y = 0;
+        b.fontFace = $gameSystem.mainFontFace(); b.outlineWidth = 0;
+        for (const [t, tam, cor] of CREDITOS) { if (t) { b.fontSize = tam; b.textColor = cor; b.fontBold = tam > 32; b.drawText(t === "{NOME}" ? GRE.nomeJogador() : t, 0, y, W(), tam + 14, "center"); } y += (tam || 24) + 20; }
+        s.y = H(); this.addChild(s); this._alt = alt; this._bgm = AudioManager.saveBgm(); this._t = 0;
+        AudioManager.playBgm({ name: "Theme6", volume: 80, pitch: 100, pan: 0 });
+    }
+    update() {
+        super.update(); if (this._fim) return; this._t++;
+        this._s.y -= TouchInput.isPressed() || Input.isPressed("ok") ? 6 : 1.2; // segurar o dedo acelera
+        if (this._s.y < -this._alt || (this._t > 30 && Input.isTriggered("cancel"))) { this._fim = true; this.startFadeOut(30); AudioManager.fadeOutBgm(1); setTimeout(() => { AudioManager.replayBgm(this._bgm); }, 1100); SceneManager.pop(); }
+    }
+}
+window.Scene_GRECreditos = Scene_GRECreditos;
+})();
