@@ -1,0 +1,28 @@
+/*:
+ * @target MZ
+ * @plugindesc GR Evolution - magias de ritual novas (carregado pelo GRE_Duelo, não precisa ligar na lista)
+ * @author Roger e Gustavo
+ *
+ * As magias que citam o nome do ritual já funcionam pelo motor. Aqui fica só a que serve para qualquer ritual de Terra.
+ */
+(() => {
+"use strict";
+if (window.GRE.novas_R) return; window.GRE.novas_R = 1; // carrega uma vez só
+const GRE = window.GRE, K = GRE.K, H = K.h, { SPELLS, isRitualMon, uniq } = K, { mon, lvl, sorted, weakFirst, noTrib, N } = H;
+const soma = (l, n) => { const r = Array(n + 1).fill(null); r[0] = []; for (const x of l) { const v = lvl(x); if (v > 0) for (let k = n; k >= v; k--) if (!r[k] && r[k - v]) r[k] = [...r[k - v], x]; } return r[n]; };
+const escolhe = (s, d, l, n, then, got = []) => { const f = n - got.reduce((v, x) => v + lvl(x), 0); if (!f) return then(got);
+    const rest = l.filter(x => !got.includes(x)), ok = rest.filter(x => lvl(x) > 0 && lvl(x) <= f && soma(rest.filter(y => y !== x), f - lvl(x)));
+    return ok.length ? s.choose(d, ok, "Oferendas: faltam " + f + " estrelas", x => escolhe(s, d, l, n, then, [...got, x])) : null; };
+const pode = d => weakFirst([...d.monsters(), ...d.hand.filter(mon)]);
+// precisa sobrar espaço: com o campo cheio, uma das oferendas tem que sair dele
+const cabe = (d, l) => d.freeSlot("mon") >= 0 || l.some(x => x.zone === "mon");
+const lista = (s, d) => (noTrib(s) ? [] : d.hand.filter(m => { if (!isRitualMon(m.data) || m.data.attribute !== "EARTH") return false; const l = pode(d).filter(x => x !== m), r = soma(l, lvl(m)); return !!r && (cabe(d, r) || d.monsters().some(q => lvl(q) <= lvl(m) && soma(l.filter(x => x !== q), lvl(m) - lvl(q)))); }));
+Object.assign(SPELLS, {
+"earth chant": { nota: "ative esta carta: a soma dos níveis tem que ser exata.", can: (s, d) => lista(s, d).length > 0, ai: () => true,
+    run: (s, d) => { s.fx(s.choose(d, uniq(sorted(lista(s, d))), "Escolha o Ritual de Terra", m => { const l = pode(d).filter(x => x !== m), n = lvl(m);
+        const fim = g => { for (const x of g) s.sendToGy(x); if (!s.bring(d, m)) return "Sem espaço"; m.proper = true; return N(m) + " entrou em campo"; };
+        if (d.freeSlot("mon") >= 0) return escolhe(s, d, l, n, fim);
+        const c = d.monsters().filter(q => lvl(q) <= n && soma(l.filter(x => x !== q), n - lvl(q))); // campo cheio: a primeira oferenda sai do campo
+        return c.length ? s.choose(d, weakFirst(c), "Oferendas: faltam " + n + " estrelas", q => escolhe(s, d, l, n, fim, [q])) : null; })); return {}; } },
+});
+})();

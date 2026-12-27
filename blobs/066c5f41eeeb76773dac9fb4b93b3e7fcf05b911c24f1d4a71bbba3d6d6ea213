@@ -1,0 +1,13 @@
+/*:
+ * @target MZ
+ * @plugindesc GR Evolution - ajustes finais das cartas novas (carregado por último pelo GRE_Duelo, não precisa ligar na lista)
+ * @author Roger e Gustavo
+ *
+ * calaGy (gancho da lista B): quem é destruído em batalha por estas cartas também não usa o efeito no cemitério.
+ */
+(() => {
+"use strict";
+if (window.GRE.novas_Z) return; window.GRE.novas_Z = 1; // carrega uma vez só
+const { EFX } = window.GRE.K;
+for (const n of ["ancient gear beast", "terrorking archfiend", "element saurus"]) if (EFX[n]) EFX[n].calaGy = true;
+})();
