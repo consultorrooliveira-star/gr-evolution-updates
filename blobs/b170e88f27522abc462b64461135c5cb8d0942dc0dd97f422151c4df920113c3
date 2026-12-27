@@ -1,0 +1,19 @@
+/*:
+ * @target MZ
+ * @plugindesc GR Evolution - ajustes finais das cartas novas (carregado por último pelo GRE_Duelo, não precisa ligar na lista)
+ * @author Roger e Gustavo
+ *
+ * calaGy (gancho da lista B): quem é destruído em batalha por estas cartas também não usa o efeito no cemitério.
+ */
+(() => {
+"use strict";
+if (window.GRE.novas_Z) return; window.GRE.novas_Z = 1; // carrega uma vez só
+const { EFX } = window.GRE.K;
+for (const n of ["ancient gear beast", "terrorking archfiend", "element saurus"]) if (EFX[n]) EFX[n].calaGy = true;
+// duelo retomado: monstro que virou equipamento recupera o efeito (funções não vão para o duelo salvo)
+const S = Scene_GREDuel.prototype, _setup = S.setupDuel;
+S.setupDuel = function(...a) { const r = _setup.apply(this, a);
+    for (const d of this.p || []) for (const x of d.spl) { if (!x || !x.asSpell || !x.asKey || x.preso) continue; const e = EFX[x.data.name.toLowerCase()] || {};
+        if (e[x.asKey]) x.asSpell = e[x.asKey]; else if (x.asKey === "protege") x.asSpell.eq.noBattleKill = (s, c, y) => { s.sendToGy(y); return true; }; }
+    return r; };
+})();
