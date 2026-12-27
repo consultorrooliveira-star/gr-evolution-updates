@@ -1,0 +1,93 @@
+/*:
+ * @target MZ
+ * @plugindesc GR Evolution - efeitos reais: ganchos novos e cartas que estavam adaptadas (carregado pelo GRE_Duelo, não precisa ligar na lista)
+ * @author Roger e Gustavo
+ *
+ * Ganchos que este arquivo acrescenta (valem para os outros GRE_Reais_*):
+ *  - magia/armadilha com efeito no cemitério: EFX["nome da carta"] = { grave: { label, can, run, ai }, toGy, gyEnd... } (igual a monstro)
+ *  - zonas bloqueadas: a carta guarda c.zonas = [espaços] e c.zonasRow = "mon" ou "spl"; vale enquanto ela estiver virada para cima
+ *  - c.semDano / c.voltaDano: o dano de efeito causado por esta carta vira 0 / volta para quem a ativou
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, K = GRE.K, H = K.h;
+const { SPELLS, TRAPS, EFX, isMonster, isSpell, isTrap, atkOf, nm, uniq, live, shuffle, onField, faceUpField, byAtk } = K;
+const { N, has, is, race, mon, lvl, sorted, free, fetch, cost, keepOn } = H;
+const S = Scene_GREDuel.prototype, D = GRE.Duelist.prototype;
+const up = c => c.faceUp, spl = d => d.spl.filter(Boolean);
+
+// ---------------------------------------------------------------- efeito no cemitério para magias e armadilhas
+S.canGy = function(c) {
+    const e = EFX[nm(c)] && !c.neg ? EFX[nm(c)] : null, d = this.p[c.owner];
+    return !!(e && e.grave && c.zone === "gy" && c.graveTurn !== this.turn && !this.gyLocked() && this.cur === c.owner && !this.over && e.grave.can(this, c, d, this.p[1 - d.idx]));
+};
+// ---------------------------------------------------------------- zonas bloqueadas (Ojama King, Onda Sísmica...)
+const zonasDe = (d, row) => { const s = GRE.scene, r = []; if (!s || !s.p) return r;
+    for (const c of [...s.p[0].mon, ...s.p[1].mon, ...s.p[0].spl, ...s.p[1].spl]) if (c && c.zonas && c.zonas.length && c.zonasRow === row && c.zonasDe === d.idx && c.faceUp && !c.neg) r.push(...c.zonas);
+    return r; };
+GRE.travada = (d, row, i) => zonasDe(d, row).includes(i);
+D.freeSlot = function(row) { const t = zonasDe(this, row); return this[row].findIndex((c, i) => !c && !t.includes(i)); };
+const travar = (s, c, o, row, n) => { const t = zonasDe(o, row), z = [4, 3, 2, 1, 0].filter(i => !o[row][i] && !t.includes(i)).slice(0, n);
+    c.zonas = z; c.zonasRow = row; c.zonasDe = o.idx; s._dirty = true; return z.length; };
+const _place = S.place;
+S.place = function(c, ...a) { c.zonas = null; return _place.call(this, c, ...a); };
+H.travar = travar;
+// tela: não deixa escolher o espaço bloqueado e desenha um X vermelho nele
+const _hitSlot = S.hitSlot, _over = S.drawOverlay, _cent = {};
+S.hitSlot = function(side, row, x, y) { const i = _hitSlot.call(this, side, row, x, y); return i >= 0 && this._mode === "slot" && side === 0 && GRE.travada(this.p[0], row, i) && !this.p[0][row][i] ? -1 : i; };
+const caixa = (s, side, row, i) => { const k = side + row + i; if (_cent[k]) return _cent[k]; let a = 1e9, b = -1, c = 1e9, d = -1;
+    for (let y = 0; y < Graphics.height; y += 4) for (let x = 0; x < Graphics.width; x += 4) if (_hitSlot.call(s, side, row, x, y) === i) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); }
+    return (_cent[k] = { x: a, y: c, w: b - a, h: d - c }); };
+S.drawOverlay = function(...a) { const r = _over.apply(this, a), cx = this._overlay.bitmap.context;
+    for (const d of this.p) for (const row of ["mon", "spl"]) for (const i of zonasDe(d, row)) if (!d[row][i]) { const q = caixa(this, d.idx, row, i); if (q.w <= 0) continue;
+        cx.save(); cx.clearRect(q.x - 6, q.y - 6, q.w + 12, q.h + 12); cx.fillStyle = "rgba(60,0,0,0.45)"; cx.fillRect(q.x, q.y, q.w, q.h); cx.strokeStyle = "rgba(255,70,60,0.9)"; cx.lineWidth = 6; cx.lineCap = "round"; cx.beginPath();
+        cx.moveTo(q.x + 14, q.y + 14); cx.lineTo(q.x + q.w - 14, q.y + q.h - 14); cx.moveTo(q.x + q.w - 14, q.y + 14); cx.lineTo(q.x + 14, q.y + q.h - 14); cx.stroke(); cx.restore(); }
+    this._overlay.bitmap._baseTexture.update(); return r; };
+// ---------------------------------------------------------------- monstro que não pode ser invocado por invocação especial: EFX.cantSpecial
+const _noSpec = S.noSpec;
+S.noSpec = function(d, c) { const e = c && c.data && EFX[nm(c)]; return !!(e && e.cantSpecial) || _noSpec.call(this, d, c); };
+// ---------------------------------------------------------------- dano de efeito anulado ou devolvido por carta
+const _damage = S.damage;
+S.damage = function(idx, n, battle) {
+    const x = !battle && this._src;
+    if (x && x.semDano === this.turn) { this.fx("O dano de " + N(x) + " foi anulado"); return; }
+    if (x && x.voltaDano === this.turn && idx !== x.owner && !this._refl) { this._refl = true; _damage.call(this, x.owner, n); this._refl = false; this.fx("O dano voltou para " + this.p[x.owner].name); return; }
+    return _damage.call(this, idx, n, battle);
+};
+const daDano = c => /inflicts? [^.]*damage|takes? \d+ damage/i.test((c.data.desc || "").replace(/battle damage/gi, ""));
+const destroiMon = c => /destroy[^.]*(monster|card)s?/i.test(c.data.desc || "");
+
+Object.assign(SPELLS, {
+"ring of defense": { on: ["trap"], ai: () => true, can: (s, d, op, c, ctx) => !!ctx && !!ctx.c && ctx.c !== c && isTrap(ctx.c.data) && daDano(ctx.c), run: (s, d, op, c, ctx) => { ctx.c.semDano = s.turn; return { msg: "Anel de Defesa: o dano da armadilha vira 0" }; } },
+"spell of pain": { on: ["spell", "trap", "act"], ai: () => true, can: (s, d, op, c, ctx) => !!ctx && !!ctx.c && ctx.c.owner !== d.idx && daDano(ctx.c), run: (s, d, op, c, ctx) => { ctx.c.voltaDano = s.turn; return { msg: "Magia da Dor: o dano vai para " + op.name }; } },
+"my body as a shield": { on: ["spell", "trap", "act"], ai: (s, d) => d.lp > 2500 && d.monsters().length > 0, can: (s, d, op, c, ctx) => !!ctx && !!ctx.c && ctx.c.owner !== d.idx && d.lp > 1500 && onField(s).length > 0 && destroiMon(ctx.c),
+    run: (s, d, op, c, ctx) => { s.pay(d, 1500); ctx.c.negated = true; if (ctx.c.zone === "mon") s.kill(ctx.c, d.idx); return { msg: "Meu Corpo como Escudo: " + N(ctx.c) + " foi anulada" }; } },
+"sabatiel - the philosopher's stone": cost({ half: true }, fetch(c => isSpell(c.data) && (/Fusion/.test(c.data.name) || is("polymerization")(c)), "Sabatiel", { can: (s, d) => d.gy.some(has("Winged Kuriboh")) })),
+"quick summon": { ...SPELLS["quick summon"], nota: undefined },
+"tri-blaze accelerator": { ...SPELLS["tri-blaze accelerator"], nota: undefined, can: (s, d) => d.spl.some(x => x && up(x) && nm(x) === "blaze accelerator"),
+    run: (s, d) => { s.sendToGy(d.spl.find(x => x && up(x) && nm(x) === "blaze accelerator")); return { keep: true, msg: "Tri-Blaze pronta" }; } },
+});
+SPELLS["spell calling"] = { nota: "não se ativa: funciona quando é destruída virada para baixo pelo oponente.", can: () => false, ai: () => false, run: () => ({}), setLeave: (s, c, d, ...r) => { const k = c.killed; return k && k.by === d.idx ? null : SPELLCALL(s, c, d, ...r); } };
+const quick = c => isSpell(c.data) && c.data.race === "Quick-Play";
+const SPELLCALL = (s, c, d) => { if (d.freeSlot("spl") < 0) return null; const l = d.deck.filter(quick); return l.length ? s.choose(d, uniq(l), "Chamado Mágico: baixe 1 Magia Rápida", x => { s.place(x, "spl", d.freeSlot("spl")); x.faceUp = false; shuffle(d.deck); return N(x) + " foi baixada"; }) : null; };
+
+Object.assign(EFX, {
+"sabatiel - the philosopher's stone": { grave: { label: "Banir 3 Sabatiel: 1 monstro ganha o maior ATK do campo", can: (s, c, d) => d.gy.filter(is("sabatiel - the philosopher's stone")).length >= 3 && faceUpField(s).length > 0, ai: (s, c, d) => d.monsters().some(x => up(x) && x.pos === "atk") && s.phase === "main1",
+    run: (s, c, d) => { const v = Math.max(...faceUpField(s).map(atkOf)); for (const x of d.gy.filter(is("sabatiel - the philosopher's stone")).slice(0, 3)) s.banish(x);
+        return s.choose(d, [...byAtk(d.monsters().filter(up)), ...byAtk(s.p[1 - d.idx].monsters().filter(up))], "Escolha o monstro", t => { s.buff(t, { atk: v, until: s.turn }); return N(t) + " ganhou " + v + " de ATK neste turno"; }, "field"); } } },
+"quick summon": { grave: { label: "Banir: buscar nível 5+ e invocar com sacrifício", ai: () => true,
+    can: (s, c, d) => c.gyTurn !== s.turn && d.once_qsummon !== s.turn && [...d.deck, ...d.gy].some(x => alto(s, d, x)),
+    run: (s, c, d) => { d.once_qsummon = s.turn; s.banish(c); return s.choose(d, uniq(sorted([...d.deck, ...d.gy].filter(x => alto(s, d, x)))), "Escolha o monstro de nível 5 ou mais", x => { const dk = x.zone === "deck"; s.take(d, x); if (dk) shuffle(d.deck); s._queue.unshift(() => { if (x.zone === "hand" && s.canTrib(d, x)) s.summonNow(d, x, false); return 5; }); return N(x) + " foi para a mão"; }); } } },
+"ojama king": { summon: (s, c, d, o) => { const n = travar(s, c, o, "mon", 3); return n ? "Rei Ojama bloqueou " + n + " espaço(s) de monstro de " + o.name : null; } },
+"ojama knight": { summon: (s, c, d, o) => { const n = travar(s, c, o, "mon", 2); return n ? "Cavaleiro Ojama bloqueou " + n + " espaço(s) de monstro de " + o.name : null; } },
+"light and darkness dragon": { ...EFX["light and darkness dragon"], nota: "anula sozinho cada magia, armadilha ou efeito do oponente enquanto tiver 500 de ATK e DEF para gastar.",
+    cantSpecial: true, quick: { from: "mon", on: ["spell", "trap", "act"], ai: () => true, can: (s, d, op, c, ctx) => !!ctx && !!ctx.c && ctx.c.owner !== d.idx && !ctx.c.negated && atkOf(c) >= 500 && K.defOf(c) >= 500,
+        run: (s, d, op, c, ctx) => { s.buff(c, { atk: -500, def: -500 }); ctx.c.negated = true; return { keep: true, msg: "Dragão da Luz e Trevas anulou " + N(ctx.c) + " (-500 de ATK e DEF)" }; } } },
+"flying elephant": { noKill: (s, c, by) => (by !== c.owner && s.cur !== c.owner && c.feT !== s.turn ? ((c.feT = s.turn), (c.feWin = s.turn + 1), true) : false),
+    hit: (s, c, d, o, n, dir) => { if (dir && c.feWin === s.turn) { s.finish(d.idx, "O Elefante Voador acertou o ataque direto!"); } return null; } },
+});
+const alto = (s, d, x) => { const e = EFX[nm(x)]; return mon(x) && lvl(x) >= 5 && !K.isRitualMon(x.data) && !K.isFusion(x.data) && !(e && e.noNormal) && s.tribNeed(d, x) > 0 && s.canTrib(d, x); };
+
+TRAPS["seismic shockwave"] = { ...TRAPS["seismic shockwave"], nota: undefined, noActivate: undefined, run: (s, d, op, c) => { c.cnt = 0; const n = travar(s, c, op, "spl", 3); return { keep: true, msg: "Onda Sísmica: " + n + " espaço(s) de magia dele travados" }; } };
+TRAPS["drop off"] = { ...TRAPS["drop off"], nota: "ativa na vez do oponente, na compra dele.", run: (s, d, op) => { s._queue.push(() => { const x = op.hand.filter(y => y.drawT === s.turn).pop(); if (x) { s.discard(x, true); s.fx(op.name + " descartou " + N(x)); } return 5; }); return { msg: "Largue Isso!" }; } };
+})();

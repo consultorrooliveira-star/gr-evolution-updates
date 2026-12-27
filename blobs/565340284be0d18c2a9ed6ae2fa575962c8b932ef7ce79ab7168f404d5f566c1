@@ -1,0 +1,87 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Pontos de duelo (DP) por técnica, recorde e level
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js (não ligar na lista de plugins).
+ * Pedido do Roger (26/12): o DP do fim do duelo depende das técnicas usadas, dos recordes batidos e do level.
+ * this.feitos (na cena do duelo) guarda o que o jogador fez; vai junto no duelo salvo.
+ * Os recordes ficam em GRE.perfil.recordes = { golpe, dano, turnos }.
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, K = GRE.K, P = Scene_GREDuel.prototype, GOLD = "#e8c25a";
+const num = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const VITORIA = 150, DERROTA = 40, VIDA = 100, POR_LEVEL = 0.02;
+const RAPIDA = 10; // turnos somados dos dois lados: 5 de cada
+const feitos = s => s.feitos || (s.feitos = { fus: 0, rit: 0, trib: 0, arm: 0, combo: 0, golpe: 0, dano: 0, sofreu: 0 });
+
+// ---------------------------------------------------------------- anota o que o jogador faz
+const antes = (nome, fn) => { const o = P[nome]; P[nome] = function(...a) { try { fn(this, ...a); } catch (e) { console.error("GRE pontos", e); } return o.apply(this, a); }; };
+antes("doFusion", (s, d) => { if (d.idx === 0) feitos(s).fus++; });
+antes("ritual", (s, c) => { if (c.owner === 0) feitos(s).rit++; });
+antes("summon", (s, c, slot, pos, tribs) => { if (c.owner === 0 && tribs && tribs.length >= 2) feitos(s).trib++; });
+antes("fireTrap", (s, c, m, d) => { if (d.idx === 0 && K.isTrap(c.data)) feitos(s).arm++; });
+antes("activate", (s, c) => {
+    if (c.owner !== 0) return; const f = feitos(s); if (K.isTrap(c.data)) { f.arm++; return; }
+    if (f.magT !== s.turn) { f.magT = s.turn; f.magN = 0; } f.combo = Math.max(f.combo, ++f.magN); // magias no mesmo turno
+});
+const fecha = s => { // soma o dano da pancada que está aberta (o duelo pode acabar no meio dela)
+    const a = s._dmgA; if (!a) return; s._dmgA = null; const f = feitos(s), v = Math.max(0, a.lp[1] - s.p[1].lp);
+    f.dano += v; if (a.batalha) f.golpe = Math.max(f.golpe, v); f.sofreu += Math.max(0, a.lp[0] - s.p[0].lp);
+};
+const _damage = P.damage;
+P.damage = function(idx, n, battle) {
+    if (this._dmgA) return _damage.call(this, idx, n, battle); // dano refletido: já está sendo contado
+    this._dmgA = { lp: [this.p[0].lp, this.p[1].lp], batalha: !!battle };
+    try { return _damage.call(this, idx, n, battle); } finally { fecha(this); }
+};
+
+// ---------------------------------------------------------------- conta no fim do duelo
+// Devolve { total, lista: [[texto, valor]] }. Oponente bem mais fraco que você rende menos (5% por level de diferença acima de 5, mínimo 30%).
+GRE.contaDp = (win, lp, s) => {
+    const p = GRE.perfil, lv = (p && p.level) || 1, lista = [], por = (t, v) => lista.push([t, v]);
+    if (!win) por("Participação", DERROTA);
+    else {
+        por("Vitória", VITORIA);
+        const vida = Math.round(VIDA * Math.max(0, Math.min(8000, lp)) / 8000 / 5) * 5; if (vida) por("Vida que sobrou", vida);
+        if (s) {
+            fecha(s); const f = feitos(s), rec = p.recordes || (p.recordes = {}), exodia = /EXODIA/i.test((s.over && s.over.reason) || "");
+            if (!f.sofreu) por("Não levou dano", 150);
+            if (s.turn <= RAPIDA) por("Vitória rápida", 80);
+            if (f.fus) por("Invocação por fusão", 30);
+            if (f.rit) por("Invocação ritual", 30);
+            if (f.trib) por("Sacrifício de 2 ou mais", 30);
+            if (f.arm) por("Usou armadilha", 30);
+            if (f.combo >= 3) por("Combo de 3 magias", 30);
+            if (f.golpe >= 3000) por("Golpe de 3.000 ou mais", 60);
+            if (exodia) por("Vitória com Exodia", 200);
+            const bate = (k, v, melhor) => { if (!v) return false; const a = rec[k]; if (!a || melhor(v, a)) { rec[k] = v; return !!a; } return false; }; // o primeiro duelo só marca o recorde
+            if (bate("golpe", f.golpe, (v, a) => v > a)) por("Recorde: maior golpe (" + num(f.golpe) + ")", 100);
+            if (bate("dano", f.dano, (v, a) => v > a)) por("Recorde: mais dano (" + num(f.dano) + ")", 100);
+            if (bate("turnos", s.turn, (v, a) => v < a)) por("Recorde: vitória em " + s.turn + " turnos", 100);
+        }
+    }
+    const soma = lista.reduce((t, x) => t + x[1], 0), dif = lv - (GRE.forcaOponente ? GRE.forcaOponente() : lv), fraco = win && dif > 5 ? Math.max(0.3, 1 - (dif - 5) * 0.05) : 1;
+    const bonus = Math.round(soma * POR_LEVEL * lv); por("Bônus do level " + lv + " (+" + Math.round(POR_LEVEL * lv * 100) + "%)", bonus);
+    const cheio = soma + bonus, total = Math.max(10, Math.round(cheio * fraco / 5) * 5);
+    if (fraco < 1) por("Oponente mais fraco que você", total - cheio);
+    return { total, lista };
+};
+
+// ---------------------------------------------------------------- lista ao lado da recompensa
+const _show = P.showReward;
+P.showReward = function() {
+    _show.call(this);
+    const L = this._reward && this._reward.dpLista; if (!L || !L.length) return;
+    const b = this._rewardSprite.bitmap, c = b.context, w = 312, x = Graphics.width - w - 14, lh = 23, h = 74 + L.length * lh, y = 708 - h;
+    c.fillStyle = "rgba(10,14,32,0.96)"; c.fillRect(x, y, w, h); c.strokeStyle = GOLD; c.lineWidth = 2; c.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    b.outlineWidth = 3; b.fontSize = 18; b.textColor = GOLD; b.drawText("Pontos de duelo", x + 14, y + 6, w - 28, 26, "center");
+    b.fontSize = 15; L.forEach(([t, v], i) => {
+        const yy = y + 35 + i * lh; b.textColor = /^Recorde/.test(t) ? "#9dff9d" : v < 0 ? "#ff9a7a" : "#ffffff"; b.drawText(t, x + 14, yy, w - 92, 22, "left");
+        b.textColor = v < 0 ? "#ff9a7a" : "#ffe27a"; b.drawText((v < 0 ? "−" : "+") + num(Math.abs(v)), x + w - 84, yy, 70, 22, "right");
+    });
+    b.fontSize = 20; b.textColor = "#ffe27a"; b.drawText("Total: " + num(this._reward.dp) + " DP", x + 14, y + h - 34, w - 28, 28, "right");
+    b.baseTexture.update();
+};
+})();
