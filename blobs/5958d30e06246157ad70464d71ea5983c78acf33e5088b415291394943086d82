@@ -1,0 +1,53 @@
+{
+ "personagem": "Zigfried von Schroeder",
+ "era": "DM",
+ "fonte": "Yugipedia - Zigfried von Schroeder's Decks (anime)",
+ "decks": {
+  "Deck": {
+   "monstros": [
+    "Valkyrie Brunhilde",
+    "Valkyrie Dritte",
+    "Valkyrie Dritte",
+    "Valkyrie Erste",
+    "Valkyrie Zweite",
+    "Valkyrie Zweite",
+    "Valkyrie Zweite",
+    "Fortune Chariot"
+   ],
+   "magias": [
+    "Final Light",
+    "Goddess Skuld's Oracle",
+    "Goddess Urd's Verdict",
+    "Goddess Verdande's Guidance",
+    "Golden Castle of Stromberg",
+    "Graceful Charity",
+    "Gryphon's Feather Duster",
+    "Mischief of the Time Goddess",
+    "Mystical Space Typhoon",
+    "Nobleman of Crossout",
+    "Pegasus Wing",
+    "Polymerization",
+    "Pot of Greed",
+    "Valhalla, Hall of the Fallen",
+    "Ride of the Valkyries",
+    "Valkyrie's Embrace"
+   ],
+   "armadilhas": [
+    "Apple of Enlightenment",
+    "Loge's Flame"
+   ],
+   "extra": [],
+   "rituais": [],
+   "faltando": [
+    "Enchanted Sword Nothung",
+    "Goddess Erda's Guidance",
+    "Magical Alms",
+    "Nibelung's Ring",
+    "Nibelung's Treasure",
+    "Swan Maiden",
+    "Fricka's Mediation",
+    "Wotan's Judgment"
+   ]
+  }
+ }
+}
