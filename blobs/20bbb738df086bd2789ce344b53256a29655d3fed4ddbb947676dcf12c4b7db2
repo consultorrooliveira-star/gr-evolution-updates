@@ -1,0 +1,32 @@
+/*:
+ * @target MZ
+ * @plugindesc GR Evolution - fusões do Olhos Vermelhos (carregado pelo GRE_Duelo, não precisa ligar na lista)
+ * @author Roger e Gustavo
+ *
+ * Pedido do Gustavo (27/12) para a missão do Joey. Os materiais ficam em GENERIC, no GRE_Duelo.js.
+ */
+(() => {
+"use strict";
+if (window.GRE.novas_J) return; window.GRE.novas_J = 1; // carrega uma vez só
+const GRE = window.GRE, K = GRE.K, { EFX, byAtk, shuffle } = K, { N, has, normal, all, revivable, sorted, free, weakFirst } = K.h;
+const RE = has("Red-Eyes");
+const fimBat = (s, c, d) => { // fim da Fase de Batalha: Principal 2 ou fim do turno
+    if (c.batJ !== s.turn || c.zone !== "mon") return null; c.batJ = 0;
+    const l = d.gy.filter(all(RE, normal)); if (!c.mats || !l.length) return null;
+    return s.ask(d, c, "Devolver 1 Olhos Vermelhos ao deck e causar o ATK dele?", () => s.choose(d, sorted(l), "Escolha o Olhos Vermelhos", x => { const n = x.data.atk || 0; s.toDeck(x); shuffle(d.deck); s.damage(1 - d.idx, n); return N(x) + " voltou ao deck: " + n + " de dano"; }));
+};
+Object.assign(EFX, {
+"archfiend black skull dragon": { quiet: true, nota: "o dano extra acontece depois da batalha, na Principal 2 ou no fim do turno.", after: (s, a, t, me) => { (me ? a : t).batJ = s.turn; return null; },
+    tick: (s, c, d) => (s.phase === "main2" ? fimBat(s, c, d) : null), anyEnd: fimBat },
+"meteor black comet dragon": {
+    summon: (s, c, d) => { if (!c.mats || c.cometa) return null; c.cometa = 1; const l = [...d.hand, ...d.deck].filter(x => K.isMonster(x.data) && RE(x)); if (!l.length) return null;
+        return s.ask(d, c, "Mandar 1 Olhos Vermelhos ao cemitério e causar metade do ATK dele?", () => s.choose(d, K.uniq(sorted(l)), "Escolha o Olhos Vermelhos", x => { const n = Math.floor((x.data.atk || 0) / 2), dk = x.zone === "deck"; x.zone === "hand" ? s.discard(x, false) : s.sendToGy(x); if (dk) shuffle(d.deck); s.damage(1 - d.idx, n); return "Cometa: " + n + " de dano"; })); },
+    leave: (s, c, d) => { const l = () => d.gy.filter(x => x !== c && normal(x) && revivable(x)); if (!free(d) || s.gyLocked() || s.noSpec(d, {}) || !l().length) return null;
+        return s.ask(d, c, "Reviver 1 monstro normal do cemitério?", () => s.choose(d, sorted(l()), "Escolha o monstro do cemitério", x => (s.bring(d, x) ? N(x) + " voltou ao campo" : null))); } },
+"red-eyes dark dragoon": { noKill: () => true, noEff: () => true, shieldEff: (s, y, c) => y === c, // nem o dono pode escolher ele como alvo
+    act: { label: "Destruir 1 monstro e causar o ATK dele", many: true, can: (s, c, d, o) => o.monsters().length > 0 && (c.dragT === s.turn ? c.dragN : 0) < (c.mats || []).filter(normal).length, ai: () => true,
+        run: (s, c, d, o) => s.choose(d, byAtk(o.monsters()), "Dragoon: destrua 1 monstro", t => { c.dragN = c.dragT === s.turn ? c.dragN + 1 : 1; c.dragT = s.turn; const n = t.data.atk || 0, nome = N(t); if (!s.kill(t, d.idx)) return nome + " resistiu"; s.damage(o.idx, n); return nome + " destruído: " + n + " de dano"; }) },
+    quick: { from: "mon", on: ["spell", "trap", "act"], can: (s, d, o, c, ctx) => !!ctx.c && ctx.c.owner !== d.idx && !ctx.c.negated && c.dragQ !== s.turn && d.hand.length > 0, ai: () => true,
+        run: (s, d, o, c, ctx) => { c.dragQ = s.turn; s.fx(s.choose(d, weakFirst(d.hand), "Descarte 1 carta", x => { s.discard(x, false); ctx.c.negated = true; const nome = N(ctx.c); if (ctx.c.zone === "mon") s.kill(ctx.c, d.idx); s.buff(c, { atk: 1000 }); return "Dragoon anulou " + nome + " e ganhou 1000 de ATK"; })); return {}; } } }
+});
+})();
