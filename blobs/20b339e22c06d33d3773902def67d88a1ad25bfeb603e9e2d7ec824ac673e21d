@@ -1,0 +1,64 @@
+/*:
+ * @target MZ
+ * @plugindesc GR Evolution - efeitos reais: ajustes finais (carregado por último pelo GRE_Duelo, não precisa ligar na lista)
+ * @author Roger e Gustavo
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, K = GRE.K, H = K.h, { EFX, isMonster, nm, faceUpField, onField } = K, { N, has, attr } = H;
+const S = Scene_GREDuel.prototype, up = c => c.faceUp, foe = (s, c) => s.p[1 - c.owner];
+const envolve = (n, f) => { const velho = S[n]; S[n] = function(...a) { return f.call(this, velho, ...a); }; };
+const tem = (s, dono, nome) => s.p[dono].mon.some(y => y && y.faceUp && !y.neg && nm(y) === nome);
+const mais = (nome, o) => { if (EFX[nome]) EFX[nome] = { ...EFX[nome], ...o }; };
+
+// ---------------------------------------------------------------- Damas Harpia numeradas
+Object.assign(EFX, {
+"harpie lady 1": { aura: (s, src, c) => (attr("WIND")(c) ? 300 : 0) },
+"harpie lady 2": { silence: (s, me, t) => /Flip/.test(t.data.type) },
+"harpie lady 3": { after: (s, a, t, me) => { const x = me ? t : a; if (!x || x.zone !== "mon") return null; x.stunned = s.turn + (me ? 4 : 5); return N(x) + " não pode atacar nos próximos 2 turnos"; } },
+});
+// ---------------------------------------------------------------- Gishki: sozinho paga o ritual inteiro de Água
+for (const n of ["gishki shadow", "gishki vision"]) mais(n, { ritTudo: (s, x, c) => attr("WATER")(c), nota: undefined });
+// ---------------------------------------------------------------- Necro Defender: sem dano de batalha com o monstro protegido
+envolve("noPain", function(v, idx, mine) { return !!(mine && mine.noPainT >= this.turn && mine.owner === idx) || v.call(this, idx, mine); });
+mais("necro defender", { nota: undefined });
+// ---------------------------------------------------------------- Dark Simorgh: o oponente não baixa cartas
+const trancaSet = (s, c) => { foe(s, c).noSetT = s.turn; return null; }, simorgh = EFX["dark simorgh"];
+if (simorgh) mais("dark simorgh", { nota: "no campo conta só como Trevas.", anyStandby: trancaSet, summon: (s, c, d, o) => { trancaSet(s, c); return simorgh.summon ? simorgh.summon(s, c, d, o) : o.name + " não pode baixar cartas"; } });
+// ---------------------------------------------------------------- Babuíno Verde: também surge da mão
+if (EFX["green baboon, defender of the forest"]) mais("green baboon, defender of the forest", { quick: { ...EFX["green baboon, defender of the forest"].quick, tambem: "hand" }, nota: undefined });
+envolve("responders", function(v, idx, type, ctx) { const r = v.call(this, idx, type, ctx), d = this.p[idx], o = this.p[1 - idx];
+    for (const c of d.hand) { const e = isMonster(c.data) && EFX[nm(c)], q = e && e.quick; if (q && q.tambem === "hand" && q.on.includes(type) && !r.includes(c) && (!q.can || q.can(this, d, o, c, ctx))) r.push(c); }
+    return tem(this, 0, "gravekeeper's shaman") || tem(this, 1, "gravekeeper's shaman") ? r.filter(c => c.zone !== "gy" || !isMonster(c.data) || has("Gravekeeper's")(c)) : r; });
+// ---------------------------------------------------------------- Xamã Guarda-Tumbas: monstros não usam efeitos no cemitério
+envolve("canGy", function(v, c) { return !(isMonster(c.data) && !has("Gravekeeper's")(c) && this.p.some(d => tem(this, d.idx, "gravekeeper's shaman"))) && v.call(this, c); });
+mais("gravekeeper's shaman", { nota: undefined });
+// ---------------------------------------------------------------- Kycoo: o oponente não bane cartas do seu cemitério
+envolve("banish", function(v, c, ...r) { const a = this._src; if (c && c.zone === "gy" && a && a.owner !== c.owner && tem(this, c.owner, "kycoo the ghost destroyer")) { this.fx("Kycoo protegeu o cemitério"); return undefined; } return v.call(this, c, ...r); });
+mais("kycoo the ghost destroyer", { nota: "o oponente ainda pode banir cartas do cemitério dele mesmo." });
+// ---------------------------------------------------------------- Dreno Mágico: anula a magia, a não ser que o oponente descarte 1 magia
+K.TRAPS["magic drain"] = { on: ["spell"], counter: true, can: (s, d, op, c, ctx) => !!ctx && !!ctx.c, ai: () => true, run: (s, d, op, c, ctx) => {
+    const l = () => op.hand.filter(x => x !== ctx.c && /Spell/.test(x.data.type)); ctx.c.negated = true;
+    if (l().length) s.fx(s.ask(op, l()[0], "Descartar 1 magia para salvar " + N(ctx.c) + "?", () => s.choose(op, l(), "Escolha a magia para descartar", x => { s.discard(x, false); ctx.c.negated = false; return op.name + " descartou " + N(x) + ": a magia continua"; })));
+    return { msg: "Dreno Mágico: " + N(ctx.c) + " será anulada" }; } };
+// ---------------------------------------------------------------- Martelo Mágico: no Auto Battle ficava esperando o toque do jogador
+const mm = K.SPELLS["magical mallet"], mmRun = mm.run;
+mm.run = (s, d, op, c) => { if (d.idx === 1 || !s.bot(d)) return mmRun(s, d, op, c); const l = d.hand.filter(x => x !== c && !isMonster(x.data)); for (const x of l) s.toDeck(x); K.shuffle(d.deck); s.drawN(d, l.length); return { msg: d.name + " trocou " + l.length + " carta(s)" }; };
+// ---------------------------------------------------------------- duelo salvo: efeito marcado para depois é uma função e não cabe no
+// arquivo. Enquanto houver um esperando, fica valendo o último ponto guardado; e salvo antigo com esse defeito não trava mais.
+const vivo = l => (l || []).filter(e => typeof e === "function" || (e && typeof e.run === "function"));
+GRE.temPendente = s => s.p.some(d => vivo(d.later).length || vivo(d.atEnd).length);
+envolve("guardarDuelo", function(v) { return this.p && GRE.temPendente(this) ? undefined : v.call(this); });
+envolve("setupDuel", function(v, ...a) { const r = v.apply(this, a); for (const d of this.p || []) { if (d.later) d.later = vivo(d.later); if (d.atEnd) d.atEnd = vivo(d.atEnd); } return r; });
+// ---------------------------------------------------------------- fusões dos Heróis Elementares
+const { atkOf, defOf } = K, EH = c => /^elemental hero /.test(nm(c)), meu = (s, c) => s.p[c.owner];
+Object.assign(EFX, {
+"elemental hero neos knight": { attacks: 2, atk: (s, c) => Math.max(0, ...(c.mats || []).filter(x => x.data.race === "Warrior" && nm(x) !== "elemental hero neos").map(x => Math.floor((x.data.atk || 0) / 2))), dmgMod: (s, me, idx, n) => (idx === me.owner ? n : 0) },
+"elemental hero nova master": { kills: (s, c, d, o, v) => { if (v.home != null ? v.home === d.idx : v.owner === d.idx) return null; s.drawN(d, 1); return "Nova Master: comprou 1 carta"; } },
+"elemental hero great tornado": { summon: (s, c, d, o) => { const l = o.monsters().filter(up); for (const x of l) s.buff(x, { atk: -Math.floor(atkOf(x) / 2), def: -Math.floor(defOf(x) / 2) }); return l.length ? "Grande Tornado: ATK e DEF do oponente pela metade" : null; } },
+"elemental hero absolute zero": { atk: (s, c) => 500 * faceUpField(s).filter(x => attr("WATER")(x) && nm(x) !== "elemental hero absolute zero").length, left: (s, c, d, op) => { let n = 0; s._src = c; for (const x of op.monsters()) if (s.kill(x, d.idx)) n++; return n ? "Zero Absoluto congelou e destruiu os monstros de " + op.name : null; } },
+"elemental hero gaia": { summon: (s, c, d, o) => s.choose(d, o.monsters().filter(up).sort((a, b) => atkOf(b) - atkOf(a)), "Gaia: escolha 1 monstro", x => { const h = Math.floor(atkOf(x) / 2); s.buff(x, { atk: -h, until: s.turn }); s.buff(c, { atk: h, until: s.turn }); return "Gaia tomou " + h + " de ATK de " + N(x); }, "field") },
+"elemental hero escuridao": { atk: (s, c) => 100 * meu(s, c).gy.filter(EH).length },
+"elemental hero the shining": { atk: (s, c) => 300 * (meu(s, c).ban || []).filter(EH).length, leave: (s, c, d) => { const go = n => { const l = (d.ban || []).filter(EH); if (!n || !l.length) return null; return s.ask(d, l[0], "Trazer 1 Herói banido para a mão?", () => s.choose(d, l, "Escolha o Herói", x => { s.take(d, x); s.fx(N(x) + " voltou para a mão"); return go(n - 1); })); }; return go(2); } },
+});
+})();

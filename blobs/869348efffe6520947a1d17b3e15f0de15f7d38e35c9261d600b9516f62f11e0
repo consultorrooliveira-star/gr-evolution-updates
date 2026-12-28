@@ -1,0 +1,380 @@
+/*:
+ * @target MZ
+ * @plugindesc GR Evolution - efeitos das cartas novas, lista I: armadilhas variadas (carregado pelo GRE_Duelo, não precisa ligar na lista)
+ * @author Roger e Gustavo
+ *
+ * Carregar depois dos GRE_Reais_*. Momentos novos de resposta (on), criados no fim deste arquivo:
+ *  minhaInv    você invocou um monstro (ctx = { c, special, flip }) · minhaMagia / minhaArmad  você ativou a carta ctx.c
+ *  gatilho     o efeito de ctx.c vai disparar por causa de uma invocação normal
+ *  calc        cálculo de dano: você vai levar ctx.n de dano de batalha
+ *  mira        o efeito de ctx.c escolheu a sua carta ctx.alvo no campo (quem = quem escolheu)
+ *  devolvido   um efeito do oponente devolveu o seu monstro para a mão · tomado  o oponente tomou o seu monstro ctx.c
+ * Gancho novo para cartas viradas para cima: bateu(s,x,d,n) um monstro de d causou dano de batalha ao oponente
+ */
+(() => {
+"use strict";
+if (window.GRE.novas_I) return; window.GRE.novas_I = 1; // carrega uma vez só
+const GRE = window.GRE, K = GRE.K, H = K.h;
+const { SPELLS, TRAPS, EFX, isRitualMon, isFusion, isSpell, isTrap, atkOf, defOf, bestAtk, sumAtk, onField, faceUpField, nm, uniq, byAtk, coin, live, num, shuffle, efx, magOf } = K;
+const { N, has, is, race, attr, mon, normal, lvl, all, revivable, sorted, free, rnd, dice, weakFirst, tgt, call, cost, keepOn, millTo, cnt, noTrib, spellUp } = H;
+const S = Scene_GREDuel.prototype;
+const up = c => c.faceUp, spl = d => d.spl.filter(Boolean), cards = d => [...d.monsters(), ...spl(d)], maoOutras = (d, c) => d.hand.filter(x => x !== c), desc = c => c.data.desc || "";
+const isA = ctx => !!ctx && "t" in ctx && !!ctx.c; // o momento é um ataque
+const threat = (s, d, ctx) => { const t = ctx.t; return !t || atkOf(ctx.c) >= (t.pos === "atk" ? atkOf(t) : defOf(t)); };
+const field = (s, d, l, t, fn) => (l.length ? s.choose(d, l, t, fn, "field") : null);
+const pick = (s, d, l, t, fn) => (l.length ? s.choose(d, uniq(sorted(l)), t, fn) : null);
+const go = (s, m) => { s.fx(m); return {}; };
+const say = (s, t, d) => { const n = N(t); return s.kill(t, d.idx) ? n + " foi destruído" : null; };
+const dano = (s, o, n, c) => { s.damage(o.idx, n); return N(c) + ": " + n + " de dano em " + o.name; };
+const alvosOp = op => [...byAtk(op.monsters()), ...spl(op)];
+const depois = (s, fn) => s._queue.unshift(() => { if (!s.over) s.fx(fn()); return 5; });
+const mandaGy = (s, c, by) => { const d = s.p[c.owner]; s.removeFromZone(c); if (s.exiled(c)) return s.banish(c); c.zone = "gy"; c.faceUp = true; c.gyTurn = s.turn; d.gy.push(c); s.wentToGy(c, "hand", by, d.idx); };
+const semEspecial = c => /cannot be special summoned( |\.)(?!from|except|by)|must (first )?be special summoned (with|by)|cannot be special summoned (except|by other)/i.test(desc(c)) || isFusion(c.data) || isRitualMon(c.data) || !!(EFX[nm(c)] && EFX[nm(c)].noNormal);
+const podeEsp = (s, d, x) => mon(x) && !semEspecial(x) && !s.noSpec(d, x);
+const contM = c => isSpell(c.data) && c.data.race === "Continuous", contA = c => isTrap(c.data) && c.data.race === "Continuous", campo = c => isSpell(c.data) && c.data.race === "Field";
+const lados = (d, ctx) => (!isA(ctx) || !ctx.t ? [] : ctx.c.owner === d.idx ? [ctx.c, ctx.t] : [ctx.t, ctx.c]); // [meu, dele] na batalha
+const falta = (s, d, ctx) => { const [m, f] = lados(d, ctx); if (!m || !f || !up(f) || !up(m)) return 0; const v = q => (q.pos === "atk" ? atkOf(q) : defOf(q)), eu = v(m) + s.gsBonus(m, f), ele = v(f) + s.gsBonus(f, m); return eu > ele ? 0 : ele - eu + 1; }; // quanto falta para o meu vencer
+const fim = c => { c.killed = null; };
+// janela só de leitura para o jogador
+const olha = (s, d, title, list) => { if (!list.length || s.bot(d)) return null; if (s._choice) { s._queue.unshift(() => { olha(s, d, title, list); return 0; }); return null; }
+    s.closeMenu(); s._choice = { list: [...list], title, kind: "cards", hover: -1, ver: true, done: () => null, skip: () => null, skipLabel: "Fechar" }; s.drawChoice(); return null; };
+// até n cartas, uma de cada vez, parando quando quiser
+const ate = (s, d, list, n, title, done) => {
+    if (!list.length) return null; if (s.bot(d)) return done(list.slice(0, n)); const got = [];
+    const step = () => { const r = list.filter(c => !got.includes(c)); if (got.length >= n || !r.length) return done(got);
+        if (s._choice) { s._queue.unshift(() => { step(); return 0; }); return null; }
+        s.closeMenu(); s._choice = { list: r, title: title + " (" + got.length + "/" + n + ")", kind: "cards", hover: -1, done: c => { got.push(c); return step(); }, skip: () => (got.length ? done(got) : null), skipLabel: got.length ? "Pronto" : "Cancelar" };
+        s.drawChoice(); s._dirty = true; return null; };
+    return step(); };
+// anula a ativação de uma carta do oponente e a destrói
+const alheia = (op, ctx) => !!ctx && !!ctx.c && !!ctx.c.data && !("t" in ctx) && !("special" in ctx) && ctx.c.owner === op.idx && !ctx.c.negated;
+const nega = (kinds, pred, o = {}) => ({ on: kinds, counter: true, can: (s, d, op, c, ctx) => alheia(op, ctx) && (!pred || pred(s, d, op, c, ctx)), ai: o.ai || (() => true),
+    run: (s, d, op, c, ctx) => { const x = ctx.c, was = x.zone; x.negated = true; if (o.fate) o.fate(s, x, d, op); else if (was === "mon") s.kill(x, d.idx); return { msg: (o.then && o.then(s, d, op, c, ctx)) || N(x) + " foi anulada!" }; } });
+// nega a invocação: o monstro que acabou de chegar é destruído
+const chegou = (op, ctx) => !!ctx && !!ctx.c && "special" in ctx && ctx.c.zone === "mon" && ctx.c.owner === op.idx;
+const negaInv = (s, x, d) => { x.killed = { turn: s.turn, by: d.idx, battle: false }; const n = N(x); s.sendToGy(x); return "A invocação de " + n + " foi negada"; };
+const forte = (d, ctx) => atkOf(ctx.c) > bestAtk(d) + 300 && atkOf(ctx.c) >= 1500; // vale a pena para a IA
+// invoca um monstro e fica ligada a ele: se um cai, o outro também
+const link = pred => ({ ...call(pred, "", {}), keep: true, free: true, on: ["attack", "standby"], can: (s, d) => free(d) && !s.gyLocked() && d.gy.some(x => mon(x) && revivable(x) && pred(x) && !s.noSpec(d, x)), ai: () => true,
+    run: (s, d, op, c) => { s.fx(pick(s, d, d.gy.filter(x => mon(x) && revivable(x) && pred(x) && !s.noSpec(d, x)), "Escolha o monstro do cemitério", x => { if (!s.bring(d, x)) return "Sem espaço"; c.eq = x; return N(x) + " voltou ao campo"; })); return { keep: true }; },
+    endPhase: (s, x) => { if (!x.eq) s.sendToGy(x); return null; }, leave: (s, c, d, op, m) => { if (m && m.zone === "mon") s.kill(m, d.idx); return null; } });
+// a carta mira cartas no cemitério? (lido no texto oficial)
+const miraGy = c => /\b(target|select|choose)\b[^.;:]*\b(in|from|of)\b[^.;:]*(graveyard|\bGY\b)/i.test(desc(c));
+const MONGES = ["chu-ske the mouse fighter", "monk fighter", "master monk"];
+const REVOLTA = ["people running about", "oppressed people", "united resistance"];
+const NOTA_ESP = "os efeitos usados pelo menu nem chegam a ser ativados; os contínuos seguem valendo.";
+// lista de nomes: primeiro o que já apareceu, depois qualquer carta do jogo em ordem alfabética
+const vistas = p => uniq(sorted([...p.hand.filter(x => x.vista), ...p.gy, ...cards(p).filter(up), ...p.ban].filter(x => !x.data.token)));
+const faixas = (s, d, l, fn) => { if (l.length <= 27) return s.choose(d, l.map(x => s.fresh(d, x)), "Declare o nome de uma carta", x => fn(x.data)); const n = Math.ceil(l.length / Math.min(21, Math.ceil(l.length / 27))), o = [], q = x => { const t = GRE.ptName(x); return t.length > 11 ? t.slice(0, 10).trim() + "…" : t; };
+    for (let i = 0; i < l.length; i += n) { const p = l.slice(i, i + n); o.push({ label: q(p[0]) + " até " + q(p[p.length - 1]), run: () => faixas(s, d, p, fn) }); } return s.option(d, "Procure pelo nome", o); };
+const declara = (s, d, op, palpite, fn) => { if (s.bot(d)) return fn(palpite); const v = vistas(op), o = [], todas = () => faixas(s, d, GRE.data.cards.filter(x => !x.versao && !x.token).sort((a, b) => GRE.ptName(a).localeCompare(GRE.ptName(b))), fn);
+    if (!v.length) return todas(); o.push({ label: "Uma carta dele que já apareceu", run: () => s.choose(d, v, "Declare o nome de uma carta", x => fn(x.data)) }, { label: "Outra carta", run: todas }); return s.option(d, "Declare o nome de uma carta", o); };
+
+const NOVAS = {
+// ================================================================ parte 1
+"frozen soul": { free: true, on: ["standby"], can: (s, d, op) => d.lp <= op.lp - 2000, ai: (s, d, op) => op.monsters().length > 0 && (s.cur === op.idx ? bestAtk(op) > bestAtk(d) : sumAtk(op) >= d.lp / 2),
+    run: (s, d, op) => { op.noAtk = s.cur === op.idx ? (/^(draw|main1)$/.test(s.phase) ? s.turn : s.turn + 2) : s.turn + 1; return { msg: op.name + " vai pular a próxima Fase de Batalha" }; } },
+"fruits of kozaky's studies": { free: true, on: ["standby"], can: (s, d) => d.deck.length >= 3, ai: (s, d) => d.deck.length > 5, run: (s, d) => { const t = d.deck.slice(-3).reverse(); return go(s, s.pickN(d, sorted(t), 3, "Escolha a ordem, começando pelo topo", l => { d.deck.splice(-3); d.deck.push(...[...l].reverse()); return "As 3 cartas do topo do deck foram arrumadas"; })); } },
+"full salvo": { free: true, on: ["attack", "standby"], can: (s, d, op, c) => maoOutras(d, c).length > 0, ai: (s, d, op, c) => 200 * maoOutras(d, c).length >= op.lp, run: (s, d, op, c) => { const l = maoOutras(d, c); for (const x of l) mandaGy(s, x, d.idx); return { msg: dano(s, op, 200 * l.length, c) }; } },
+"gamble": { free: true, on: ["standby", "summon", "spell", "attack"], can: (s, d, op, c) => op.hand.length >= 6 && maoOutras(d, c).length <= 2, ai: () => true,
+    run: (s, d, op, c) => { if (coin()) return { msg: "Acertou a moeda! Comprou " + s.drawN(d, Math.max(0, 5 - maoOutras(d, c).length)) + " carta(s)" }; d.skipTurn = 1; return { msg: "Errou a moeda: " + d.name + " perde o próximo turno" }; } },
+"gem flash energy": { ...keepOn("Cada Magia Contínua causa 300 de dano no seu apoio", {}), free: true, on: ["standby"], ai: s => s.p.some(p => spl(p).some(x => up(x) && contM(x))),
+    standby: (s, x, d) => { const n = 300 * s.p.reduce((v, p) => v + spl(p).filter(y => up(y) && contM(y)).length, 0); return n ? dano(s, s.p[1 - d.idx], n, x) : null; } },
+"generation shift": { free: true, on: ["attack", "standby"], can: (s, d) => d.monsters().some(m => temOutra(d, m)), ai: (s, d, op, c, ctx) => isA(ctx) && !!ctx.t && temOutra(d, ctx.t) && threat(s, d, ctx),
+    run: (s, d, op, c, ctx) => go(s, field(s, d, primeiro(weakFirst(d.monsters().filter(m => temOutra(d, m))), ctx && ctx.t), "Escolha o monstro para destruir", t => { const q = nm(t); if (!s.kill(t, d.idx)) return null; const x = d.deck.find(y => nm(y) === q); if (!x) return null; s.take(d, x); shuffle(d.deck); return N(x) + " foi para a mão"; })) },
+"goblin out of the frying pan": cost({ lp: 500 }, nega(["spell"], null, { ai: (s, d) => d.lp > 1000, fate: (s, x) => s.toHand(x), then: (s, d, op, c, ctx) => N(ctx.c) + " foi anulada e voltou para a mão" })),
+"graceful revival": link(x => lvl(x) <= 2 && lvl(x) > 0),
+"greed": { ...keepOn("Cada carta comprada por efeito custa 500 LP no fim do turno", {}), free: true, on: ["standby"], ai: (s, d) => d.lp > 2000,
+    endPhase: (s, x) => { const n = x.ganN || [0, 0]; x.ganN = [0, 0]; for (const p of s.p) if (n[p.idx]) s.fx(dano(s, p, 500 * n[p.idx], x)); return null; } },
+"gryphon wing": nega(["spell"], (s, d, op, c, ctx) => is("harpie's feather duster")(ctx.c), { then: (s, d, op, c, ctx) => { let n = 1; for (const x of spl(op)) if (x !== ctx.c && s.kill(x, d.idx)) n++; return n + " carta(s) de magia/armadilha destruída(s)"; } }),
+"hard-sellin' goblin": { ...keepOn("Dano de batalha devolve 1 magia/armadilha dele", {}), free: true, on: ["standby"], bateu: (s, x, d) => { depois(s, () => field(s, d, spl(s.p[1 - d.idx]).filter(y => !campo(y)).sort((a, b) => up(b) - up(a)), "Escolha a carta que volta para a mão", t => { const n = N(t); s.toHand(t); return n + " voltou para a mão"; })); return null; } },
+"hard-sellin' zombie": { ...keepOn("Dano de batalha devolve 1 carta do cemitério dele ao deck", {}), free: true, on: ["standby"], bateu: (s, x, d) => { depois(s, () => (s.gyLocked() ? null : pick(s, d, s.p[1 - d.idx].gy, "Escolha a carta que vai para o fundo do deck", t => { s.toDeck(t, true); return N(t) + " foi para o fundo do deck"; }))); return null; } },
+"heavy slump": { free: true, on: ["standby", "summon", "spell", "trap", "attack"], can: (s, d, op) => op.hand.length >= 8, ai: () => true, run: (s, d, op) => { for (const x of [...op.hand]) s.toDeck(x); shuffle(op.deck); s.drawN(op, 2); return { msg: op.name + " devolveu a mão ao deck e comprou 2 cartas" }; } },
+"hero's rule 2": nega(["spell", "trap", "act"], (s, d, op, c, ctx) => miraGy(ctx.c)),
+"hidden spellbook": { free: true, can: (s, d) => s.cur === d.idx && !s.gyLocked() && d.gy.filter(x => isSpell(x.data)).length >= 2, ai: (s, d) => d.deck.length < 25, run: (s, d) => go(s, s.pickN(d, d.gy.filter(x => isSpell(x.data)).sort((a, b) => GRE.preco(b.data) - GRE.preco(a.data)), 2, "Escolha 2 magias para o deck", l => { for (const x of l) s.toDeck(x); shuffle(d.deck); return l.length + " magia(s) voltaram ao deck"; })) },
+"horn of heaven": cost({ trib: () => true }, { on: ["summon"], counter: true, can: (s, d, op, c, ctx) => chegou(op, ctx), ai: (s, d, op, c, ctx) => forte(d, ctx) && atkOf(weakFirst(d.monsters())[0]) < atkOf(ctx.c) - 500, run: (s, d, op, c, ctx) => ({ msg: negaInv(s, ctx.c, d) }) }),
+"huge revolution": { free: true, can: (s, d) => s.cur === d.idx && /^main/.test(s.phase) && REVOLTA.every(n => d.monsters().some(m => up(m) && is(n)(m))), ai: (s, d, op) => cards(op).length + op.hand.length > 0,
+    run: (s, d, op) => { let n = op.hand.length; for (const x of [...op.hand]) mandaGy(s, x, d.idx); for (const x of cards(op)) if (s.kill(x, d.idx)) n++; return { msg: "Revolução: " + n + " carta(s) de " + op.name + " caíram" }; } },
+"intercept": { on: ["summon"], counter: true, can: (s, d, op, c, ctx) => chegou(op, ctx) && !ctx.special && !!ctx.c.tribs && ctx.c.tribs.length === 1 && free(d), ai: () => true, run: (s, d, op, c, ctx) => ({ msg: s.steal(ctx.c, d) ? N(ctx.c) + " mudou de lado" : "" }) },
+"introduction to gallantry": { free: true, on: ["standby", "summon", "spell", "attack"], can: (s, d, op) => op.hand.length >= 5, ai: () => true, run: (s, d, op) => { const x = rnd(op.hand); s.discard(x, true); return { msg: op.name + " descartou " + N(x) }; } },
+"judgment of the desert": { ...keepOn("Quem for revelado fica preso na posição", {}), free: true, on: ["standby"], ai: (s, d, op) => op.monsters().some(c => !up(c)),
+    cai: (s, x) => { for (const c of onField(s)) if (!up(c)) { c.baixoI = 1; c.deserto = 0; } else if (c.baixoI) { c.baixoI = 0; c.deserto = x.uid; } return false; }, noPos: (s, x, c) => up(c) && c.deserto === x.uid },
+"judgment of thunder": { on: ["minhaInv"], can: (s, d, op, c, ctx) => !!ctx && !!ctx.c && ctx.c.zone === "mon" && race("Thunder")(ctx.c) && cards(op).length > 0, ai: () => true, run: (s, d, op) => go(s, field(s, d, alvosOp(op), "Escolha o que destruir", t => say(s, t, d))) },
+"kozaky's self-destruct button": { nota: "não se ativa: funciona quando é destruída virada para baixo.", can: () => false, ai: () => false, run: () => ({}), setLeave: (s, c, d, op, k) => (k && k.by != null ? dano(s, s.p[k.by], 1000, c) : null) },
+"last turn": { on: ["attack", "summon", "spell", "trap", "act"], nota: "se o duelo acabar empatado, conta como derrota no placar.", can: (s, d, op) => s.cur === op.idx && d.lp <= 1000 && d.monsters().length > 0, ai: (s, d, op, c, ctx) => Math.max(...d.monsters().map(atkOf)) >= 2400 && isA(ctx) && threat(s, d, ctx),
+    run: (s, d, op, c) => go(s, field(s, d, byAtk(d.monsters()), "Escolha o seu último monstro", m => { m.faceUp = true;
+        for (const p of [op, d]) { for (const x of cards(p)) if (x !== m && x !== c && (x.zone === "mon" || x.zone === "spl")) s.sendToGy(x); for (const x of [...p.hand]) mandaGy(s, x, d.idx); }
+        s.ultT = s.turn; const l = op.deck.filter(x => podeEsp(s, op, x)); if (!l.length || !free(op)) return op.name + " não tem quem invocar";
+        return s.choose(op, uniq(sorted(l)), "Última batalha: escolha 1 monstro do deck", x => { if (!s.bring(op, x)) return null; shuffle(op.deck); x.ultA = s.turn; s._queue.unshift(() => { if (x.zone === "mon" && m.zone === "mon" && !s.over) s.attack(x, m); return 5; }); return N(x) + " veio para a última batalha"; }); })) },
+"level limit - area a": { ...keepOn("", {}), free: true, on: ["standby"], ai: (s, d, op) => op.monsters().some(c => fraco3(c) && c.pos === "def" && atkOf(c) < bestAtk(d)), run: (s, d, op, c) => { emPe(s); return { keep: true, msg: "Nível 3 ou menos fica em ataque" }; }, cai: s => emPe(s), noPos: (s, x, c) => fraco3(c) },
+"life equalizer": { free: true, on: ["standby", "summon", "attack", "spell"], can: (s, d, op) => Math.abs(d.lp - op.lp) >= 8000, ai: (s, d, op) => d.lp < op.lp, run: s => { for (const p of s.p) p.lp = 3000; s._dirty = true; return { msg: "Os dois ficaram com 3000 LP" }; } },
+"light of judgment": cost({ disc: 1, discPred: all(mon, attr("LIGHT")) }, { free: true, on: ["standby", "attack"], can: (s, d, op) => spellUp(s, "the sanctuary in the sky") && (op.hand.length > 0 || cards(op).length > 0), ai: (s, d, op) => cards(op).length > 0,
+    run: (s, d, op) => { const o = []; if (cards(op).length) o.push({ label: "Enviar 1 carta do campo dele ao cemitério", run: () => field(s, d, alvosOp(op), "Escolha a carta para enviar", t => { const n = N(t); s.sendToGy(t); return n + " foi ao cemitério"; }) });
+        if (op.hand.length) o.push({ label: "Ver a mão dele e descartar 1 carta", run: () => s.choose(d, sorted(op.hand), "Escolha 1 carta da mão dele para descartar", x => { s.discard(x, true); return op.name + " descartou " + N(x); }) }); return go(s, s.option(d, "Escolha o efeito", o)); } }),
+"light-imprisoning mirror": { ...keepOn("Efeitos de monstros de Luz são anulados", { espelho: "LIGHT" }), nota: NOTA_ESP, free: true, on: ["standby", "act"], ai: (s, d, op) => comAtr(op, "LIGHT") > comAtr(d, "LIGHT"), run: (s, d, op, c, ctx) => espelhar(ctx, "LIGHT") },
+"lone wolf": { keep: true, free: true, on: ["attack", "act"], can: (s, d) => d.monsters().length === 1 && d.monsters().every(m => up(m) && MONGES.includes(nm(m))), ai: () => true, run: (s, d, op, c) => { c.eq = d.monsters()[0]; return { keep: true, msg: N(c.eq) + " não cai em batalha e ignora monstros do oponente" }; },
+    eq: { noBattleKill: () => 1, noKill: (s, c, by) => { const x = s._src; return by !== c.owner && !!x && mon(x) && x.owner !== c.owner; }, unaff: (s, c, src) => mon(src) && src.owner !== c.owner }, endPhase: (s, x) => { if (!x.eq) s.sendToGy(x); return null; } },
+"lucky chance": { ...keepOn("Acerte a moeda dos monstros para comprar", {}), free: true, on: ["standby", "act"], ai: (s, d) => [...d.monsters(), ...d.hand].some(umaMoeda) },
+"major riot": { on: ["devolvido"], can: (s, d, op, c, ctx) => !!ctx && !!ctx.c, ai: (s, d, op) => sumAtk(op) > sumAtk(d),
+    run: (s, d, op) => { const n = [0, 0]; for (const c of onField(s)) { s.toHand(c); if (c.zone === "hand") n[c.owner]++; }
+        for (const p of [d, op]) { const l = sorted(p.hand.filter(x => podeEsp(s, p, x))), k = Math.min(n[p.idx], l.length); if (k) s.fx(s.pickN(p, l, k, "Escolha quem volta virado para baixo", g => { let q = 0; for (const x of g) if (s.bring(p, x, { pos: "def", down: true })) q++; return p.name + " baixou " + q + " monstro(s)"; })); }
+        return { msg: "Todos os monstros voltaram para a mão" }; } },
+"metal detector": { on: ["trap", "minhaArmad"], can: (s, d, op, c, ctx) => !!ctx && !!ctx.c && ctx.c !== c && contA(ctx.c) && s.semCA !== s.turn, ai: (s, d, op, c, ctx) => ctx.c.owner === op.idx, run: s => { s.semCA = s.turn; return { msg: "Armadilhas Contínuas anuladas neste turno" }; } },
+"mind crush": { free: true, on: ["standby", "summon", "attack", "spell"], can: (s, d, op) => op.hand.length > 0, ai: (s, d, op, c) => op.hand.some(x => x.vista) || !maoOutras(d, c).length,
+    run: (s, d, op, c) => { const v = op.hand.find(x => x.vista), g = v ? v.data : (vistas(op)[0] || op.hand[0] || {}).data || GRE.data.byName["kuriboh"];
+        return go(s, declara(s, d, op, g, x => { const l = op.hand.filter(y => nm(y) === x.name.toLowerCase()); if (l.length) { for (const y of l) s.discard(y, true); return "Declarou " + GRE.ptName(x) + ": " + op.name + " descartou " + l.length + " carta(s)"; }
+            const m = maoOutras(d, c); if (!m.length) return "Declarou " + GRE.ptName(x) + " e errou"; const y = rnd(m); s.discard(y, false); return "Declarou " + GRE.ptName(x) + " e errou: " + d.name + " descartou " + N(y); })); } },
+"mind over matter": cost({ trib: all(up, race("Psychic")) }, { on: ["summon", "spell", "trap"], counter: true, can: (s, d, op, c, ctx) => chegou(op, ctx) && !ctx.flip || alheia(op, ctx) && !mon(ctx.c), ai: (s, d, op, c, ctx) => ("special" in ctx ? forte(d, ctx) : d.monsters().length > 1 || /destroy/i.test(desc(ctx.c))),
+    run: (s, d, op, c, ctx) => { if ("special" in ctx) return { msg: negaInv(s, ctx.c, d) }; ctx.c.negated = true; return { msg: N(ctx.c) + " foi anulada!" }; } }),
+"minefield eruption": { free: true, on: ["attack", "standby"], can: (s, d) => d.monsters().some(golem), ai: (s, d, op, c, ctx) => 1000 * d.monsters().filter(golem).length >= op.lp || (isA(ctx) && !!ctx.t && golem(ctx.t) && threat(s, d, ctx)),
+    run: (s, d, op, c) => { const l = d.monsters().filter(golem), m = dano(s, op, 1000 * l.length, c); for (const x of l) s.kill(x, d.idx); return { msg: m }; } },
+// ================================================================ parte 2
+"miniaturize": { keep: true, free: true, on: ["attack"], can: s => faceUpField(s).some(grandao), ai: (s, d, op, c, ctx) => (isA(ctx) ? falta(s, d, ctx) > 0 && falta(s, d, ctx) <= 1000 && grandao(lados(d, ctx)[1]) : false),
+    run: (s, d, op, c, ctx) => { s.fx(field(s, d, primeiro([...byAtk(op.monsters().filter(grandao)), ...byAtk(d.monsters().filter(grandao))], lados(d, ctx)[1]), "Escolha o monstro para encolher", t => { c.eq = t; return N(t) + " perdeu 1000 de ATK e 1 nível"; })); return { keep: true }; },
+    eq: { atk: () => -1000 }, mundo: (s, x, c, o) => (x.eq === c && c.zone === "mon" && o.level > 1 ? { level: o.level - 1 } : null), endPhase: (s, x) => { if (!x.eq) s.sendToGy(x); return null; } },
+"minor goblin official": { ...keepOn("500 de dano em cada turno do oponente", {}), free: true, on: ["standby"], can: (s, d, op) => op.lp <= 3000, oppStandby: (s, x, d) => dano(s, s.p[1 - d.idx], 500, x) },
+"miracle restoring": { free: true, on: ["standby", "attack"], can: (s, d) => marcadores(d) >= 2 && free(d) && !s.gyLocked() && d.gy.some(x => MAGNEGRO(x) && revivable(x) && !s.noSpec(d, x)), ai: () => true,
+    run: (s, d) => { let n = 2; const tira = () => { const l = comMarca(d); if (!n || !l.length) return s.fx(pick(s, d, d.gy.filter(x => MAGNEGRO(x) && revivable(x) && !s.noSpec(d, x)), "Escolha quem volta ao campo", x => (s.bring(d, x) ? N(x) + " voltou ao campo" : null))); s.fx(s.choose(d, l, "Escolha de onde enviar o marcador", x => { x.cnt--; n--; s._dirty = true; tira(); return null; }, "field")); return null; }; tira(); return {}; } },
+"mystic probe": { on: ["spell", "minhaMagia"], can: (s, d, op, c, ctx) => !!ctx && !!ctx.c && contM(ctx.c) && s.semCM !== s.turn, ai: (s, d, op, c, ctx) => ctx.c.owner === op.idx, run: s => { s.semCM = s.turn; return { msg: "Magias Contínuas anuladas neste turno" }; } },
+"narrow pass": { ...keepOn("Cada um só pode invocar mais 2 monstros", {}), nota: "baixar um monstro também conta como invocação normal.", free: true, on: ["standby"], can: s => s.p.every(p => p.monsters().length <= 2), ai: (s, d, op) => d.monsters().length > op.monsters().length,
+    run: (s, d, op, c) => { c.passN = [0, 0]; return { keep: true, msg: "Cada um só pode invocar mais 2 monstros" }; }, noNormal: (s, x, d) => (x.passN || [0, 0])[d.idx] >= 2 },
+"needle wall": { ...keepOn("Os espinhos vão cair em 1 espaço dele por turno", {}), free: true, on: ["standby"], standby: (s, x, d) => { let n = dice(), k = 0; while (n === 6 && k++ < 20) n = dice(); if (n === 6) n = 1; const t = s.p[1 - d.idx].mon[d.idx ? n - 1 : 5 - n]; s._src = x; if (!t) return N(x) + ": saiu " + n + ", espaço vazio"; return N(x) + ": saiu " + n + ". " + (say(s, t, d) || ""); } },
+"next to be lost": { free: true, on: ["standby"], can: (s, d) => d.monsters().some(m => temOutra(d, m)), ai: () => true, run: (s, d) => go(s, field(s, d, byAtk(d.monsters().filter(m => temOutra(d, m))), "Escolha o monstro", t => { const x = d.deck.find(y => nm(y) === nm(t)); if (!x) return null; millTo(d, x, s); shuffle(d.deck); return N(x) + " foi do deck ao cemitério"; })) },
+"nutrient z": { on: ["calc"], can: (s, d, op, c, ctx) => !!ctx && ctx.n >= 2000, ai: () => true, run: (s, d) => { s.gain(d, 4000); return { msg: d.name + " ganhou 4000 LP" }; } },
+"order to smash": { free: true, on: ["attack", "standby"], can: (s, d, op) => !noTrib(s) && d.monsters().some(pequeno) && spl(op).length > 0, ai: (s, d, op) => spl(op).length >= 2,
+    run: (s, d, op) => go(s, field(s, d, weakFirst(d.monsters().filter(pequeno)), "Escolha o monstro para oferecer", t => { s.sendToGy(t); return ateCampo(s, d, spl(op), 2, "Escolha a magia/armadilha para destruir"); })) },
+"over limit": cost({ lp: 500 }, { free: true, on: ["destroyed", "attack", "hit"], can: (s, d) => free(d) && !s.gyLocked() && tombados(s, d).length > 0, ai: (s, d) => d.lp > 1500, run: (s, d) => { let n = 0; for (const x of sorted(tombados(s, d))) if (free(d) && s.bring(d, x)) n++; return { msg: n + " monstro(s) voltaram ao campo" }; } }),
+"overworked": { free: true, on: ["attack", "standby"], can: s => faceUpField(s).some(bombado), ai: (s, d, op) => op.monsters().filter(c => up(c) && bombado(c)).length > d.monsters().filter(c => up(c) && bombado(c)).length, run: (s, d) => { let n = 0; for (const x of faceUpField(s).filter(bombado)) if (s.kill(x, d.idx)) n++; return { msg: n + " monstro(s) fortalecidos foram destruídos" }; } },
+"pharaoh's treasure": { free: true, on: ["standby", "attack"], ai: (s, d) => d.gy.length > 0 && d.deck.length > 5, run: (s, d, op, c) => { s.toDeck(c); c.tesouro = 1; shuffle(d.deck); return { keep: true, msg: "O Tesouro do Faraó está no deck" }; } },
+"pineapple blast": { on: ["minhaInv"], can: (s, d, op, c, ctx) => !!ctx && !!ctx.c && !ctx.special && !ctx.flip && op.monsters().length > d.monsters().length, ai: () => true,
+    run: (s, d, op) => go(s, s.pickN(op, weakFirst(op.monsters()), op.monsters().length - d.monsters().length, "Escolha o seu monstro que será destruído", l => { let n = 0; for (const x of l) if (s.kill(x, d.idx)) n++; return n + " monstro(s) de " + op.name + " destruídos"; }, "field")) },
+"pole position": { ...keepOn("O monstro de maior ATK ignora as magias", {}), nota: "o maior ATK é medido sem os bônus de magias, para não entrar em laço.", free: true, on: ["standby", "attack"], ai: (s, d, op) => { const m = byAtk(faceUpField(s))[0]; return !!m && m.owner === d.idx && bestAtk(op) < atkOf(m); },
+    leave: (s, c, d) => { s.polo = null; const l = faceUpField(s), m = Math.max(...l.map(atkOf)), t = l.filter(x => atkOf(x) === m), q = []; s._src = c; for (const x of t) { const r = say(s, x, d); if (r) q.push(r); } return q.join(". "); } },
+"prepare to strike back": { ...keepOn("Atacar quem está em defesa depende da moeda", {}), free: true, on: ["standby"], ai: (s, d) => d.monsters().some(c => up(c) && c.pos === "def" && atkOf(c) > defOf(c)),
+    onAttack: (s, x, d, a, ctx) => { const t = ctx.t; if (a.owner === d.idx || !t || t.owner !== d.idx || !up(t) || t.pos !== "def") return null; if (coin()) { t.pos = "atk"; s._dirty = true; return "Acertou a moeda! " + N(t) + " foi para o ataque"; } const n = atkOf(a) - defOf(t); return "Errou a moeda" + (n > 0 ? ". " + dano(s, d, n, x) : ""); } },
+"psychic overload": { free: true, on: ["standby"], can: (s, d) => !s.gyLocked() && d.gy.filter(psi).length >= 3, ai: () => true, run: (s, d) => go(s, s.pickN(d, weakFirst(d.gy.filter(psi)), 3, "Escolha 3 psíquicos para o deck", l => { for (const x of l) s.toDeck(x); shuffle(d.deck); return d.name + " comprou " + s.drawN(d, 2) + " carta(s)"; })) },
+"psychic rejuvenation": { free: true, on: ["standby", "attack"], can: (s, d) => d.monsters().some(m => up(m) && psi(m)), ai: () => true, run: (s, d) => { const n = 1000 * d.monsters().filter(m => up(m) && psi(m)).length; s.gain(d, n); return { msg: d.name + " ganhou " + n + " LP" }; } },
+"pulling the rug": { on: ["gatilho"], counter: true, nota: "a pergunta aparece antes de o efeito escolher alvos.", can: (s, d, op, c, ctx) => !!ctx && !!ctx.c && ctx.c.owner === op.idx && ctx.c.zone === "mon", ai: () => true, run: (s, d, op, c, ctx) => { const x = ctx.c, n = N(x); ctx.c.tapeteT = s.turn; s.kill(x, d.idx); return { msg: "O efeito de " + n + " foi anulado" }; } },
+"radiant mirror force": { on: ["attack"], can: (s, d, op) => op.monsters().filter(c => c.pos === "atk").length >= 3, ai: () => true, run: (s, d, op) => { let n = 0; for (const x of op.monsters().filter(c => c.pos === "atk")) if (s.kill(x, d.idx)) n++; return { msg: n + " monstro(s) destruídos" }; } },
+"ray of hope": { free: true, on: ["standby"], can: (s, d) => !s.gyLocked() && d.gy.filter(all(mon, attr("LIGHT"))).length >= 2, ai: (s, d) => d.deck.length < 15, run: (s, d) => go(s, s.pickN(d, sorted(d.gy.filter(all(mon, attr("LIGHT")))), 2, "Escolha 2 monstros de Luz para o deck", l => { for (const x of l) s.toDeck(x); shuffle(d.deck); return l.length + " monstro(s) voltaram ao deck"; })) },
+"ready for intercepting": { free: true, on: ["attack", "standby"], can: s => faceUpField(s).some(guerreiroMago), ai: (s, d, op, c, ctx) => isA(ctx) && guerreiroMago(ctx.c) && threat(s, d, ctx), run: (s, d, op, c, ctx) => go(s, field(s, d, primeiro(byAtk([...op.monsters(), ...d.monsters()].filter(guerreiroMago)), ctx && ctx.c), "Escolha o monstro para virar", t => { t.pos = "def"; t.faceUp = false; t.posChanged = true; s._dirty = true; return N(t) + " foi virado para baixo"; })) },
+"remote revenge": { on: ["mira"], nota: "vale quando a carta que mira 1 monstro tem efeito de destruir.", can: (s, d, op, c, ctx) => !!ctx && !!ctx.alvo && ctx.alvo.zone === "mon" && /destroy/i.test(desc(ctx.c)) && trocas(op, ctx).length > 0, ai: () => true, run: (s, d, op, c, ctx) => go(s, field(s, d, byAtk(trocas(op, ctx)), "Escolha o novo alvo", t => { ctx.alvo = t; return "O alvo agora é " + N(t); })) },
+"rising energy": cost({ disc: 1 }, reforco(1500, 0)),
+"ritual sealing": { free: true, on: ["summon", "attack", "standby"], can: s => faceUpField(s).some(c => isRitualMon(c.data)), ai: (s, d, op) => op.monsters().some(c => up(c) && isRitualMon(c.data)), run: (s, d, op) => go(s, field(s, d, [...byAtk(op.monsters()), ...weakFirst(d.monsters())].filter(c => up(c) && isRitualMon(c.data)), "Escolha o monstro de ritual", t => say(s, t, d))) },
+"royal surrender": nega(["trap"], (s, d, op, c, ctx) => contA(ctx.c)),
+"royal writ of taxation": { on: ["standby"], can: (s, d, op) => op.hand.length > 0, ai: (s, d) => d.lp > 2000, run: (s, d, op) => { const x = rnd(op.hand); x.vista = 1; (d.taxas = d.taxas || []).push({ n: nm(x), ate: s.turn + 1 }); olha(s, d, "Carta escolhida na mão dele", [x]); return { msg: d.idx ? "O oponente viu " + N(x) + " na sua mão" : "Você viu " + N(x) }; } },
+"sanguine swamp": { ...keepOn("Magias e armadilhas viradas para baixo não podem ser ativadas", {}), free: true, on: ["standby"], ai: (s, d, op, c) => spl(d).every(x => x === c) && spl(op).some(x => !up(x)), run: (s, d, op, c) => { c.pantN = 0; return { keep: true, msg: "Cartas viradas para baixo não podem ser ativadas" }; },
+    cai: (s, x, d) => spl(d).some(y => y !== x), standby: (s, x, d) => { x.pantN = (x.pantN || 0) + 1; return x.pantN >= 2 ? say(s, x, d) : null; } },
+"scrap-iron scarecrow": { on: ["attack"], ai: (s, d, op, c, ctx) => threat(s, d, ctx), run: (s, d, op, c, ctx) => { ctx.cancel = true; if (c.zone === "spl") { c.faceUp = false; c.setTurn = s.turn; } s._dirty = true; return { keep: true, msg: "O ataque foi anulado e o Espantalho voltou a ficar baixado" }; } },
+"secret barrel": { free: true, on: ["standby", "summon", "attack", "spell"], can: (s, d, op) => op.hand.length + cards(op).length > 0, ai: (s, d, op) => { const n = 200 * (op.hand.length + cards(op).length); return n >= 1200 || n >= op.lp; }, run: (s, d, op, c) => ({ msg: dano(s, op, 200 * (op.hand.length + cards(op).length), c) }) },
+"secrets of the gallant": { free: true, on: ["myattack"], can: (s, d) => d.monsters().some(m => up(m) && normal(m)), ai: (s, d, op, c, ctx) => isA(ctx) && normal(ctx.c) && op.hand.length > 0 && (!ctx.t || (up(ctx.t) && ctx.t.pos === "atk" && !falta(s, d, ctx))), run: (s, d, op, c, ctx) => go(s, field(s, d, primeiro(byAtk(d.monsters().filter(m => up(m) && normal(m))), isA(ctx) ? ctx.c : null), "Escolha o monstro normal", t => { t.segrT = s.turn; return N(t) + ": se causar dano, " + op.name + " descarta 2 cartas"; })) },
+"security orb": { on: ["attack"], ai: (s, d, op, c, ctx) => threat(s, d, ctx), run: (s, d, op, c, ctx) => { const a = ctx.c; if (a.zone !== "mon" || s.immune(a, d.idx)) return { msg: "O alvo não é afetado" }; a.pos = a.pos === "atk" ? "def" : "atk"; a.posChanged = true; s._dirty = true; return { msg: N(a) + " mudou de posição" }; },
+    setLeave: (s, c, d, op, k) => { if (!k || k.by !== op.idx || (s._src && mon(s._src))) return null; depois(s, () => { s._src = c; return field(s, d, [...byAtk(op.monsters()), ...weakFirst(d.monsters())], "Escolha o monstro para destruir", t => say(s, t, d)); }); return null; } },
+"self-destruct button": { free: true, on: ["standby", "attack", "spell", "summon"], nota: "o jogo não tem empate: a tela mostra empate, mas conta como derrota. O oponente nunca usa.", can: (s, d, op) => op.lp - d.lp >= 7000, ai: () => false, run: s => { for (const p of s.p) p.lp = 0; s.finish(-1, "Empate: os dois ficaram com 0 LP."); return {}; } },
+"shadow-imprisoning mirror": { ...keepOn("Efeitos de monstros das Trevas são anulados", { espelho: "DARK" }), nota: NOTA_ESP, free: true, on: ["standby", "act"], ai: (s, d, op) => comAtr(op, "DARK") > comAtr(d, "DARK"), run: (s, d, op, c, ctx) => espelhar(ctx, "DARK") },
+"shield spear": reforco(400, 400),
+"simultaneous loss": { free: true, on: ["standby"], can: s => s.p.some(p => p.deck.length > 0), ai: (s, d, op) => op.deck.length > 0 && (op.deck.length <= 5 || op.deck.length < d.deck.length), run: s => { const r = []; for (const p of s.p) { const x = p.deck[p.deck.length - 1]; if (x) { millTo(p, x, s); r.push(N(x)); } } return { msg: "Foram ao cemitério: " + r.join(" e ") }; } },
+"sixth sense": { free: true, on: ["standby"], ai: (s, d) => d.deck.length > 12, run: (s, d) => { const num6 = l => l.map(n => ({ n, label: "" + n })), rola = (a, b) => { const r = dice(); if (r === a || r === b) return "Saiu " + r + "! Comprou " + s.drawN(d, r) + " carta(s)"; let k = 0; for (; k < r && d.deck.length; k++) millTo(d, d.deck[d.deck.length - 1], s); return "Saiu " + r + ": " + k + " carta(s) do deck foram ao cemitério"; };
+    return go(s, s.option(d, "Declare o primeiro número", num6([6, 5, 4, 3, 2, 1]).map(o => ({ label: o.label, run: () => s.option(d, "Declare o segundo número", num6([6, 5, 4, 3, 2, 1].filter(q => q !== o.n)).map(p => ({ label: p.label, run: () => rola(o.n, p.n) }))) })))); } },
+"snake fang": { free: true, on: ["myattack"], can: s => faceUpField(s).length > 0, ai: (s, d, op, c, ctx) => isA(ctx) && !!ctx.t && ctx.t.pos === "def" && falta(s, d, ctx) > 0 && falta(s, d, ctx) <= 500, run: (s, d, op, c, ctx) => go(s, field(s, d, primeiro([...op.monsters(), ...d.monsters()].filter(up), isA(ctx) ? ctx.t : null), "Escolha o monstro", t => { s.buff(t, { def: -500, until: s.turn }); return N(t) + " perdeu 500 de DEF"; })) },
+"spacegate": { ...keepOn("Cada batalha com monstros dele abre mais o portal", {}), free: true, on: ["standby"], afterBattle: (s, x, d, a, t) => { if (!t && a.owner === d.idx) return null; x.portN = (x.portN || 0) + 1; return N(x) + ": " + x.portN + " marcador(es)"; },
+    act: { label: "Enviar ao cemitério e invocar da mão", can: (s, x, d) => /^main/.test(s.phase) && free(d) && d.hand.some(y => portal(s, d, y, x.portN)), ai: (s, x, d) => d.hand.some(y => portal(s, d, y, x.portN) && (y.data.atk || 0) >= 1700), run: (s, x, d) => { const n = x.portN; s.sendToGy(x); return pick(s, d, d.hand.filter(y => portal(s, d, y, n)), "Escolha o monstro da mão", y => (s.bring(d, y) ? N(y) + " veio pelo portal" : null)); } } },
+"spatial collapse": { ...keepOn("Cada um só pode ter 5 cartas no campo", { colapso: true }), free: true, on: ["standby"], can: s => s.p.every(p => cards(p).length <= 5), ai: (s, d, op) => cards(op).length >= cards(d).length },
+"spell purification": cost({ disc: 1 }, { free: true, on: ["standby", "attack", "spell"], can: s => s.p.some(p => spl(p).some(x => up(x) && contM(x))), ai: (s, d, op) => spl(op).filter(x => up(x) && contM(x)).length > spl(d).filter(x => up(x) && contM(x)).length, run: (s, d) => { let n = 0; for (const p of s.p) for (const x of spl(p)) if (up(x) && contM(x) && s.kill(x, d.idx)) n++; return { msg: n + " Magia(s) Contínua(s) destruída(s)" }; } }),
+"spell reclamation": resgate("minhaMagia", isSpell),
+"spell vanishing": cost({ disc: 2 }, nega(["spell"], null, { ai: (s, d, op, c, ctx) => GRE.preco(ctx.c.data) >= 300, then: (s, d, op, c, ctx) => { const q = nm(ctx.c), l = [...op.hand, ...op.deck].filter(x => x !== ctx.c && nm(x) === q); olha(s, d, "Mão e deck do oponente", [...op.hand, ...uniq(sorted(op.deck))]); for (const x of l) if (x.zone === "hand") mandaGy(s, x, d.idx); else s.mill(op, x, d.idx); shuffle(op.deck); return N(ctx.c) + " foi anulada!" + (l.length ? " Mais " + l.length + " foram ao cemitério" : ""); } })),
+"spell-stopping statute": nega(["spell"], (s, d, op, c, ctx) => contM(ctx.c)),
+"spiritual wind art - miyabi": cost({ trib: attr("WIND") }, { free: true, on: ["attack", "standby"], can: (s, d, op) => cards(op).length > 0, ai: (s, d, op, c, ctx) => bestAtk(op) > bestAtk(d), run: (s, d, op) => go(s, field(s, d, alvosOp(op), "Escolha a carta que vai para o fundo do deck", t => { const n = N(t); s.toDeck(t, true); return n + " foi para o fundo do deck"; })) }),
+"straight flush": { free: true, on: ["standby", "attack", "spell"], can: (s, d, op) => op.spl.every(Boolean), ai: () => true, run: (s, d, op) => { let n = 0; for (const x of spl(op)) if (s.kill(x, d.idx)) n++; return { msg: n + " carta(s) de magia/armadilha destruída(s)" }; } },
+"strike slash": { on: ["myattack"], can: (s, d, op, c, ctx) => isA(ctx) && ctx.c.zone === "mon", ai: (s, d, op, c, ctx) => !ctx.t || (up(ctx.t) && falta(s, d, ctx) <= 700), run: (s, d, op, c, ctx) => { const m = ctx.c; s.buff(m, { atk: 700, until: s.turn }); m.pierceTurn = s.turn; return { msg: N(m) + " ganhou 700 de ATK e perfura a defesa" }; } },
+"summon limit": { ...keepOn("Cada um só pode invocar 2 vezes por turno", {}), nota: "depois de 2 invocações, baixar um monstro também fica bloqueado.", free: true, on: ["standby"], ai: () => true, noNormal: (s, x, d) => invN(s, d) >= 2, noSpecial: (s, x, d) => invN(s, d) >= 2, noPos: (s, x, c) => !up(c) && invN(s, s.p[c.owner]) >= 2 },
+"talisman of spell sealing": { ...keepOn("As magias foram seladas", {}), free: true, on: ["standby"], can: (s, d) => meisei(d), ai: (s, d, op) => spl(op).filter(x => up(x) && isSpell(x.data)).length >= spl(d).filter(x => up(x) && isSpell(x.data)).length, cai: (s, x, d) => !meisei(d), noActivate: (s, x, d, c) => isSpell(c.data) },
+"telepathic power": { on: ["destroyed"], can: (s, d, op, c, ctx) => !!ctx && !!ctx.c && ctx.battle && psi(ctx.c) && !!ctx.by && ctx.by.zone === "mon" && ctx.by.owner === op.idx && s._lastAtk === ctx.by, ai: () => true, run: (s, d, op, c, ctx) => { const t = ctx.by, a = atkOf(t), n = N(t); if (!s.kill(t, d.idx)) return {}; s.gain(d, a); return { msg: n + " foi destruído. " + d.name + " ganhou " + a + " LP" }; } },
+"terrible deal": cost({ lp: 1000 }, { on: ["spell"], can: (s, d, op, c, ctx) => alheia(op, ctx) && op.hand.length > 0, ai: (s, d) => d.lp > 3000, run: (s, d, op) => { if (!op.hand.length) return {}; const x = rnd(op.hand); s.discard(x, true); return { msg: op.name + " descartou " + N(x) }; } }),
+"the emperor's holiday": { ...keepOn("Os equipamentos perderam o efeito", {}), free: true, on: ["standby", "attack"], ai: (s, d, op) => spl(op).filter(equipada).length > spl(d).filter(equipada).length },
+"the gift of greed": { free: true, on: ["standby"], ai: (s, d, op) => op.deck.length <= 2, run: (s, d, op) => ({ msg: op.name + " comprou " + s.drawN(op, 2) + " carta(s)" }) },
+"the grave of enkindling": { on: ["destroyed"], can: (s, d, op, c, ctx) => !!ctx && !!ctx.c && ctx.battle && ctx.c.zone === "gy" && ctx.c.owner === d.idx && free(d) && !s.gyLocked() && d.gy.some(x => volta(s, d, x)), ai: () => true,
+    run: (s, d, op) => { for (const p of [d, op]) if (free(p)) s.fx(pick(s, p, p.gy.filter(x => volta(s, p, x)), "Escolha o monstro do seu cemitério", x => { if (!s.bring(p, x, { pos: "def" })) return null; x.presoC = 1; return N(x) + " voltou em defesa e não muda de posição"; })); return {}; } },
+"the paths of destiny": { free: true, on: ["standby", "attack"], ai: (s, d, op) => d.lp > 2000 && op.lp <= 2000, run: (s, d, op, c) => { const r = []; for (const p of [d, op]) if (!s.over) { if (coin()) { s.gain(p, 2000); r.push(p.name + ": cara, ganhou 2000 LP"); } else { s.damage(p.idx, 2000); r.push(p.name + ": coroa, levou 2000 de dano"); } } return { msg: r.join(". ") }; } },
+"the selection": cost({ lp: 1000 }, { on: ["summon"], counter: true, can: (s, d, op, c, ctx) => chegou(op, ctx) && faceUpField(s).some(x => x !== ctx.c && x.data.race === ctx.c.data.race), ai: (s, d, op, c, ctx) => d.lp > 2500 && forte(d, ctx), run: (s, d, op, c, ctx) => ({ msg: negaInv(s, ctx.c, d) }) }),
+"thunder of ruler": { on: ["standby"], ai: (s, d, op) => op.monsters().length > 0 && bestAtk(op) > bestAtk(d), run: (s, d, op) => { op.noAtk = s.turn; return { msg: "Não há Fase de Batalha neste turno" }; } },
+"tower of babel": { ...keepOn("Na 4ª magia, quem ativou leva 3000 de dano", {}), free: true, on: ["standby", "spell"] },
+"trap dustshoot": { free: true, on: ["standby"], can: (s, d, op) => op.hand.length >= 4, ai: () => true, run: (s, d, op) => { olha(s, d, "Mão do oponente", op.hand); for (const x of op.hand) x.vista = 1; const l = op.hand.filter(mon); if (!l.length) return { msg: "Nenhum monstro na mão dele" }; return go(s, pick(s, d, l, "Escolha o monstro que volta ao deck", x => { s.toDeck(x); shuffle(op.deck); return N(x) + " voltou ao deck"; })); } },
+"trap of board eraser": { on: ["spell", "trap", "act"], counter: true, can: (s, d, op, c, ctx) => alheia(op, ctx) && causaDano(ctx.c), ai: () => true, run: (s, d, op, c, ctx) => { ctx.c.semDano = s.turn; if (op.hand.length) s.fx(s.choose(op, weakFirst(op.hand), "Escolha a carta para descartar", x => { s.discard(x, true); return op.name + " descartou " + N(x); })); return { msg: "O dano de " + N(ctx.c) + " foi anulado" }; } },
+"trap reclamation": resgate("minhaArmad", isTrap),
+"treasure map": { on: ["mira", "spell", "trap", "act"], can: (s, d, op, c, ctx) => !!ctx && !!ctx.c && ctx.c.owner === op.idx && (ctx.alvo ? ctx.alvo === c && /return[^.]*hand/i.test(desc(ctx.c)) : /return all[^.]*(spell|trap|cards)[^.]*(on the field|control)[^.]*hand/i.test(desc(ctx.c))), ai: () => true,
+    run: (s, d, op, c) => { const n = s.drawN(d, 2), l = maoOutras(d, c); if (l.length) s.fx(s.choose(d, weakFirst(l), "Escolha a carta para descartar", x => { s.discard(x, false); return d.name + " descartou " + N(x); })); return { msg: d.name + " comprou " + n + " carta(s)" }; } },
+"trojan blast": { on: ["tomado"], can: (s, d, op, c, ctx) => !!ctx && !!ctx.c && ctx.c.zone === "mon" && ctx.c.owner === op.idx, ai: () => true, run: (s, d, op, c, ctx) => { const t = ctx.c, a = atkOf(t), n = N(t); if (!s.kill(t, d.idx)) return {}; return { msg: n + " explodiu. " + dano(s, op, a, c) }; } },
+"two-pronged attack": { free: true, on: ["attack", "standby"], can: (s, d, op) => d.monsters().length >= 2 && op.monsters().length > 0, ai: (s, d, op) => bestAtk(op) > bestAtk(d) + 500 && weakFirst(d.monsters()).slice(0, 2).reduce((v, m) => v + atkOf(m), 0) < bestAtk(op),
+    run: (s, d, op) => go(s, s.pickN(d, weakFirst(d.monsters()), 2, "Escolha 2 monstros seus", l => field(s, d, byAtk(op.monsters()), "Escolha 1 monstro dele", t => { let n = 0; for (const x of [...l, t]) if (s.kill(x, d.idx)) n++; return n + " monstro(s) destruídos"; }), "field")) },
+"type zero magic crusher": { ...keepOn("Descarte magias para causar 500 de dano", {}), free: true, on: ["standby"], act: { many: true, label: "Descartar 1 magia: 500 de dano", can: (s, x, d) => d.hand.some(y => isSpell(y.data)), ai: (s, x, d, o) => 500 * d.hand.filter(y => isSpell(y.data)).length >= o.lp, run: (s, x, d, o) => s.choose(d, d.hand.filter(y => isSpell(y.data)).sort((a, b) => GRE.preco(a.data) - GRE.preco(b.data)), "Escolha a magia para descartar", y => { s.discard(y, false); return dano(s, o, 500, x); }) } },
+"vanity's call": { on: ["spell", "trap", "act"], counter: true, nota: "quem já resolveu na corrente não é anulado.", can: (s, d, op, c, ctx) => alheia(op, ctx) && cadOf(ctx).length >= 3 && d.lp > 1, ai: () => true,
+    run: (s, d, op, c, ctx) => { d.lp = Math.max(1, Math.ceil(d.lp / 2)); const l = cadOf(ctx); let n = 0; for (const x of l) if (x !== c && CAD.get(x) === l && !x.negated) { x.negated = true; n++; if (x.zone === "mon") s.kill(x, d.idx); } return { msg: n + " efeito(s) da corrente anulados" }; } },
+"weed out": cost({ lp: 500 }, { free: true, on: ["attack", "standby"], can: s => faceUpField(s).some(erva), ai: (s, d, op) => op.monsters().filter(erva).length > d.monsters().filter(erva).length, run: (s, d) => { let n = 0; for (const x of faceUpField(s).filter(erva)) if (s.kill(x, d.idx)) n++; return { msg: n + " monstro(s) de nível 3 destruídos" }; } }),
+"white hole": { on: ["spell"], can: (s, d, op, c, ctx) => alheia(op, ctx) && is("dark hole")(ctx.c), ai: (s, d) => d.monsters().length > 0, run: (s, d, op, c, ctx) => { d.buracoT = s.turn; d.buracoU = ctx.c.uid; return { msg: "Os monstros de " + d.name + " escapam do Buraco Negro" }; } },
+"world suppression": { on: ["spell", "minhaMagia"], can: (s, d, op, c, ctx) => !!ctx && !!ctx.c && campo(ctx.c) && !ctx.c.negated, ai: (s, d, op, c, ctx) => ctx.c.owner === op.idx, run: (s, d, op, c, ctx) => { ctx.c.supT = s.turn; return { msg: N(ctx.c) + " fica sem efeito neste turno" }; } },
+};
+// ================================================================ funções usadas na tabela
+function temOutra(d, m) { return up(m) && d.deck.some(x => nm(x) === nm(m)); }
+function primeiro(l, t) { return t && l.includes(t) ? [t, ...l.filter(x => x !== t)] : l; }
+function fraco3(c) { return c.zone === "mon" && c.faceUp && lvl(c) > 0 && lvl(c) <= 3; }
+function emPe(s) { for (const c of faceUpField(s)) if (fraco3(c) && c.pos === "def") { c.pos = "atk"; s._dirty = true; } return false; }
+function golem(c) { return c.faceUp && is("mine golem")(c); }
+function comAtr(d, a) { return [...d.monsters().filter(up), ...d.gy].filter(c => mon(c) && c.data.attribute === a && EFX[nm(c)]).length; }
+function espelhar(ctx, a) { if (ctx && ctx.act && ctx.c && mon(ctx.c) && ctx.c.data.attribute === a) ctx.c.negated = true; return { keep: true, msg: a === "LIGHT" ? "Efeitos de monstros de Luz são anulados" : "Efeitos de monstros das Trevas são anulados" }; }
+function umaMoeda(c) { return mon(c) && /toss(es)? (a|1) coin/i.test(desc(c)) && !/three times|3 times|twice|2 times|coin (3|three)/i.test(desc(c)); }
+function grandao(c) { return !!c && c.zone === "mon" && c.faceUp && (c.data.atk || 0) > 1000 && lvl(c) > 0; }
+function comMarca(d) { return cards(d).filter(c => up(c) && cnt(c) > 0 && /spell counter/i.test(desc(c))).sort((a, b) => cnt(b) - cnt(a)); }
+function marcadores(d) { return comMarca(d).reduce((n, c) => n + cnt(c), 0); }
+function MAGNEGRO(c) { return is("dark magician")(c) || is("buster blader")(c); }
+function pequeno(c) { return c.faceUp && normal(c) && !c.data.token && lvl(c) > 0 && lvl(c) <= 2; }
+function tombados(s, d) { return s.p.flatMap(p => p.gy).filter(x => normal(x) && !x.data.token && (x.data.atk || 0) <= 1000 && x.killed && x.killed.battle && x.killed.turn === s.turn && !s.noSpec(d, x)); }
+function bombado(c) { return atkOf(c) > Math.max(0, c.data.atk || 0); }
+function psi(c) { return mon(c) && c.data.race === "Psychic"; }
+function guerreiroMago(c) { return !!c && c.zone === "mon" && c.faceUp && !c.data.token && /^(Warrior|Spellcaster)$/.test(c.data.race); }
+function trocas(op, ctx) { return op.monsters().filter(m => m !== ctx.c && (m.faceUp || !ctx.alvo.faceUp || !/face-up/i.test(desc(ctx.c)))); }
+function portal(s, d, y, n) { return lvl(y) > 0 && lvl(y) <= (n || 0) && podeEsp(s, d, y); }
+function volta(s, d, x) { return mon(x) && revivable(x) && !s.noSpec(d, x); }
+function meisei(d) { return d.monsters().some(c => up(c) && is("sealmaster meisei")(c)); }
+function equipada(x) { return x.faceUp && (x.data.race === "Equip" || (!!x.eq && (mon(x) || /equip/i.test(desc(x))))); }
+function erva(c) { return c.pos === "atk" && lvl(c) === 3; }
+function causaDano(c) { return /inflicts? [^.]*damage|takes? \d+ damage/i.test(desc(c).replace(/battle damage/gi, "")); }
+function invN(s, d) { return s.invN && s.invN.t === s.turn ? s.invN.n[d.idx] : 0; }
+// ganha ATK (e DEF) até o fim do turno
+function reforco(a, b) { return { free: true, on: ["attack", "myattack"], can: s => faceUpField(s).length > 0,
+    ai: (s, d, op, c, ctx) => { if (!isA(ctx)) return false; const [m] = lados(d, ctx); if (!m) return ctx.c.owner === d.idx && !op.monsters().length && atkOf(ctx.c) < op.lp && atkOf(ctx.c) + a >= op.lp; const f = falta(s, d, ctx); return f > 0 && f <= (m.pos === "atk" ? a : b); },
+    run: (s, d, op, c, ctx) => go(s, field(s, d, primeiro([...byAtk(d.monsters()), ...byAtk(op.monsters())].filter(up), lados(d, ctx)[0] || (isA(ctx) && ctx.c.owner === d.idx ? ctx.c : null)), "Escolha o monstro", t => { s.buff(t, { atk: a, def: b, until: s.turn }); return N(t) + " ganhou " + a + " de ATK" + (b ? " e DEF" : ""); })) }; }
+// a carta que você ativou volta para a mão sempre que for ao cemitério
+function resgate(quando, tipo) { return cost({ disc: 1 }, { on: [quando], nota: "a carta volta no máximo uma vez por turno, para não virar laço sem fim.", can: (s, d, op, c, ctx) => !!ctx && !!ctx.meu && ctx.c !== c && tipo(ctx.c.data) && !ctx.c.recupera, ai: (s, d, op, c, ctx) => maoOutras(d, c).length >= 2 && GRE.preco(ctx.c.data) >= 300,
+    run: (s, d, op, c, ctx) => { ctx.c.recupera = 1; return { msg: N(ctx.c) + " vai voltar para a mão sempre que for ao cemitério" }; } }); }
+// destrói até n cartas do campo, escolhendo uma por vez
+function ateCampo(s, d, list, n, title) { let k = 0; const step = () => field(s, d, list.filter(x => x.zone === "spl"), title, t => { if (s.kill(t, d.idx)) k++; list = list.filter(x => x !== t); if (--n <= 0 || !list.some(x => x.zone === "spl")) return k + " carta(s) destruída(s)"; return s.option(d, "Destruir mais 1 carta?", [{ label: "Sim", run: step }, { label: "Não", run: () => k + " carta(s) destruída(s)" }]); }); return step(); }
+// corrente: cartas ativadas em resposta umas às outras (só na memória)
+const CAD = new WeakMap(), DOCTX = new WeakMap();
+function cadOf(ctx) { return (ctx && (DOCTX.get(ctx) || ((ctx.spell || ctx.trap || ctx.act || ctx.meu) && ctx.c && CAD.get(ctx.c)))) || []; }
+
+for (const k in NOVAS) TRAPS[k] = NOVAS[k];
+GRE.novasI = Object.keys(NOVAS);
+
+// ================================================================ ganchos em volta da cena
+const envolve = (n, f) => { const v = S[n]; S[n] = function(...a) { return f.call(this, v, ...a); }; };
+const baixada = (p, ...n) => p.spl.some(x => x && !x.faceUp && n.includes(nm(x)));
+// ---------------------------------------------------------------- respostas à própria invocação e às próprias cartas
+const invocou = (s, c, special, flip) => { const eu = c.owner, ctx = { c, special: !!special, flip: !!flip }; if (s.p[eu].spl.some(x => x && !x.faceUp && ((magOf(x) || {}).on || []).includes("minhaInv"))) s._queue.unshift(() => { if (c.zone === "mon" && c.owner === eu) s.respond(eu, "minhaInv", ctx); return 0; }); };
+envolve("summoned", function(v, c, flip, special) { invocou(this, c, special, flip); return v.call(this, c, flip, special); });
+// cartas anuladas até o fim do turno: Detector de Metais e parecidas (a carta fica no campo, sem efeito)
+const suprimida = (s, c) => (contA(c) && s.semCA === s.turn) || (contM(c) && s.semCM === s.turn) || (c.supT === s.turn && c.zone === "spl");
+const resolve = (s, c, f) => () => { CAD.delete(c); const vale = !c.negated && c.zone === "spl" && isSpell(c.data); if (!c.negated && c.zone === "spl" && suprimida(s, c)) { if (campo(c)) { for (const x of spl(s.p[c.owner])) if (x !== c && up(x) && campo(x)) s.sendToGy(x); c.supR = 1; } s.toast(N(c) + " está sem efeito neste turno"); s._dirty = true; return 50; } const r = f(); if (vale) babel(s, c); return r; };
+const babel = (s, c) => { for (const { x } of live(s)) if (nm(x) === "tower of babel") { x.cnt = cnt(x) + 1; s._dirty = true; if (x.cnt >= 4) depois(s, () => { if (x.zone !== "spl" || !s.kill(x, x.owner)) return null; s._src = x; s.damage(c.owner, 3000); return N(x) + " caiu: 3000 de dano em " + s.p[c.owner].name; }); } };
+const minha = (s, c) => () => { s.respond(c.owner, isSpell(c.data) ? "minhaMagia" : "minhaArmad", { c, meu: true }); return 0; };
+envolve("activate", function(v, c, i) { const r = v.call(this, c, i), f = this._queue.pop(); this._queue.push(minha(this, c), resolve(this, c, f)); return r; });
+envolve("fireTrap", function(v, c, ...a) { const q = v.call(this, c, ...a); if (mon(c)) return q; const f = q.pop(); q.push(minha(this, c), resolve(this, c, f)); return q; });
+// quem anula cartas viradas para cima enquanto estiver no campo
+const NEGADOR = {};
+envolve("checkState", function(v) {
+    if (this.p) { const L = live(this).filter(l => NEGADOR[nm(l.x)]);
+        if (L.length || this.temNegI || this.semCA === this.turn || this.semCM === this.turn || this.p.some(p => p.spl.some(x => x && (x.supT || x.supR)))) { let n = 0;
+            for (const p of this.p) for (const y of p.spl) if (y && y.faceUp) { const q = suprimida(this, y) || L.some(l => l.x !== y && NEGADOR[nm(l.x)](y));
+                if (q) { n++; if (!y.neg) { y.neg = true; y.negI = 1; this._dirty = true; } } else { if (y.negI) { y.neg = false; y.negI = 0; this._dirty = true; } if (y.supT && y.supT < this.turn) y.supT = 0;
+                    if (y.supR) { y.supR = 0; const m = magOf(y), r = (m && m.run && m.run(this, p, this.p[1 - p.idx], y, {})) || {}; if (r.msg) this.fx(r.msg); if (!r.keep) this.sendToGy(y); } } }
+            this.temNegI = n > 0; } }
+    return v.call(this); });
+envolve("removeFromZone", function(v, c) { const z = c.zone; v.call(this, c); if (z === "spl") c.negI = c.supT = c.supR = 0; if (z === "mon") c.baixoI = c.deserto = c.presoC = c.segrT = 0; });
+// carta que o oponente já viu na mão (voltou do campo ou foi buscada)
+envolve("take", function(v, d, c) { const r = v.call(this, d, c); if (c.zone === "hand") c.vista = 1; return r; });
+envolve("toDeck", function(v, c, b) { const r = v.call(this, c, b); c.vista = 0; return r; });
+// ---------------------------------------------------------------- Ganância: compras feitas por efeito
+envolve("drawN", function(v, d, n) { const a = this._efDraw; this._efDraw = true; try { return v.call(this, d, n); } finally { this._efDraw = a; } });
+envolve("draw", function(v, d) { const n = d.hand.length, r = v.call(this, d); if (this.p && (this._efDraw || this.phase !== "draw") && d.hand.length > n) for (const l of live(this)) if (nm(l.x) === "greed") { l.x.ganN = l.x.ganN || [0, 0]; l.x.ganN[d.idx]++; } return r; });
+// ---------------------------------------------------------------- dano de batalha causado: gancho bateu
+envolve("battleDamage", function(v, idx, n) { const r = v.call(this, idx, n); if (r > 0 && this._danos) this._danos.push({ idx, n: r }); return r; });
+envolve("resolveBattle", function(v, a, t, ctx = {}) { if (a.ultA === this.turn) ctx.noDamage = true; const antes = this._danos; this._danos = [];
+    try { v.call(this, a, t, ctx); } finally { const l = this._danos; this._danos = antes; if (!this.over) for (const q of l) danoFeito(this, q, a, t); } });
+function danoFeito(s, q, a, t) { for (const { x, m, d } of live(s)) if (m.bateu && d.idx !== q.idx) s.fx(m.bateu(s, x, d, q.n)); const g = [a, t].find(c => c && c.segrT === s.turn && c.owner !== q.idx), o = s.p[q.idx]; if (g && o.hand.length) { let n = 0; for (; n < 2 && o.hand.length; n++) s.discard(rnd(o.hand), true); s.fx(o.name + " descartou " + n + " carta(s)"); } }
+// ---------------------------------------------------------------- Grande Tumulto: um efeito do oponente devolveu o seu monstro
+envolve("toHand", function(v, c) { const m = c.zone === "mon", ctl = c.owner, q = this._src, viu = c.faceUp; v.call(this, c); if (viu && c.zone === "hand") c.vista = 1;
+    if (m && this.phase !== "end" && !this._tumulto && baixada(this.p[ctl], "major riot") && (q ? q.owner !== ctl : this.cur !== ctl)) { this._tumulto = true; this._queue.push(() => { this._tumulto = false; this.respond(ctl, "devolvido", { c }); return 0; }); } });
+// ---------------------------------------------------------------- Último Turno: quem ficar sozinho vence
+envolve("endTurn", function(v) { if (!this.over && this.ultT === this.turn) { this.ultT = 0; const n = this.p.map(p => p.monsters().length); if (n[0] + n[1] === 1) this.finish(n[0] ? 0 : 1, "Último Turno: só restou o monstro de " + this.p[n[0] ? 0 : 1].name + "."); else this.finish(-1, "Empate: ninguém ficou sozinho no campo."); return undefined; } return v.call(this); });
+envolve("drawOverlay", function(v, ...a) { const r = v.apply(this, a); if (this.over && this.over.winner === -1) { const b = this._overlay.bitmap, w = Graphics.width; b.context.clearRect(0, 246, w, 88); b.fillRect(0, 246, w, 88, "rgba(0,0,0,0.75)"); b.fontSize = 64; b.textColor = "#cfd8ff"; b.outlineWidth = 8; b.drawText("EMPATE", 0, 250, w, 80, "center"); b.outlineWidth = 4; b.baseTexture.update(); } return r; });
+// ---------------------------------------------------------------- depois das respostas, o efeito volta a ser do monstro que o usou
+envolve("useAct", function(v, c, w) { const n = this._queue.length, r = v.call(this, c, w); if (this._queue.length === n + 2) this._queue.splice(1, 0, () => { CAD.delete(c); this._src = c; return 0; }); return r; });
+// ---------------------------------------------------------------- Espelhos Aprisionadores e Lucky Chance: ficam em volta dos efeitos dos monstros
+const espelhado = (s, c) => !!c && !!c.data && mon(c) && (c.zone === "mon" || c.zone === "gy") && s.p.some(p => p.spl.some(x => x && x.faceUp && !x.neg && (TRAPS[nm(x)] || {}).espelho === c.data.attribute)) && live(s).some(l => l.m.espelho === c.data.attribute);
+for (const n of ["canAct", "canGy"]) envolve(n, function(v, c) { return v.call(this, c) && !espelhado(this, c); });
+envolve("responders", function(v, ...a) { const r = v.apply(this, a); return r.some(mon) ? r.filter(c => !mon(c) || !espelhado(this, c)) : r; });
+const sorte = (s, c) => { for (const { x, d } of live(s)) if (nm(x) === "lucky chance") depois(s, () => (coin() ? (s.drawN(d, 1), N(x) + ": acertou a moeda e comprou 1 carta") : N(x) + ": errou a moeda")); };
+const GAT = ["flip", "summon", "leave", "left", "destroyed", "toGy", "kills", "hit", "after", "standby", "gyStandby", "gyEnd", "gyOppEnd", "endPhase", "pos", "discarded", "dropped", "declare", "onAttack"];
+const feitos = new WeakSet();
+const prepara = () => { for (const k in EFX) { const e = EFX[k]; if (!e || typeof e !== "object" || feitos.has(e)) continue; feitos.add(e);
+    for (const h of GAT) { const f = e[h]; if (typeof f !== "function") continue;
+        e[h] = function(s, c, ...r) { const eu = h === "after" && !r[1] ? r[0] : c; if (!s || !s.p || !eu || !eu.data || !mon(eu)) return f.call(this, s, c, ...r);
+            if (h !== "declare" && h !== "onAttack" && espelhado(s, eu) && (h !== "summon" || /(when|if)\b[^.]*summon/i.test(desc(eu))) && !(/standby|endPhase/.test(h) && /\bpay\b|destroy this card/i.test(desc(eu)))) return null;
+            const q = s._quem; s._quem = eu; let o; try { o = f.call(this, s, c, ...r); } finally { s._quem = q; } if ((o != null || s._choice) && umaMoeda(eu)) sorte(s, eu); return o; }; }
+    if (e.act && e.act.run && !feitos.has(e.act)) { feitos.add(e.act); const f = e.act.run; e.act.run = function(s, c, ...r) { const o = f.call(this, s, c, ...r); if (s && s.p && c && c.data && umaMoeda(c)) sorte(s, c); return o; }; } } prepara2(); };
+function prepara2() {}
+envolve("setupDuel", function(v, ...a) { prepara(); return v.apply(this, a); });
+// ---------------------------------------------------------------- corrente (Chamado da Vaidade)
+envolve("activate", function(v, c, i) { CAD.set(c, [c]); taxa(this, c); return v.call(this, c, i); });
+envolve("fireTrap", function(v, c, m, d, o, ctx) { let l = cadOf(ctx); if (!l.length) { l = []; if (ctx && typeof ctx === "object") DOCTX.set(ctx, l); } l.push(c); CAD.set(c, l); taxa(this, c); return v.call(this, c, m, d, o, ctx); });
+envolve("useAct", function(v, c, w) { CAD.set(c, [c]); taxa(this, c); return v.call(this, c, w); });
+// ---------------------------------------------------------------- Decreto Real de Impostos
+const taxa = (s, c) => { for (const p of s.p) if (p.taxas && p.taxas.length && c.owner !== p.idx && p.taxas.some(e => e.n === nm(c))) { p.taxas = p.taxas.filter(e => e.n !== nm(c)); s._queue.unshift(() => { if (!s.over) { s._src = null; s.damage(p.idx, 1000); s.fx("Impostos: " + N(c) + " foi usada, " + p.name + " levou 1000 de dano"); } return 5; }); } };
+envolve("summon", function(v, c, i, pos, t) { const r = v.call(this, c, i, pos, t); if (pos === "atk") taxa(this, c); else passou(this, c); return r; });
+envolve("endTurn", function(v) { if (!this.over && this.ultT !== this.turn) for (const p of this.p) for (const e of p.taxas || []) if (e.ate <= this.turn && !this.over) { p.taxas = p.taxas.filter(q => q !== e); this._src = null; this.damage(1 - p.idx, 1000); this.fx("Impostos: a carta não foi usada, " + this.p[1 - p.idx].name + " levou 1000 de dano"); } return v.call(this); });
+// ---------------------------------------------------------------- contagem de invocações (Limite de Invocação, Passagem Estreita)
+const passou = (s, c) => { for (const { x } of live(s)) if (nm(x) === "narrow pass") (x.passN = x.passN || [0, 0])[c.owner]++; };
+const conta = (s, c, esp) => { if (!s.invN || s.invN.t !== s.turn) s.invN = { t: s.turn, n: [0, 0], f: [-1, -1] }; const q = s.invN, f = Graphics.frameCount; if (esp && q.f[c.owner] === f) return; q.n[c.owner]++; q.f[c.owner] = esp ? f : -1; };
+envolve("bring", function(v, d, c, o) { const r = v.call(this, d, c, o); if (r && o && o.down) conta(this, c, true); return r; });
+// ---------------------------------------------------------------- Puxando o Tapete: o efeito espera a resposta
+const gatilho = c => { const e = efx(c); return !!e && ((e.summon && /(when|if)\b[^.]*summon/i.test(desc(c))) || (e.anySummon && /summon/i.test(desc(c)))); };
+envolve("summoned", function(v, c, flip, special) {
+    conta(this, c, special); if (!flip && !special) passou(this, c);
+    if (flip || special || !this.p.some(p => baixada(p, "pulling the rug"))) return v.call(this, c, flip, special);
+    const l = faceUpField(this).filter(x => (x === c ? gatilho(x) : gatilho(x) && efx(x).anySummon) && this.responders(1 - x.owner, "gatilho", { c: x }).length); if (!l.length) return v.call(this, c, flip, special);
+    this._queue.unshift(...l.map(x => () => { this.respond(1 - x.owner, "gatilho", { c: x }); return 0; }), () => { if (c.zone !== "mon") return 0; const m = l.filter(x => x.zone === "mon" && x.tapeteT === this.turn && !x.neg); for (const x of m) x.neg = true; try { v.call(this, c, flip, special); } finally { for (const x of m) x.neg = false; } return 0; }); return undefined; });
+// ---------------------------------------------------------------- cálculo de dano (Nutriente Z)
+const previsto = (s, a, t) => { const ga = a.battleBuff, gt = t && t.battleBuff; let x, y; try { x = atkOf(a) + s.battleBonus(a, t || null, true); a.battleBuff = ga; if (!t) return { quem: 1 - a.owner, n: x }; y = t.pos === "atk" ? atkOf(t) + s.battleBonus(t, a, false) : defOf(t) + s.gsBonus(t, a); } finally { a.battleBuff = ga; if (t) t.battleBuff = gt; }
+    if (x < y) return { quem: a.owner, n: y - x }; const e = efx(a), fura = a.pierceTurn === s.turn || (e && e.pierce && num(e.pierce, s, a)) || live(s).some(l => l.x.eq === a && l.m.eq && l.m.eq.pierce); return { quem: 1 - a.owner, n: t.pos === "atk" || fura ? x - y : 0 }; };
+envolve("attack", function(v, a, t) { const n = this._queue.length, r = v.call(this, a, t), k = this._queue.length - n;
+    if (k >= 7 && this.p.some(p => baixada(p, "nutrient z"))) this._queue.splice(k - 2, 0, () => { if (this.over || a.zone !== "mon" || a.pos !== "atk" || (t && t.zone !== "mon")) return 0; const q = previsto(this, a, t); if (q.n > 0) this.respond(q.quem, "calc", { c: a, alvoB: t, n: q.n }); return 0; }); return r; });
+// ---------------------------------------------------------------- o efeito escolheu uma carta sua (Vingança Remota, Mapa do Tesouro)
+envolve("choose", function(v, d, list, title, done, kind) { const src = this._src;
+    if (kind !== "field" || done._mira || done._alvo || !src || !src.data || src.owner !== d.idx || /oferec|enviar|recebe o ataque/i.test(title) || !baixada(this.p[1 - d.idx], "remote revenge", "treasure map")) return v.call(this, d, list, title, done, kind);
+    const f = t => { if (!t || t.owner === d.idx || !this.responders(t.owner, "mira", { c: src, alvo: t }).length) return done(t); const ctx = { c: src, alvo: t }, z = t.zone;
+        this._queue.unshift(() => { this.respond(t.owner, "mira", ctx); return 0; }, () => { this._src = src; if (!this.over) { if (ctx.alvo === t && t.zone !== z) this.fx("O alvo saiu do campo"); else this.fx(done(ctx.alvo)); } return 5; }); return null; };
+    f._mira = true; return v.call(this, d, list, title, f, kind); });
+// ---------------------------------------------------------------- Explosão Troiana: o oponente tomou o seu monstro
+const tomou = (s, c, de) => { if (s._src && s._src.owner !== de && baixada(s.p[de], "trojan blast")) s._queue.unshift(() => { if (c.zone === "mon" && c.owner !== de) s.respond(de, "tomado", { c }); return 0; }); };
+envolve("steal", function(v, c, to, end) { const de = c.owner, casa = c.home === to.idx, r = v.call(this, c, to, end); if (r && !casa) tomou(this, c, de); return r; });
+envolve("swapControl", function(v, a, b) { const x = a.owner, y = b.owner, r = v.call(this, a, b); if (a.owner !== x) tomou(this, a, x); if (b.owner !== y) tomou(this, b, y); return r; });
+// ---------------------------------------------------------------- posições presas, cartas seladas, campo limitado a 5
+envolve("canChange", function(v, c) { return !c.presoC && v.call(this, c); });
+const selada = (s, c) => (c.zone === "spl" && !c.faceUp && spellUp(s, "sanguine swamp")) || (isSpell(c.data) && !mon(c) && spellUp(s, "talisman of spell sealing"));
+envolve("canActivate", function(v, d, c) { return v.call(this, d, c) && !selada(this, c); });
+envolve("canRitual", function(v, d, c) { return v.call(this, d, c) && !spellUp(this, "talisman of spell sealing"); });
+envolve("addRitualOptions", function(v, c, o) { return spellUp(this, "talisman of spell sealing") ? undefined : v.call(this, c, o); });
+envolve("responders", function(v, ...a) { const r = v.apply(this, a); return r.length ? r.filter(c => !selada(this, c)) : r; });
+const PD = GRE.Duelist && GRE.Duelist.prototype;
+if (PD) { const _livre = PD.freeSlot; PD.freeSlot = function(row) { const s = GRE.scene; if (s && s.p && s.p[this.idx] === this && cards(this).length >= 5 && live(s).some(l => l.m.colapso)) return -1; return _livre.call(this, row); }; }
+// ---------------------------------------------------------------- Buraco Branco
+envolve("isProtected", function(v, c, by) { const p = this.p[c.owner]; return (c.zone === "mon" && p.buracoT === this.turn && !!this._src && this._src.uid === p.buracoU) || v.call(this, c, by); });
+// ---------------------------------------------------------------- cartas resgatadas, tesouro no deck, marcadores que zeram
+envolve("wentToGy", function(v, c, from, by, ctl) { const r = v.call(this, c, from, by, ctl); if (c.recupera && from === "spl" && c.recT !== this.turn) { c.recT = this.turn; this._queue.unshift(() => { if (c.zone === "gy" && !this.over) { this.gyToHand(c); this.fx(N(c) + " voltou para a mão"); } return 5; }); } return r; });
+envolve("toDeck", function(v, c, b) { c.recupera = 0; c.tesouro = 0; return v.call(this, c, b); });
+envolve("draw", function(v, d) { const n = d.hand.length, r = v.call(this, d), c = d.hand[d.hand.length - 1];
+    if (d.hand.length > n && c.tesouro && !this.over) { c.tesouro = 0; this._queue.unshift(() => { if (c.zone !== "hand" || this.over) return 0; this._src = c; mandaGy(this, c, d.idx); this.fx(N(c) + " foi comprado do deck"); if (!this.gyLocked()) this.fx(pick(this, d, d.gy.filter(x => x !== c), "Escolha a carta que volta para a mão", x => { this.take(d, x); return N(x) + " foi para a mão"; })); return 20; }); } return r; });
+envolve("removeFromZone", function(v, c) { const z = c.zone; v.call(this, c); if (z === "spl") { c.portN = c.pantN = 0; c.passN = null; } });
+// ---------------------------------------------------------------- Disputa pela Ponta: o maior ATK ignora magias
+const ponta = (s, c, x) => !!s && !!s.p && !!x && !!x.data && isSpell(x.data) && c.zone === "mon" && c.faceUp && (s._semMagia || (!!s.polo && s.polo.includes(c.uid)));
+envolve("checkState", function(v) { if (this.p) { if (spellUp(this, "pole position")) { this._semMagia = true; try { const l = faceUpField(this), m = Math.max(...l.map(atkOf)); this.polo = l.filter(c => atkOf(c) === m).map(c => c.uid); } finally { this._semMagia = false; } } else if (this.polo) this.polo = null; } return v.call(this); });
+envolve("immune", function(v, c, by) { return v.call(this, c, by) || (!!this._src && ponta(this, c, this._src)); });
+envolve("unaffected", function(v, c) { return v.call(this, c) || ponta(this, c, this._src); });
+prepara2 = () => { for (const k in SPELLS) { const m = SPELLS[k]; if (!m || typeof m !== "object" || feitos.has(m)) continue; feitos.add(m);
+    if (m.aura) { const f = m.aura; m.aura = (s, x, c, q) => (ponta(s, c, x) ? 0 : f(s, x, c, q)); }
+    for (const n of ["lock", "noPos"]) if (m[n]) { const f = m[n]; m[n] = (s, x, c) => !ponta(s, c, x) && f(s, x, c); }
+    if (m.eq && !feitos.has(m.eq)) { feitos.add(m.eq); for (const n of ["atk", "def", "noAttack"]) if (m.eq[n]) { const f = m.eq[n]; m.eq[n] = (s, c, x) => (ponta(s, c, x) ? 0 : num(f, s, c, x)); } } } };
+// ---------------------------------------------------------------- quem anula cartas viradas para cima
+NEGADOR["the emperor's holiday"] = equipada;
+NEGADOR["talisman of spell sealing"] = y => isSpell(y.data) && !mon(y);
+})();

@@ -1,0 +1,192 @@
+/*:
+ * @target MZ
+ * @plugindesc GR Evolution - deck Lightsworn da Blair (Tag Force 3): efeitos (carregado pelo GRE_Duelo)
+ * @author Roger e Gustavo
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, K = GRE.K, H = K.h;
+const { SPELLS, TRAPS, EFX, nm, uniq, byAtk, shuffle, onField } = K;
+const { N, mon, lvl, free, sorted, weakFirst, equip, st, revivable, ate, vem } = H;
+const lsAny = c => !!c && (/lightsworn/i.test(c.data.name) || c.data.archetype === "Lightsworn");
+const lsMon = c => mon(c) && lsAny(c);
+const spl = d => d.spl.filter(Boolean);
+const GAROTH = "garoth, lightsworn warrior";
+const top = (s, d, n) => { let k = 0; const l = []; novoLote(d); for (; k < n && d.deck.length; k++) { const x = d.deck[d.deck.length - 1]; l.push(x); s.mill(d, x, d.idx); } return l; };
+// manda n cartas do topo do deck ao cemitério por efeito de carta Lightsworn
+// src = o monstro Lightsworn que usou o efeito (para o Garoth); null = magia/armadilha
+const lsMill = (s, d, n, src) => {
+    const byMon = !!src && lsMon(src), was = s._lsMon; s._lsMon = byMon ? src : null;
+    const l = Array.isArray(n) ? n : top(s, d, n); // n pode ser a lista de cartas escolhidas no deck
+    if (l === n) { novoLote(d); for (const x of l) s.mill(d, x, d.idx); }
+    if (l.length && src && lsAny(src)) d.lsMill = s.turn;
+    if (l.length && byMon) {
+        if (nm(src) !== GAROTH && (src.zone === "mon" || nm(src) === "felis, lightsworn archer")) for (const g of d.monsters()) if (g.faceUp && !g.neg && nm(g) === GAROTH) {
+            s._lsMon = g; const l2 = top(s, d, 2), k = l2.filter(lsMon).length; if (k) s.drawN(d, k);
+            s.fx("Garoth: " + l2.length + " carta(s) ao cemitério" + (k ? " e comprou " + k : ""));
+        }
+        // Espiral de Luz: bane a carta do topo do deck do oponente
+        const o = s.p[1 - d.idx];
+        for (const x of spl(d)) if (x.faceUp && !x.neg && nm(x) === "light spiral" && o.deck.length) { s.banish(o.deck[o.deck.length - 1]); s.fx("Espiral de Luz: baniu 1 carta do deck de " + o.name); }
+        // Dragão da Punição: 1x por turno, quando um Lightsworn usa efeito
+        punicao(s, d);
+    }
+    s._lsMon = was; s._lsUlt = l;
+    return l.length;
+};
+const novoLote = d => { for (const x of d.spl) if (x) x.brM = false; }; // cada envio do deck conta 1 marcador de Brilho, não 1 por carta
+const punicao = (s, d) => { for (const p of d.monsters()) if (p.faceUp && !p.neg && nm(p) === "punishment dragon" && p.punT !== s.turn) { p.punT = s.turn; const was = s._lsMon; s._lsMon = null; const k = top(s, d, 4).length; s._lsMon = was; if (k) s.fx("Dragão da Punição: " + k + " carta(s) ao cemitério"); } };
+const druida = s => K.faceUpField(s).some(y => nm(y) === "aurkus, lightsworn druid" && K.efx(y)); // com a Aurkus em campo, ninguém escolhe Lightsworn como alvo
+const brilho = (s, x, d, c) => { if (c.owner !== d.idx || x.brM) return; x.brM = true; x.cnt = (x.cnt || 0) + 1; s._dirty = true; s._queue.unshift(() => { x.brM = false; return 0; }); };
+const lsBan = d => new Set(d.ban.filter(lsMon).map(nm)).size;
+const once = (s, c, k) => { if (c["o_" + k] === s.turn) return false; c["o_" + k] = s.turn; return true; };
+const fromGyTo = (s, d, l, title, fn) => (l.length ? s.choose(d, uniq(sorted(l)), title, fn) : null);
+const endMill = n => ({ endPhase: (s, c, d) => { const k = lsMill(s, d, n, c); return k ? N(c) + ": " + k + " carta(s) do deck ao cemitério" : null; } });
+const kill = (s, t, d) => { const n = N(t); return s.kill(t, d.idx) ? n + " foi destruído" : null; };
+const oppCards = o => [...byAtk(o.monsters()), ...spl(o)];
+const handSS = (label, can) => ({ noNormal: "Só por invocação especial", hand: { label, ai: () => true,
+    can: (s, c, d, o) => free(d) && !s.noSpec(d, c) && can(s, c, d, o),
+    run: (s, c, d) => { if (!s.bring(d, c)) return null; c.proper = true; return N(c) + " foi invocado!"; } } });
+const lsNomes = d => new Set(d.gy.filter(lsMon).map(nm)).size;
+
+Object.assign(EFX, {
+"judgment dragon": { ...handSS("Invocar (4+ Lightsworn diferentes no cemitério)", (s, c, d) => lsNomes(d) >= 4), ...endMill(4),
+    nota: "entra da mão com 4 ou mais Lightsworn de nomes diferentes no cemitério.",
+    act: { many: true, label: "Pagar 1000 LP: destruir todas as outras cartas do campo", can: (s, c, d) => d.lp > 1000 && [...onField(s), ...spl(s.p[0]), ...spl(s.p[1])].some(x => x !== c),
+        ai: (s, c, d, o) => d.lp > 2500 && o.monsters().length + spl(o).length >= d.monsters().length + spl(d).length + 1,
+        run: (s, c, d) => { s.pay(d, 1000); let n = 0; for (const x of [...onField(s), ...spl(s.p[0]), ...spl(s.p[1])]) if (x !== c && s.kill(x, d.idx)) n++; return "Dragão do Julgamento destruiu " + n + " carta(s)!"; } } },
+"lyla, lightsworn sorceress": { ...endMill(3),
+    act: { label: "Ir para defesa e destruir 1 magia/armadilha dele", can: (s, c, d, o) => c.faceUp && c.pos === "atk" && spl(o).length > 0, ai: () => true,
+        run: (s, c, d, o) => s.choose(d, spl(o), "Lyla: escolha a magia/armadilha", t => { c.pos = "def"; c.posChanged = true; c.travT = s.turn + 2; return kill(s, t, d); }, "field") } },
+"ryko, lightsworn hunter": { flip: (s, c, d, o) => { const k = lsMill(s, d, 3, c); if (k) s.fx("Ryko: " + k + " carta(s) do deck ao cemitério"); const l = oppCards(o);
+    return l.length ? s.choose(d, l, "Ryko: destrua 1 carta", t => kill(s, t, d), "field") : null; } },
+"jain, lightsworn paladin": { ...endMill(2), battleAtk: (s, c, other, isAtk) => (isAtk && other ? 300 : 0) },
+"garoth, lightsworn warrior": { nota: "quando outro Lightsworn seu manda cartas do deck ao cemitério, manda mais 2 e compra 1 por Lightsworn mandado." },
+"lumina, lightsworn summoner": { ...endMill(3),
+    act: { label: "Descartar 1: reviver um Lightsworn nível 4 ou menos", can: (s, c, d) => free(d) && !druida(s) && d.hand.length > 0 && [...d.gy, ...d.hand].some(x => lsMon(x) && lvl(x) <= 4 && revivable(x)), ai: (s, c, d) => d.hand.length > 1,
+        run: (s, c, d) => s.choose(d, weakFirst(d.hand), "Lumina: descarte 1 carta", x => { s.discard(x, false); const l = uniq(sorted(d.gy.filter(y => lsMon(y) && lvl(y) <= 4 && revivable(y))));
+            return l.length ? s.choose(d, l, "Lumina: escolha o Lightsworn", y => (s.bring(d, y) ? N(y) + " voltou ao campo" : null)) : null; }) } },
+"wulf, lightsworn beast": { noNormal: "Só entra por efeito de carta", nota: "se for mandado do deck ao cemitério, ele se invoca sozinho.",
+    toGy: (s, c, d, o, k) => (k.from === "deck" && free(d) && !s.noSpec(d, c) && s.bring(d, c) ? ((c.proper = true), N(c) + " saltou do cemitério!") : null) },
+"ehren, lightsworn monk": { ...endMill(3),
+    before: (s, me, t, A, D, ataca) => { if (!ataca || t.pos !== "def") return; const n = N(t), dono = s.p[t.home != null ? t.home : t.owner]; s.toDeck(t); shuffle(dono.deck); s.fx("Ehren: " + n + " voltou para o deck"); return "end"; } },
+"aurkus, lightsworn druid": { ...endMill(2), shieldEff: (s, y, c) => lsMon(c) },
+"jenis, lightsworn mender": { anyEnd: (s, c, d) => { if (d.lsMill !== s.turn) return null; s.damage(1 - d.idx, 500); s.gain(d, 500); return "Jenis: 500 de dano e +500 LP"; } },
+"celestia, lightsworn angel": { summon: (s, c, d, o) => { if (!c.tribs || !c.tribs.some(t => /lightsworn/.test(t.n)) || !oppCards(o).length) return null;
+        return s.option(d, "Celestia", [{ label: "Mandar 4 do deck ao cemitério: destruir até 2 cartas dele", run: () => { lsMill(s, d, 4, c);
+            return s.pickN(d, oppCards(o), 2, "Celestia: destrua até 2 cartas", l => { let n = 0; for (const t of l) if (s.kill(t, d.idx)) n++; return "Celestia destruiu " + n + " carta(s)"; }, "field"); } },
+            { label: "Não usar", run: () => null }]); } },
+"shining angel": { destroyed: (s, c, d, o, k) => { if (!k.battle || c.zone !== "gy" || !free(d)) return null; const l = uniq(sorted(d.deck.filter(x => mon(x) && x.data.attribute === "LIGHT" && (x.data.atk || 0) <= 1500 && !(EFX[nm(x)] || {}).noNormal)));
+    return l.length ? s.choose(d, l, "Anjo Brilhante: escolha o monstro de Luz", x => { s.bring(d, x, { pos: "atk" }); shuffle(d.deck); return N(x) + " entrou em campo"; }) : null; } },
+});
+
+Object.assign(SPELLS, {
+"solar recharge": { can: (s, d, op, c) => d.deck.length >= 2 && d.hand.some(x => x !== c && lsMon(x)), ai: () => true,
+    run: (s, d, op, c) => { s.fx(s.choose(d, weakFirst(d.hand.filter(x => x !== c && lsMon(x))), "Recarga Solar: descarte 1 Lightsworn", x => { s.discard(x, false); s.drawN(d, 2); const k = lsMill(s, d, 2, null); return "Comprou 2 e mandou " + k + " ao cemitério"; })); return {}; } },
+"charge of the light brigade": { can: (s, d) => d.deck.length >= 4 && d.deck.some(x => lsMon(x) && lvl(x) <= 4), ai: () => true,
+    run: (s, d) => { const k = lsMill(s, d, 3, null); s.fx(k + " carta(s) do deck ao cemitério"); const l = uniq(sorted(d.deck.filter(x => lsMon(x) && lvl(x) <= 4)));
+        if (l.length) s.fx(s.choose(d, l, "Carga da Brigada da Luz: escolha o Lightsworn", x => { s.take(d, x); shuffle(d.deck); return N(x) + " foi para a mão"; })); return {}; } },
+"foolish burial": { can: (s, d) => d.deck.some(mon), ai: () => true,
+    run: (s, d) => { s.fx(s.choose(d, uniq(sorted(d.deck.filter(mon))), "Enterro Tolo: escolha o monstro", x => { s.mill(d, x, d.idx); shuffle(d.deck); return N(x) + " foi para o cemitério"; })); return {}; } },
+"lightsworn sabre": equip(lsMon, st(700, 0), { can: s => !druida(s) }),
+});
+
+Object.assign(TRAPS, {
+"lightsworn barrier": { free: true, on: ["attack"], keep: true, nota: "a pergunta aparece a cada ataque contra um Lightsworn seu.", can: (s, d, op, c, ctx) => !ctx || !ctx.c || (!!ctx.t && ctx.t.owner === d.idx && lsMon(ctx.t) && d.deck.length >= 2), ai: (s, d, op, c, ctx) => !ctx || !ctx.c || d.deck.length > 6,
+    run: (s, d, op, c, ctx) => { if (!ctx || !ctx.c) return { keep: true, msg: "Barreira Lightsworn no campo" }; lsMill(s, d, 2, c); ctx.cancel = true; return { keep: true, msg: "Barreira Lightsworn: ataque anulado" }; },
+    onAttack: (s, x, d, a, ctx) => { if (a.owner === d.idx || !ctx.t || !lsMon(ctx.t) || !ctx.t.faceUp || d.deck.length < (s.bot(d) ? 7 : 2)) return null; return s.ask(d, a, "Mandar 2 cartas do deck ao cemitério para anular o ataque?", () => { lsMill(s, d, 2, x); ctx.cancel = true; return "Barreira Lightsworn: ataque anulado"; }); } },
+});
+
+// ================================================================ resto das cartas Lightsworn (pedido do Roger, 23/12): sem Link, XYZ e Synchro
+const lsGy = (d, f) => d.gy.filter(x => lsMon(x) && (!f || f(x)));
+Object.assign(EFX, {
+"felis, lightsworn archer": { noNormal: "Só entra por efeito de carta", nota: "se um efeito de monstro mandar esta carta do deck ao cemitério, ela se invoca sozinha.",
+    toGy: (s, c, d, o, k) => (k.from === "deck" && (s._lsMon || (s._src && mon(s._src))) && free(d) && !s.noSpec(d, c) && s.bring(d, c) ? ((c.proper = true), N(c) + " saltou do cemitério!") : null),
+    act: { label: "Oferecer esta carta: destruir 1 monstro dele", can: (s, c, d, o) => !s.tribOff() && o.monsters().some(t => !s.immune(t, d.idx)), ai: (s, c, d, o) => o.monsters().some(t => K.atkOf(t) > K.atkOf(c)),
+        run: (s, c, d, o) => { s.sendToGy(c); return s.choose(d, byAtk(o.monsters()), "Felis: escolha o monstro", t => { const m = kill(s, t, d); lsMill(s, d, 3, c); return m; }, "field"); } } },
+"gragonith, lightsworn dragon": { ...endMill(3), pierce: true, atk: (s, c) => 300 * lsNomes(s.p[c.owner]), def: (s, c) => 300 * lsNomes(s.p[c.owner]) },
+"shire, lightsworn spirit": { ...endMill(2), atk: (s, c) => 300 * lsNomes(s.p[c.owner]) },
+"raiden, hand of the lightsworn": { ...endMill(2),
+    act: { label: "Mandar 2 do deck ao cemitério", can: (s, c, d) => d.o_raiden !== s.turn && d.deck.length > 0, ai: (s, c, d) => d.deck.length > 10,
+        run: (s, c, d) => { d.o_raiden = s.turn; const k = lsMill(s, d, 2, c), ls = s._lsUlt.some(lsMon); if (ls) s.buff(c, { atk: 200, until: s.turn + 1 }); return ls ? N(c) + " +200 de ATK" : "Raiden: " + k + " carta(s) ao cemitério"; } } },
+"minerva, lightsworn maiden": { ...endMill(2),
+    summon: (s, c, d) => { if (c.special) return null; const l = d.deck.filter(x => mon(x) && x.data.attribute === "LIGHT" && x.data.race === "Dragon" && lvl(x) <= lsNomes(d));
+        return fromGyTo(s, d, l, "Minerva: escolha o Dragão de Luz", x => { s.take(d, x); shuffle(d.deck); return N(x) + " foi para a mão"; }); },
+    toGy: (s, c, d, o, k) => ((k.from === "deck" || k.from === "hand") && d.deck.length ? (lsMill(s, d, 1, c), "Minerva: 1 carta do deck ao cemitério") : null) },
+"rinyan, lightsworn rogue": { flip: (s, c, d) => fromGyTo(s, d, druida(s) ? [] : lsGy(d), "Rinyan: devolva 1 Lightsworn ao deck", x => { s.toDeck(x); shuffle(d.deck); s.drawN(d, 1); return N(x) + " voltou ao deck; comprou 1"; }) },
+"lightsworn dragonling": { hand: { label: "Invocar (há Lightsworn no cemitério)", ai: () => true, can: (s, c, d) => d.o_dling0 !== s.turn && free(d) && !s.noSpec(d, c) && lsGy(d).length > 0,
+        run: (s, c, d) => ((d.o_dling0 = s.turn), s.bring(d, c)) ? N(c) + " foi invocado!" : null },
+    summon: (s, c, d) => { const l = d.deck.filter(x => lsAny(x) && nm(x) !== "lightsworn dragonling"); if (!c.special || !l.length || !once(s, d, "dling1")) return null;
+        return fromGyTo(s, d, l, "Dragãozinho: mande 1 Lightsworn do deck ao cemitério", x => { lsMill(s, d, [x], c); shuffle(d.deck); return N(x) + " foi para o cemitério"; }); },
+    toGy: (s, c, d) => { const l = d.deck.filter(x => mon(x) && x.data.race === "Dragon" && x.data.atk === 3000 && x.data.def === 2600); if (!l.length || !once(s, d, "dling2")) return null;
+        return fromGyTo(s, d, l, "Dragãozinho: escolha o Dragão 3000/2600", x => { s.take(d, x); shuffle(d.deck); return N(x) + " foi para a mão"; }); } },
+"weiss, lightsworn archfiend": { hand: { label: "Pôr 1 Lightsworn da mão no topo do deck e invocar", ai: () => true,
+        can: (s, c, d) => free(d) && !s.noSpec(d, c) && d.hand.some(x => x !== c && lsAny(x)) && d.weissT !== s.turn,
+        run: (s, c, d) => s.choose(d, weakFirst(d.hand.filter(x => x !== c && lsAny(x))), "Weiss: escolha a carta para o topo do deck", x => { d.weissT = s.turn; s.toDeck(x); if (!s.bring(d, c)) return null; lsMill(s, d, 2, c); return N(c) + " foi invocado!"; }) },
+    toGy: (s, c, d, o, k) => (k.from === "deck" && free(d) && !druida(s) && lsGy(d, x => nm(x) !== "weiss, lightsworn archfiend" && revivable(x)).length && once(s, d, "weiss2") ? fromGyTo(s, d, lsGy(d, x => nm(x) !== "weiss, lightsworn archfiend" && revivable(x)), "Weiss: escolha o Lightsworn para invocar", x => (s.bring(d, x) ? N(x) + " voltou ao campo" : null)) : null) },
+"punishment dragon": { ...handSS("Invocar (4+ Lightsworn diferentes banidos)", (s, c, d) => lsBan(d) >= 4),
+    nota: "entra da mão com 4 ou mais Lightsworn de nomes diferentes banidos.",
+    act: { label: "Pagar 1000 LP: devolver ao deck os cemitérios e banidos (menos Lightsworn)", can: (s, c, d) => podeVarrer(s, c, d), ai: (s, c, d, o) => [...o.gy, ...o.ban].length > 6, run: (s, c, d) => varre(s, c, d) },
+    quick: { from: "mon", on: ["standby", "spell", "act"], can: (s, d, o, c) => podeVarrer(s, c, d), ai: (s, d, o) => [...o.gy, ...o.ban].length > 6, run: (s, d, o, c) => ({ msg: varre(s, c, d) }) } },
+"twilight twin dragons": { toGy: (s, c, d, o, k) => { const x = k.from === "deck" && s._lsMon && d.gy.find(y => nm(y) === "punishment dragon"); if (!x || (s.bot(d) && d.deck.length < 8)) return null;
+    return s.ask(d, x, "Pegar o Dragão da Punição e banir 4 cartas do topo do deck?", () => { if (x.zone !== "gy") return null; s.take(d, x); for (let i = 0; i < 4 && d.deck.length; i++) s.banish(d.deck[d.deck.length - 1]); return N(x) + " foi para a mão"; }); } },
+"lightsworn aegis": { toGy: (s, c, d, o, k) => { if (k.from !== "deck" || d.o_egide2 === s.turn || d.freeSlot("spl") < 0) return null;
+    return s.ask(d, c, "Baixar a Égide Lightsworn no campo?", () => { if (c.zone !== "gy" || d.freeSlot("spl") < 0) return null; d.o_egide2 = s.turn; s.setSpell(c, d.freeSlot("spl")); return null; }); } },
+"twilight eraser": { toGy: (s, c, d, o, k) => { const l = d.hand.filter(x => lsMon(x) && vem(s, d, x)); return k.from === "deck" && s._lsMon && free(d) && l.length ? ate(s, d, uniq(sorted(l)), 1, "Apagador do Crepúsculo: invoque 1 Lightsworn da mão", g => (g[0] && s.bring(d, g[0]) ? N(g[0]) + " entrou em campo" : null)) : null; } },
+// cartas que fazem efeito quando um Lightsworn as manda do deck ao cemitério
+"lightsworn judgment": { toGy: (s, c, d, o, k) => (k.from === "deck" && s._lsMon ? fromGyTo(s, d, d.deck.filter(x => nm(x) === "judgment dragon"), "Julgamento Lightsworn: pegue o Dragão do Julgamento", x => { s.take(d, x); shuffle(d.deck); return N(x) + " foi para a mão"; }) : null) },
+"lightsworn sabre": { toGy: (s, c, d, o, k) => (k.from === "deck" && !druida(s) && d.freeSlot("spl") >= 0 && d.monsters().some(x => x.faceUp && lsMon(x)) ? s.choose(d, byAtk(d.monsters().filter(x => x.faceUp && lsMon(x))), "Sabre Lightsworn: equipe em um Lightsworn", t => { const i = d.freeSlot("spl"); if (i < 0) return null; s.place(c, "spl", i); c.faceUp = true; c.eq = t; return N(t) + " foi equipado (+700)"; }, "field") : null) },
+"twilight cloth": { toGy: (s, c, d, o, k) => (k.from === "deck" && s._lsMon ? ((d.clothT = s.turn), "Pano do Crepúsculo: seus Lightsworn não podem ser destruídos neste turno") : null) },
+});
+// Pano do Crepúsculo (do deck): Lightsworn não são destruídos neste turno
+const _kill = Scene_GREDuel.prototype.kill;
+Scene_GREDuel.prototype.kill = function (c, by, ...r) { const d = c && this.p && this.p[c.owner]; if (d && d.clothT === this.turn && c.zone === "mon" && lsMon(c)) { this.fx(N(c) + " foi protegido pelo Pano do Crepúsculo"); return false; } return _kill.call(this, c, by, ...r); };
+const _seguro = Scene_GREDuel.prototype.battleSafe, _usa = Scene_GREDuel.prototype.useAct;
+Scene_GREDuel.prototype.battleSafe = function (c, foe) { return (this.p[c.owner].clothT === this.turn && lsMon(c)) || _seguro.call(this, c, foe); };
+Scene_GREDuel.prototype.useAct = function (c, w) { const d = this.p[c.owner], ls = lsMon(c), r = _usa.call(this, c, w); if (ls) punicao(this, d); return r; }; // Dragão da Punição: efeito de Lightsworn ativado
+function podeVarrer(s, c, d) { return c.varT !== s.turn && d.lp > 1000 && s.p.some(p => [...p.gy, ...p.ban].some(x => !lsMon(x))); }
+function varre(s, c, d) { c.varT = s.turn; s.pay(d, 1000); let n = 0; for (const p of s.p) { for (const x of [...p.gy, ...p.ban]) if (!lsMon(x) && x.zone !== "deck") { s.toDeck(x); n++; } shuffle(p.deck); } return "Dragão da Punição devolveu " + n + " carta(s) aos decks"; }
+
+Object.assign(SPELLS, {
+"march of the dark brigade": { can: (s, d) => d.marchT !== s.turn && !druida(s) && lsGy(d, x => lvl(x) > 0 && lvl(x) <= d.deck.length).length > 0, ai: () => true,
+    run: (s, d) => { s.fx(fromGyTo(s, d, lsGy(d, x => lvl(x) > 0 && lvl(x) <= d.deck.length), "Marcha da Brigada Sombria: escolha o Lightsworn", x => { d.marchT = s.turn; s.take(d, x); const n = x.data.level; for (let i = 0; i < n && d.deck.length; i++) s.banish(d.deck[d.deck.length - 1]); return N(x) + " foi para a mão; " + n + " carta(s) banida(s) do deck"; })); return {}; } },
+"twilight twin dragons": { can: (s, d) => d.monsters().some(x => x.faceUp && nm(x) === "punishment dragon") && d.gy.some(x => nm(x) === "judgment dragon"), ai: () => true,
+    run: (s, d) => { const x = d.gy.find(y => nm(y) === "judgment dragon"); s.take(d, x); lsMill(s, d, 4, null); return { msg: N(x) + " voltou para a mão; 4 cartas ao cemitério" }; } },
+"realm of light": { keep: true, ai: () => true, run: () => ({ keep: true, msg: "Reino da Luz: ganha marcadores quando cartas vão do deck ao cemitério" }),
+    anyToGy: (s, x, d, c, from) => { if (from === "deck") brilho(s, x, d, c); return null; },
+    protect: (s, x, c) => { if (c !== x || (x.cnt || 0) < 2) return false; x.cnt -= 2; s._dirty = true; return true; },
+    aura: (s, x, c, stat) => (stat === "atk" && lsMon(c) ? 100 * (x.cnt || 0) : 0) },
+"lightsworn sanctuary": { keep: true, ai: () => true, run: () => ({ keep: true, msg: "Santuário Lightsworn no campo" }),
+    nota: "a proteção gasta os marcadores sozinha.",
+    anyToGy: (s, x, d, c, from) => { if (from === "deck") brilho(s, x, d, c); return null; },
+    protect: (s, x, c) => { if (c.owner !== x.owner || !c.faceUp || !lsAny(c)) return false; const l = [x, ...spl(s.p[x.owner]).filter(y => y !== x && y.faceUp && /^(realm of light|lightsworn sanctuary)$/.test(nm(y)))]; if (l.reduce((t, y) => t + (y.cnt || 0), 0) < 2) return false;
+        for (let i = 0; i < 2; i++) l.find(y => y.cnt > 0).cnt--; s._dirty = true; return true; },
+    act: { label: "Trocar 1 Lightsworn da mão por outro do cemitério", can: (s, x, d) => x.sancT !== s.turn && !druida(s) && d.hand.some(lsMon) && lsGy(d).length > 0, ai: () => true,
+        run: (s, x, d) => s.choose(d, weakFirst(d.hand.filter(lsMon)), "Santuário: mande 1 Lightsworn da mão ao cemitério", y => { x.sancT = s.turn; const l = lsGy(d); s.discard(y, false);
+            return fromGyTo(s, d, l, "Santuário: escolha o Lightsworn do cemitério", z => { s.take(d, z); return N(z) + " foi para a mão"; }); }) } },
+});
+
+Object.assign(TRAPS, {
+"light spiral": { free: true, keep: true, ai: () => true, run: () => ({ keep: true, msg: "Espiral de Luz no campo" }) },
+"lightsworn judgment": { free: true, ai: (s, d) => d.deck.some(x => nm(x) === "judgment dragon"), run: (s, d, op, c) => { s.toDeck(c); return { msg: "Julgamento Lightsworn foi para o topo do deck" }; } },
+"glorious illusion": { free: true, keep: true, leave: H.caiJunto, can: (s, d) => free(d) && !druida(s) && lsGy(d, revivable).length > 0, ai: () => true,
+    run: (s, d, op, c) => { s.fx(fromGyTo(s, d, lsGy(d, revivable), "Ilusão Gloriosa: escolha o Lightsworn", x => { if (!s.bring(d, x, { pos: "atk" })) return null; c.eq = x; return N(x) + " voltou ao campo"; })); return { keep: true }; },
+    endPhase: (s, x, d, mine) => (mine ? (lsMill(s, d, 2, x) ? "Ilusão Gloriosa: 2 cartas ao cemitério" : null) : null) },
+"lightsworn aegis": { free: true, can: (s, d, op) => d.o_egide1 !== s.turn && d.monsters().some(x => x.faceUp && lsMon(x)) && oppCards(op).some(x => x.faceUp && !x.neg), ai: (s, d, op) => op.monsters().some(x => x.faceUp && !x.neg && EFX[nm(x)]) || spl(op).some(x => x.faceUp && !x.neg),
+    run: (s, d, op) => { d.o_egide1 = s.turn; const n = d.monsters().filter(x => x.faceUp && lsMon(x)).length, l = oppCards(op).filter(x => x.faceUp && !x.neg).sort((a, b) => (EFX[nm(b)] || !mon(b) ? 1 : 0) - (EFX[nm(a)] || !mon(a) ? 1 : 0));
+        s.fx(ate(s, d, l.filter(x => !s.immune(x, d.idx)), n, "Égide Lightsworn: anule os efeitos", g => { for (const x of g) { x.neg = true; const z = x.zone; (d.atEnd = d.atEnd || []).push(() => { if (x.zone === z) x.neg = false; return null; }); } return g.length + " carta(s) com efeito anulado neste turno"; })); return {}; } },
+"twilight cloth": { free: true, can: (s, d) => d.monsters().some(x => x.faceUp) && lsGy(d).length > 0, ai: (s, d) => lsGy(d).length >= 3,
+    run: (s, d) => { s.fx(s.choose(d, byAtk(d.monsters().filter(x => x.faceUp)), "Pano do Crepúsculo: escolha o seu monstro", t => ate(s, d, weakFirst(lsGy(d)), lsGy(d).length, "Pano do Crepúsculo: escolha os Lightsworn para banir", l => { if (!l.length) return null; for (const x of l) s.banish(x); s.buff(t, { atk: 200 * l.length, def: 200 * l.length, until: s.turn }); return N(t) + " +" + 200 * l.length + " de ATK e DEF"; }), "field")); return {}; } },
+"twilight eraser": { free: true, ai: (s, d, op) => oppCards(op).length >= 2,
+    can: (s, d, op, c) => { const m = d.monsters().filter(x => x.faceUp && lsMon(x)); return lsGy(d).length >= 2 && m.some(a => m.some(b => b !== a && b.data.race === a.data.race && nm(b) !== nm(a))) && [...oppCards(op), ...oppCards(d)].filter(x => x !== c).length >= 2; },
+    run: (s, d, op, c) => { s.fx(s.pickN(d, weakFirst(lsGy(d)), 2, "Apagador do Crepúsculo: bana 2 Lightsworn do cemitério", g => { for (const x of g) s.banish(x); return s.pickN(d, [...oppCards(op), ...oppCards(d).filter(x => x !== c)], 2, "Apagador do Crepúsculo: bana 2 cartas do campo", l => { for (const x of l) s.banish(x); return l.length + " carta(s) banida(s)"; }, "field"); })); return {}; } },
+"vanquishing light": { on: ["summon"], counter: true, can: (s, d, op, c, ctx) => !!ctx && !!ctx.c && ctx.c.zone === "mon" && ctx.c.owner === op.idx && d.monsters().some(lsMon), ai: (s, d, op, c, ctx) => K.atkOf(ctx.c) >= 2000,
+    run: (s, d, op, c, ctx) => { s.fx(s.choose(d, weakFirst(d.monsters().filter(lsMon)), "Luz Vencedora: ofereça 1 Lightsworn", x => { s.sendToGy(x); return kill(s, ctx.c, d) || "Invocação anulada"; }, "field")); return {}; } },
+});
+// Aurkus: nem o dono pode escolher Lightsworn como alvo de efeito (no campo, no cemitério ou banido)
+const _escolhe = Scene_GREDuel.prototype.choose;
+Scene_GREDuel.prototype.choose = function (d, list, title, done, kind) { const e = this._src;
+    if (e && !this._invN && (e.zone === "spl" || e.zone === "mon") && /\btarget/i.test(e.data.desc || "") && !/oferec|enviar|descart|bana|banir|enviar/i.test(title) && druida(this)) {
+        const l = list.filter(c => !(c.uid && lsMon(c) && /^(mon|gy|ban)$/.test(c.zone))); if (!l.length && list.length) { this.fx("O alvo não é afetado"); return null; } list = l; }
+    return _escolhe.call(this, d, list, title, done, kind); };
+})();

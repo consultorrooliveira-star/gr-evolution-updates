@@ -1,0 +1,177 @@
+/*:
+ * @target MZ
+ * @plugindesc GR Evolution - deck Lunalight da Serena: efeitos (carregado pelo GRE_Duelo)
+ * @author Roger e Gustavo
+ *
+ * Pedido do Roger (23/12): sem Pêndulo (Lunalight Tiger e Wolf ficaram de fora). Onde a carta original
+ * fala em "Polymerization", valem a Polimerização e a "Lunalight Fusion".
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, K = GRE.K, H = K.h;
+const { SPELLS, TRAPS, EFX, nm, uniq, byAtk, shuffle, isFusion, isSpell, isTrap, atkOf } = K;
+const { N, mon, lvl, free, sorted, weakFirst, revivable, ate, noExtra, exGy } = H;
+const LL = c => !!c && /^lunalight/i.test(c.data.name) || (!!c && nm(c) === "luna light perfume");
+const LLm = c => mon(c) && /^lunalight/i.test(c.data.name);
+const spl = d => d.spl.filter(Boolean);
+const once = (s, d, k) => { if (d["ll_" + k] === s.turn) return false; d["ll_" + k] = s.turn; return true; };
+const livre = (d, s, k) => d["ll_" + k] !== s.turn; // ainda não usou neste turno
+const usou = (s, d) => tigre(s, d); // um monstro Lunalight usou o efeito: a Tigre Escarlate pode responder
+const pick = (s, d, l, title, fn, kind) => (l.length ? s.choose(d, kind ? l : uniq(sorted(l)), title, x => { usou(s, d); return fn(x); }, kind) : null);
+const talvez = (s, d, l, title, fn) => (l.length ? ate(s, d, uniq(sorted(l)), 1, title, g => { if (!g[0]) return null; usou(s, d); return fn(g[0]); }) : null); // escolha que o jogador pode recusar
+const pega = (s, d, x) => { const dk = x.zone === "deck"; s.take(d, x); if (dk) shuffle(d.deck); return N(x) + " foi para a mão"; };
+const toHand = (s, d, l, title) => pick(s, d, l, title, x => pega(s, d, x));
+const ssFrom = (s, d, l, title, pos, neg, fim) => { l = l.filter(x => !s.noSpec(d, x)); return free(d) ? pick(s, d, l, title, x => { const dk = x.zone === "deck"; if (neg) x.neg = true; if (!s.bring(d, x, { pos })) { if (neg) x.neg = false; return null; } if (dk) shuffle(d.deck); if (fim) fim(x); return N(x) + " entrou em campo"; }) : null; };
+const deMagia = (s, c, k) => !!c.matDe && c.matDe.t === s.turn && !!c.matDe.magia; // foi material de uma fusão feita por magia
+const byEff = (s, c, k) => k.from === "hand" || k.from === "deck" || deMagia(s, c, k) || (k.from === "mon" && !!c.killed && c.killed.turn === s.turn && !c.killed.battle); // mandado ao cemitério por efeito de carta
+const foiFusao = c => !!c.mats && c.chainPos === c.summonTurn && c.fromGy !== c.summonTurn; // entrou em campo por invocação-fusão
+const FZ = { from: ["hand", "mon"], pred: c => /^Lunalight/.test(c.name) }, FUSAO = "lunalight fusion", POLI = x => nm(x) === "polymerization" || nm(x) === FUSAO;
+const tigre = (s, d) => { if (s._llTigre || !d.hand.some(x => nm(x) === "lunalight scarlet tiger") || !livre(d, s, "tiger0") || s.phase === "battle") return; s._llTigre = true;
+    s._queue.unshift(() => { s._llTigre = false; const c = d.hand.find(x => nm(x) === "lunalight scarlet tiger"); if (!c || !free(d) || s.noSpec(d, c) || !livre(d, s, "tiger0")) return 0;
+        s.fx(s.ask(d, c, "Invocar a Tigre Escarlate da mão?", () => { if (c.zone !== "hand" || !s.bring(d, c)) return null; d.ll_tiger0 = s.turn; const l = [...d.deck, ...d.gy].filter(POLI);
+            if (s.usos && s.usos.t === s.turn && s.usos.l.some(u => u.d !== d.idx)) s.fx(talvez(s, d, l, "Tigre Escarlate: pegue 1 Polimerização", x => pega(s, d, x))); return N(c) + " entrou em campo"; })); return 0; }); };
+
+Object.assign(EFX, {
+"lunalight black sheep": { hand: { label: "Descartar: pegar Lunalight do cemitério ou a Polimerização", ai: (s, c, d) => d.hand.length > 2,
+    can: (s, c, d) => d.gy.some(x => LLm(x) && nm(x) !== "lunalight black sheep") || d.deck.some(POLI),
+    run: (s, c, d) => { s.discard(c, false); const a = d.gy.filter(x => LLm(x) && nm(x) !== "lunalight black sheep"), b = d.deck.filter(POLI);
+        return s.option(d, "Ovelha Negra", [...(a.length ? [{ label: "Pegar 1 Lunalight do cemitério", run: () => toHand(s, d, a, "Escolha o Lunalight") }] : []), ...(b.length ? [{ label: "Pegar a Polimerização do deck", run: () => toHand(s, d, b, "Polimerização") }] : [])]); } },
+    toGy: (s, c, d, o, k) => (c.matDe && c.matDe.t === s.turn ? talvez(s, d, d.gy.filter(x => LLm(x) && nm(x) !== "lunalight black sheep"), "Ovelha Negra: pegue 1 Lunalight do cemitério", x => pega(s, d, x)) : null) },
+"lunalight blue cat": { summon: (s, c, d) => { const l = d.monsters().filter(x => x !== c && x.faceUp && LLm(x) && nm(x) !== "lunalight blue cat"); if (!c.special || !l.length || !once(s, d, "cat")) return null;
+        return pick(s, d, byAtk(l), "Gato Azul: dobre o ATK de 1 Lunalight", t => { s.buff(t, { atk: t.data.atk || 0, until: s.turn }); return N(t) + " dobrou o ATK!"; }, "field"); },
+    destroyed: (s, c, d) => ssFrom(s, d, d.deck.filter(LLm).filter(x => !isFusion(x.data)), "Gato Azul: invoque 1 Lunalight do deck") },
+"lunalight crimson fox": { nota: "no cemitério, ela pergunta sozinha se você quer anular o efeito que escolheu um Lunalight seu.", toGy: (s, c, d, o, k) => (byEff(s, c, k) ? pick(s, d, byAtk(o.monsters().filter(x => x.faceUp)), "Raposa Carmesim: zere o ATK de 1 monstro", t => { s.buff(t, { atk: -atkOf(t), until: s.turn }); return N(t) + " ficou com 0 de ATK"; }, "field") : null) },
+"lunalight emerald bird": {
+    summon: (s, c, d) => (livre(d, s, "bird1") ? talvez(s, d, weakFirst(d.hand.filter(LL)), "Pássaro Esmeralda: mande 1 Lunalight da mão ao cemitério", x => { d.ll_bird1 = s.turn; s.discard(x, false); s.drawN(d, 1); return "Comprou 1 carta"; }) : null),
+    toGy: (s, c, d, o, k) => (byEff(s, c, k) && livre(d, s, "bird2") ? ssFrom(s, d, [...d.gy, ...d.ban].filter(x => LLm(x) && lvl(x) <= 4 && nm(x) !== "lunalight emerald bird" && revivable(x)), "Pássaro Esmeralda: reviva 1 Lunalight", "def", true, () => { d.ll_bird2 = s.turn; }) : null) },
+"lunalight gold leo": { summon: (s, c, d) => (livre(d, s, "leo") ? talvez(s, d, d.deck.filter(x => LLm(x) && nm(x) !== "lunalight gold leo"), "Leão Dourado: pegue 1 Lunalight do deck", x => { d.ll_leo = s.turn; s.take(d, x); shuffle(d.deck);
+        const l = weakFirst(d.hand); return l.length ? s.choose(d, l, "Leão Dourado: descarte 1 carta", y => { s.discard(y, false); return N(x) + " foi para a mão"; }) : null; }) : null) },
+"lunalight kaleido chick": { act: { label: "Mandar 1 Lunalight do deck ou do Deck de Fusão ao cemitério", can: (s, c, d) => d.deck.some(LLm) || noExtra(d).some(x => LLm({ data: x })), ai: () => true,
+        run: (s, c, d) => pick(s, d, [...d.deck.filter(LLm), ...noExtra(d).map(data => ({ data })).filter(LLm)], "Pintinho Caleidoscópio: escolha o Lunalight", x => { if (x.uid) { s.mill(d, x, d.idx); shuffle(d.deck); } else exGy(s, d, x.data); c.kalN = nm(x); c.kalT = s.turn; return N(x) + " foi para o cemitério"; }) },
+    toGy: (s, c, d, o, k) => { const l = d.gy.filter(POLI); return byEff(s, c, k) && l.length && once(s, d, "chick") ? toHand(s, d, l, "Pintinho Caleidoscópio: pegue 1 Polimerização") : null; },
+    banished: (s, c, d, o) => { o.kaleT = s.turn; return N(c) + ": " + o.name + " não pode ativar nada na Fase de Batalha deste turno"; } },
+"lunalight purple butterfly": {
+    hand: { label: "Mandar ao cemitério: +1000 de ATK num Lunalight", ai: () => true, can: (s, c, d) => d.monsters().some(x => x.faceUp && LLm(x)),
+        run: (s, c, d) => { s.discard(c, false); return pick(s, d, byAtk(d.monsters().filter(x => x.faceUp && LLm(x))), "Borboleta Roxa: escolha o Lunalight", t => { s.buff(t, { atk: 1000, until: s.turn }); return N(t) + " +1000 de ATK"; }, "field"); } },
+    grave: { label: "Banir: invocar 1 Lunalight da mão", ai: () => true, can: (s, c, d) => livre(d, s, "borb") && free(d) && d.hand.some(x => LLm(x) && !s.noSpec(d, x)),
+        run: (s, c, d) => { d.ll_borb = s.turn; s.banish(c); return ssFrom(s, d, d.hand.filter(LLm), "Borboleta Roxa: invoque 1 Lunalight da mão"); } },
+    act: { label: "Mandar ao cemitério: +1000 de ATK num Lunalight", can: (s, c, d) => d.monsters().some(x => x !== c && x.faceUp && LLm(x)), ai: () => true,
+        run: (s, c, d) => { s.sendToGy(c); return pick(s, d, byAtk(d.monsters().filter(x => x !== c && x.faceUp && LLm(x))), "Borboleta Roxa: escolha o Lunalight", t => { s.buff(t, { atk: 1000, until: s.turn }); return N(t) + " +1000 de ATK"; }, "field"); } } },
+"lunalight silver hound": {
+    toGy: (s, c, d, o, k) => { const l = d.deck.filter(x => LLm(x) && nm(x) !== "lunalight silver hound"); return byEff(s, c, k) && free(d) && l.length && livre(d, s, "hound") ? talvez(s, d, l, "Cão Prateado: invoque 1 Lunalight do deck", x => { if (!s.bring(d, x)) return null; d.ll_hound = s.turn; shuffle(d.deck); x.cao = s.turn; return N(x) + " entrou em campo"; }) : null; },
+    quick: { from: "gy", on: ["spell", "trap", "act"], ai: (s, d, o, c, ctx) => ctx.c.owner === o.idx, can: (s, d, o, c, ctx) => !!ctx && !!ctx.c && ctx.c.zone === "spl" && !mon(ctx.c) && ctx.c.owner === o.idx && livre(d, s, "hound2") && !s.gyLocked() && d.gy.some(x => LLm(x) && isFusion(x.data)),
+        run: (s, d, o, c, ctx) => { s.fx(s.choose(d, weakFirst(d.gy.filter(x => LLm(x) && isFusion(x.data))), "Cão Prateado: bana 1 fusão Lunalight do cemitério", x => { d.ll_hound2 = s.turn; s.banish(c); s.banish(x); ctx.c.negated = true; return "Cão Prateado anulou " + N(ctx.c); })); return {}; } } },
+"lunalight white rabbit": {
+    summon: (s, c, d) => (!c.special ? ssFrom(s, d, d.gy.filter(x => LLm(x) && nm(x) !== "lunalight white rabbit" && revivable(x)), "Coelho Branco: reviva 1 Lunalight", "def") : null),
+    act: { label: "Devolver magias/armadilhas dele à mão", can: (s, c, d, o) => spl(o).length > 0 && [...d.monsters(), ...spl(d)].some(x => x !== c && LL(x)), ai: () => true,
+        run: (s, c, d, o) => { const n = [...d.monsters(), ...spl(d)].filter(x => x !== c && LL(x)).length; return s.pickN(d, spl(o), n, "Coelho Branco: devolva à mão", l => { for (const x of l) s.toHand(x); return l.length + " carta(s) voltaram para a mão dele"; }, "field"); } } },
+"lunalight yellow marten": { hand: martaVem("hand"), grave: martaVem("gy"),
+    toGy: (s, c, d, o, k) => { const l = d.deck.filter(x => (isSpell(x.data) || isTrap(x.data)) && LL(x)); return byEff(s, c, k) && l.length && once(s, d, "marten") ? toHand(s, d, l, "Marta Amarela: pegue 1 magia/armadilha Lunalight") : null; } },
+"lunalight scarlet tiger": { nota: "quando você usa o efeito de um monstro Lunalight, o jogo pergunta se quer invocá-la da mão.",
+    toGy: (s, c, d, o, k) => (byEff(s, c, k) && livre(d, s, "tiger") ? ssFrom(s, d, d.gy.filter(x => LLm(x) && lvl(x) !== 5 && revivable(x)), "Tigre Escarlate: reviva 1 Lunalight", undefined, true, () => { d.ll_tiger = s.turn; }) : null) },
+// fusões
+"lunalight cat dancer": { noBattleKill: () => true, declare: (s, a, A, o, t) => { golpe(s, a, t); s.damage(o.idx, 100); s.fx("Dançarina Gata: 100 de dano"); },
+    attacks: golpes,
+    act: { label: "Oferecer 1 Lunalight: atacar todos os monstros dele duas vezes", can: (s, c, d) => s.phase === "main1" && !s.tribOff() && d.monsters().some(x => x !== c && LLm(x)), ai: (s, c, d, o) => o.monsters().length > 0,
+        run: (s, c, d) => pick(s, d, weakFirst(d.monsters().filter(x => x !== c && LLm(x))), "Dançarina Gata: escolha quem oferecer", x => { s.sendToGy(x); c.catT = d.danT = s.turn; return N(c) + " pode atacar todos duas vezes!"; }, "field") } },
+"lunalight panther dancer": { attacks: golpes, declare: (s, a, A, o, t) => { golpe(s, a, t); }, noKill: (s, c, by) => by !== c.owner,
+    kills: (s, c) => { s.buff(c, { atk: 200, until: s.turn }); return N(c) + " +200 de ATK"; },
+    act: { label: "Atacar todos os monstros dele duas vezes", can: (s, c) => s.phase === "main1", ai: (s, c, d, o) => o.monsters().length > 0, run: (s, c, d) => { c.catT = d.danT = s.turn; return N(c) + " pode atacar todos duas vezes!"; } } },
+"lunalight leo dancer": { attacks: 2, noEff: () => true, noKill: (s, c, by) => by !== c.owner,
+    after: (s, a, t, eu) => { const d = s.p[a.owner], o = s.p[1 - a.owner]; if (!eu || !t || a.zone !== "mon" || a.leaoT === s.turn || !o.monsters().some(x => x.special)) return null;
+        return s.ask(d, a, "Destruir os monstros dele que entraram por Invocação-Especial?", () => { a.leaoT = s.turn; return varre(s, a, d, o); }); } },
+"lunalight liger dancer": { attacks: 2, unaff: (s, c, src) => !LL(src),
+    act: { label: "Mandar 1 Lunalight do Deck de Fusão ao cemitério: destruir os que entraram por Invocação-Especial", can: (s, c, d) => ligre(s, c, d), ai: () => true, run: (s, c, d) => ligreVai(s, c, d) },
+    quick: { from: "mon", on: ["summon", "attack", "spell", "act", "standby"], can: (s, d, o, c) => ligre(s, c, d), ai: () => true, run: (s, d, o, c) => { s.fx(ligreVai(s, c, d)); return {}; } } },
+"lunalight sabre dancer": { noEff: () => true, atk: s => 200 * [...s.p[0].gy, ...s.p[1].gy, ...s.p[0].ban, ...s.p[1].ban].filter(x => mon(x) && x.data.race === "Beast-Warrior").length,
+    grave: { label: "Banir: +3000 de ATK em 1 fusão sua", can: (s, c, d) => c.gyTurn !== s.turn && livre(d, s, "sabre") && d.monsters().some(x => x.faceUp && isFusion(x.data)), ai: (s, c, d, o) => s.phase === "main1" && s.turn > 1 && d.monsters().some(x => x.faceUp && x.pos === "atk" && isFusion(x.data)),
+        run: (s, c, d) => { d.ll_sabre = s.turn; s.banish(c); return pick(s, d, byAtk(d.monsters().filter(x => x.faceUp && isFusion(x.data))), "Dançarina Sabre: escolha a sua fusão", t => { s.buff(t, { atk: 3000, until: s.turn }); return N(t) + " +3000 de ATK"; }, "field"); } } },
+"lunalight perfume dancer": { summon: (s, c, d) => { const l = d.deck.filter(x => nm(x) === "luna light perfume"); return foiFusao(c) && l.length && once(s, d, "pdan1") ? toHand(s, d, l, "Dançarina Perfume: pegue o Perfume da Luz da Lua") : null; },
+    act: { label: "Devolver 1 Lunalight seu à mão e invocar outro", can: (s, c, d) => livre(d, s, "pdan2") && outros(d, c).length > 0, ai: (s, c, d) => { const l = outros(d, c).filter(mon); return outros(d, c).some(x => !mon(x) && x.faceUp) || (l.length > 0 && d.hand.some(x => LLm(x) && (x.data.atk || 0) > Math.min(...l.map(atkOf)))); },
+        run: (s, c, d) => { d.ll_pdan2 = s.turn; return pick(s, d, outros(d, c), "Dançarina Perfume: devolva 1 Lunalight", x => { s.toHand(x); if (free(d)) s.fx(talvez(s, d, d.hand.filter(y => LLm(y) && !s.noSpec(d, y)), "Dançarina Perfume: invoque 1 Lunalight da mão", y => (s.bring(d, y) ? N(y) + " entrou em campo" : null))); return N(x) + " saiu do campo"; }, "field"); } },
+    grave: { label: "Banir: os monstros dele perdem ATK igual à DEF", can: (s, c, d, o) => livre(d, s, "pdan3") && o.monsters().some(x => x.faceUp), ai: (s, c, d, o) => s.phase === "main1" && d.monsters().length > 0 && o.monsters().some(x => x.faceUp && x.pos === "atk" && (x.data.def || 0) > 0),
+        run: (s, c, d, o) => { d.ll_pdan3 = s.turn; s.banish(c); for (const x of o.monsters()) if (x.faceUp && !s.unaffected(x)) s.buff(x, { atk: -Math.max(0, x.data.def || 0), until: s.turn }); return "Dançarina Perfume enfraqueceu os monstros dele"; } } },
+});
+
+Object.assign(SPELLS, {
+"lunalight fusion": { fusion: FZ, can: (s, d, op, c) => livre(d, s, "fus") && (s.fusionOptions(d, FZ, c).length > 0 || doDeck(s, d, c).length > 0),
+    ai: (s, d, op, c) => [...s.fusionOptions(d, FZ, c), ...doDeck(s, d, c).map(x => x.m)].some(m => s.fusionWorth(d, m)),
+    run: (s, d, op, c) => { d.ll_fus = s.turn; const l = doDeck(s, d, c), o = [];
+        if (l.length) o.push({ label: "Usar 1 Lunalight do deck ou do Deck de Fusão", run: () => s.choose(d, s.bot(d) ? l : uniq(l), "Fusão Lunalight: escolha o material", x => { let y = x.c; if (!y) { y = s.fresh(d, x.data); y.ex = 0; s.usaExtra(d, x.data); } s.chooseFusion(d, FZ, c, [y]); return null; }) });
+        if (s.fusionOptions(d, FZ, c).length) o.push({ label: "Usar só a mão e o campo", run: () => { s.chooseFusion(d, FZ, c); return null; } });
+        s.fx(s.option(d, "Fusão Lunalight", o)); return {}; } },
+"luna light perfume": { can: (s, d) => free(d) && d.gy.some(x => LLm(x) && revivable(x)), ai: () => true,
+    run: (s, d) => { s.fx(s.choose(d, uniq(sorted(d.gy.filter(x => LLm(x) && revivable(x)))), "Perfume da Luz da Lua: reviva 1 Lunalight", x => (s.bring(d, x) ? N(x) + " entrou em campo" : null))); return {}; } },
+});
+Object.assign(EFX, {
+"luna light perfume": { grave: { label: "Banir e descartar 1: pegar 1 Lunalight do deck", ai: (s, c, d) => d.hand.length > 1, can: (s, c, d) => d.hand.length > 0 && d.deck.some(LLm),
+    run: (s, c, d) => { s.banish(c); return s.choose(d, weakFirst(d.hand), "Perfume da Luz da Lua: descarte 1 carta", y => { s.discard(y, false); return s.choose(d, uniq(sorted(d.deck.filter(LLm))), "Perfume da Luz da Lua: pegue 1 Lunalight do deck", x => pega(s, d, x)); }); } } },
+"lunalight serenade dance": { grave: { label: "Banir e mandar 1 da mão ao cemitério: invocar 1 Lunalight do deck", ai: () => true, can: (s, c, d) => livre(d, s, "seren") && free(d) && d.hand.length > 0 && d.deck.some(x => LLm(x) && !s.noSpec(d, x)),
+    run: (s, c, d) => { d.ll_seren = s.turn; s.banish(c); return s.choose(d, weakFirst(d.hand), "Dança da Serenata: mande 1 carta da mão ao cemitério", y => { s.discard(y, false); if (!free(d)) return null; return s.choose(d, uniq(sorted(d.deck.filter(LLm))), "Dança da Serenata: invoque 1 Lunalight do deck", x => { if (!s.bring(d, x)) return null; shuffle(d.deck); return N(x) + " entrou em campo"; }); }); } } },
+});
+
+Object.assign(TRAPS, {
+"lunalight reincarnation dance": { on: ["destroyed"], can: (s, d, op, c, ctx) => livre(d, s, "reen") && !!ctx && !!ctx.c && ctx.c.owner === d.idx && d.deck.some(LLm), ai: () => true,
+    run: (s, d) => { d.ll_reen = s.turn; s.fx(ate(s, d, sorted(d.deck.filter(LLm)), 2, "Dança da Reencarnação: pegue até 2 Lunalight", l => { if (!l.length) return null; for (const x of l) s.take(d, x); shuffle(d.deck); return l.length + " Lunalight foram para a mão"; })); return {}; } },
+"lunalight serenade dance": { free: true, keep: true, ai: () => true,
+    run: (s, d, op, c) => { const t = d.monsters().find(x => x.faceUp && x.summonTurn === s.turn && foiFusao(x)); if (t) s.fx(serenata(s, c, d, t)); return { keep: true, msg: "Dança da Serenata no campo" }; },
+    anySummon: (s, x, d, c) => (c.owner === d.idx && c.faceUp && c.summonTurn === s.turn && foiFusao(c) ? serenata(s, x, d, c) : null) },
+});
+// ================================================================ ajudantes e ganchos (revisão dos textos, 27/12)
+function serenata(s, x, d, t) { const op = s.p[1 - d.idx]; if (op.freeSlot("mon") < 0) return null;
+    return s.ask(d, t, "Dança da Serenata: dar 1 ficha ao oponente e aumentar o ATK desta fusão?", () => { if (t.zone !== "mon" || !s.token(op, { name: "Lunalight Token", nome: "Ficha Lunalight", race: "Beast-Warrior", attribute: "DARK", level: 4, atk: 2000, def: 2000, cor: "#6a4cff" })) return null;
+        const n = 500 * op.monsters().length; s.buff(t, { atk: n }); return N(t) + " +" + n + " de ATK"; }); }
+function outros(d, c) { return [...d.monsters(), ...spl(d)].filter(x => x !== c && (x.faceUp || !mon(x)) && LL(x)).sort((a, b) => (mon(a) ? 1 : 0) - (mon(b) ? 1 : 0) || atkOf(a) - atkOf(b)); }
+function martaVem(z) { const alvos = (s, d, c) => outros(d, c).filter(x => x.faceUp && nm(x) !== "lunalight yellow marten" && (free(d) || mon(x)));
+    return { label: "Devolver 1 Lunalight seu à mão: invocar esta carta", can: (s, c, d) => livre(d, s, "marten0") && !s.noSpec(d, c) && alvos(s, d, c).length > 0, ai: (s, c, d) => free(d) && alvos(s, d, c).some(x => !mon(x)),
+        run: (s, c, d) => pick(s, d, alvos(s, d, c), "Marta Amarela: devolva 1 Lunalight", x => { d.ll_marten0 = s.turn; s.toHand(x); if (c.zone !== z || !s.bring(d, c, { pos: "def" })) return null; c.banLeave = true; return N(c) + " entrou em campo"; }, "field") }; }
+function golpe(s, a, t) { if (!t) return; if (!a.golpesD || a.golpesD.t !== s.turn) a.golpesD = { t: s.turn, m: {} }; a.golpesD.m[t.uid] = (a.golpesD.m[t.uid] || 0) + 1; }
+function levou(s, a, t) { return a.golpesD && a.golpesD.t === s.turn ? a.golpesD.m[t.uid] || 0 : 0; }
+function golpes(s, c) { if (c.catT !== s.turn) return 1; return (c.atkNT === s.turn ? c.atkN : 0) + s.p[1 - c.owner].monsters().reduce((n, t) => n + Math.max(0, 2 - levou(s, c, t)), 0); } // duas vezes em cada monstro dele
+function varre(s, c, d, o) { s._src = c; let n = 0; for (const x of o.monsters()) if (x.special && s.kill(x, d.idx)) n++; return N(c) + " destruiu " + n + " monstro(s)"; }
+function ligre(s, c, d) { return c.ligT !== s.turn && noExtra(d).some(x => LLm({ data: x })) && s.p[1 - d.idx].monsters().some(x => x.special); }
+function ligreVai(s, c, d) { return pick(s, d, noExtra(d).map(data => ({ data })).filter(LLm).reverse(), "Dançarina Ligre: mande 1 Lunalight do Deck de Fusão ao cemitério", x => { c.ligT = s.turn; exGy(s, d, x.data); return varre(s, c, d, s.p[1 - d.idx]); }); }
+function doDeck(s, d, sp) { // Fusão Lunalight: 1 material do deck ou do Deck de Fusão, se o oponente tem um monstro que veio do Deck de Fusão
+    if (!s.p[1 - d.idx].monsters().some(x => x.special && isFusion(x.data) && !x.data.token)) return [];
+    const l = [...d.deck.filter(LLm).map(c => ({ data: c.data, c })), ...noExtra(d).filter(x => LLm({ data: x })).map(data => ({ data }))], r = [], ja = new Set();
+    for (const x of l) { if (ja.has(x.data.name)) continue; ja.add(x.data.name); const y = x.c || { data: x.data, owner: d.idx, zone: "x", uid: -1 }; x.m = s.fusionOptions(d, FZ, sp, [y]).find(m => x.c || m.f.card.name !== x.data.name || d.extra[x.data.name] > 1); if (x.m) r.push(x); }
+    return r.sort((a, b) => (b.m.f.card.atk || 0) - (a.m.f.card.atk || 0) || (a.data.atk || 0) - (b.data.atk || 0));
+}
+// monstros Lunalight: o efeito de quem foi material só sai depois que a fusão chega ao campo
+for (const n of Object.keys(EFX)) if (/^lunalight/.test(n)) for (const k of ["toGy", "summon", "destroyed"]) { const f = EFX[n][k]; if (!f) continue;
+    EFX[n][k] = (s, c, d, o, x) => { const vai = () => { const era = s._src; s._src = c; try { return f(s, c, d, o, x); } finally { s._src = era; } };
+        if (k !== "toGy" || !c.matDe || c.matDe.t !== s.turn) return vai();
+        const m = c.matDe; (s._llMat = s._llMat || []).push(() => { if (c.zone !== "gy") return null; c.matDe = m; try { return vai(); } finally { c.matDe = null; } }); return null; }; }
+const P = window.Scene_GREDuel.prototype;
+const envolve = (n, f) => { const velho = P[n]; P[n] = function(...a) { return f.call(this, velho, ...a); }; };
+envolve("doFusion", function(v, ...a) { this._llMat = null; return v.apply(this, a); });
+envolve("summoned", function(v, c, flip, special) { const r = v.call(this, c, flip, special), l = this._llMat; if (l && c === this._fuseRes) { this._llMat = null; this._queue.unshift(...l.map(f => () => { this.fx(f()); return 0; })); } return r; });
+envolve("useAct", function(v, c, w) { const d = this.p[c.owner], ll = LLm(c); const r = v.call(this, c, w); if (ll) tigre(this, d); return r; });
+// Leão Dourado: 1 vez por turno, recupera um Lunalight mandado ao cemitério
+envolve("wentToGy", function(v, c, ...a) { const r = v.call(this, c, ...a), d = this.p[c.owner]; if (!LLm(c) || c.zone !== "gy") return r; const y = d.monsters().find(x => x !== c && x.faceUp && nm(x) === "lunalight gold leo" && K.efx(x)); if (!y || !livre(d, this, "leo2") || this._llLeo) return r;
+    this._llLeo = [c]; const s = this, ve = () => { if (s._fuseCards.length || s._mode === "slot") { s._queue.splice(1, 0, ve); return 1; } s._llLeo = null; const l = d.gy.filter(x => LLm(x) && x.gyTurn === s.turn && x.llN === s.turn); for (const x of l) x.llN = 0;
+        if (y.zone === "mon" && livre(d, s, "leo2")) s.fx(talvez(s, d, l, "Leão Dourado: pegue 1 Lunalight que foi ao cemitério", x => { d.ll_leo2 = s.turn; return pega(s, d, x); })); return 0; };
+    s._queue.unshift(ve); return r; });
+envolve("wentToGy", function(v, c, ...a) { if (LLm(c)) c.llN = this.turn; return v.call(this, c, ...a); });
+// Pintinho Caleidoscópio: vale como o monstro mandado ao cemitério, só como material de fusão neste turno. Cão Prateado: só fusões Lunalight enquanto o monstro que ele trouxe estiver em campo
+const KAL = "lunalight kaleido chick", preso = (s, d) => d.monsters().some(x => x.faceUp && x.cao && x.cao === x.summonTurn);
+envolve("fusionOptions", function(v, d, ...a) { const k = d.monsters().find(x => nm(x) === KAL && x.faceUp && x.kalT === this.turn), era = K.ALIAS[KAL]; if (k) K.ALIAS[KAL] = k.kalN;
+    try { const l = v.call(this, d, ...a); return preso(this, d) ? l.filter(m => /^Lunalight/.test(m.f.card.name)) : l; } finally { if (k) { if (era) K.ALIAS[KAL] = era; else delete K.ALIAS[KAL]; } } });
+envolve("noSpec", function(v, d, c) { return v.call(this, d, c) || (!!c && !!c.data && isFusion(c.data) && !!c.ex && !LL(c) && preso(this, d)); });
+envolve("responders", function(v, i, ...a) { return this.p[i].kaleT === this.turn && this.phase === "battle" ? [] : v.call(this, i, ...a); });
+envolve("canActivate", function(v, d, c) { return !(d.kaleT === this.turn && this.phase === "battle") && v.call(this, d, c); });
+// Dançarinas Gata e Pantera: cada monstro dele resiste à primeira destruição em batalha, e cada um só pode ser atacado duas vezes
+envolve("battleSafe", function(v, c, foe) { if (v.call(this, c, foe)) return true; if (this.p[1 - c.owner].danT !== this.turn || c.danU === this.turn) return false; c.danU = this.turn; return true; });
+envolve("targetsOf", function(v, a) { const l = v.call(this, a); return a.catT === this.turn && /^lunalight (cat|panther) dancer$/.test(nm(a)) ? l.filter(t => levou(this, a, t) < 2) : l; });
+// Raposa Carmesim no cemitério: anula a carta ou o efeito do oponente que escolheu um Lunalight seu
+function raposa(s, o, e, t, sim, nao) { const f = LLm(t) && t.zone === "mon" && !s.gyLocked() && !(o.kaleT === s.turn && s.phase === "battle") && o.gy.find(x => nm(x) === "lunalight crimson fox"); if (!f) return nao();
+    const vai = () => { s.banish(f); s.gain(s.p[0], 1000); s.gain(s.p[1], 1000); usou(s, o); s.fx("Raposa Carmesim anulou " + N(e)); return sim(); };
+    return s.bot(o) ? vai() : s.option(o, N(e) + " escolheu " + N(t) + ": banir a Raposa Carmesim?", [{ label: "Anular " + N(e), run: vai }, { label: "Não anular", run: nao }]); }
+envolve("choose", function(v, d, list, title, done, kind) { const e = this._src, o = this.p[1 - d.idx];
+    if (kind !== "field" || done._rap || !e || this._invN || e.owner !== d.idx || e.eq || /oferec|enviar/i.test(title) || !/\btarget/i.test(e.data.desc || "") || !o.gy.some(x => nm(x) === "lunalight crimson fox")) return v.call(this, d, list, title, done, kind);
+    const f = t => (t && t.owner === o.idx && t.faceUp ? raposa(this, o, e, t, () => { if (e.zone === "spl" && (K.magOf(e) || {}).keep) this.sendToGy(e); return null; }, () => done(t)) : done(t));
+    Object.assign(f, done); f._rap = true; return v.call(this, d, list, title, f, kind); });
+envolve("fireTrap", function(v, c, m, d, o, ctx) { const q = v.call(this, c, m, d, o, ctx), a = ctx && ctx.c;
+    if (!isTrap(c.data) || (m || {}).targets || !a || a.zone !== "mon" || a.owner !== o.idx || !a.faceUp || !LLm(a) || !/\btarget (that|the attacking|it\b)/i.test(c.data.desc || "")) return q;
+    const f = q.pop(); q.push(() => { if (!c.negated) raposa(this, o, c, a, () => { c.negated = true; return null; }, () => null); return 0; }, f); return q; });
+})();
