@@ -1,0 +1,136 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Entrada de gala dos monstros lendários
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js (não ligar na lista de plugins).
+ * Pedido do Roger (27/12/2026): Dragão Supremo, Lustro Negro e Cavaleiro Mestre dos Dragões aparecem grandes e bonitos ao serem invocados.
+ * Pedido do Gustavo (28/12): também o Enviado do Princípio e o Enviado do Fim. Quem está aqui dá o bônus de invocação lendária (GRE_Pontos.js).
+ * Vale para os dois lados, uma vez por duelo para cada carta. O duelo inteiro espera; tocar na tela pula.
+ * Para incluir outro monstro: arte em img/gre/entradas/<arte>.png (fundo transparente) e uma linha em ENTRADAS.
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, D = Scene_GREDuel.prototype, PASTA = "img/gre/entradas/";
+// cor = energia e raios; cor2 = faíscas; fundo = tom do escuro
+const ENTRADAS = {
+    "blue-eyes ultimate dragon": { arte: "supremo", cor: 0x7cc8ff, cor2: 0xffffff, fundo: "20,60,130", frase: "Três dragões, um só poder!" },
+    "black luster soldier": { arte: "lustro", cor: 0xffc850, cor2: 0x8ab4ff, fundo: "70,40,110", frase: "O guerreiro lendário atende ao ritual!" },
+    "dragon master knight": { arte: "mestre", cor: 0xffd860, cor2: 0x8ae0ff, fundo: "110,60,20", frase: "O cavaleiro e o dragão lutam como um só!" },
+    "black luster soldier - envoy of the beginning": { arte: "enviado", cor: 0xff9a40, cor2: 0xfff0a0, fundo: "120,45,15", frase: "Luz e trevas abrem o caminho do princípio!" },
+    "chaos emperor dragon - envoy of the end": { arte: "imperador", cor: 0xc060ff, cor2: 0x60ffd8, fundo: "70,15,110", frase: "O imperador do caos traz o fim de tudo!" }
+};
+GRE.ENTRADAS = ENTRADAS;
+const cl = v => Math.max(0, Math.min(1, v)), sai = v => 1 - Math.pow(1 - cl(v), 3), mix = (a, b, v) => a + (b - a) * v;
+const tela = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+const som = (n, v = 80, p = 100) => AudioManager.playSe({ name: n, volume: v, pitch: p, pan: 0 });
+const imgs = {}, img = u => { let e = imgs[u]; if (!e) { e = imgs[u] = { im: new Image(), ok: false, erro: false }; e.im.onload = () => { e.ok = true; }; e.im.onerror = () => { e.erro = true; }; e.im.src = u; } return e; };
+const EXPL = "img/gre/booster/explosao.jpg", SURGE = 44, NOME = 66, FICA = 168, FIM = 192, ESPERA = 90, CX = 640, CY = 292; // quadros de cada momento
+
+class Entrada extends PIXI.Container {
+    constructor(data) {
+        super(); this.data = data; this.e = ENTRADAS[data.name.toLowerCase()]; this.t = 0; this.fim = false; this._esp = 0; this._tex = []; this._bm = []; this._pt = []; this._feito = new Set();
+        this.arte = img(PASTA + this.e.arte + ".png"); this.expl = img(EXPL); this.carta = GRE.cardBitmap(data);
+    }
+    tx(cv) { const t = new PIXI.Texture(new PIXI.BaseTexture(cv)); this._tex.push(t); return t; }
+    sp(t, x, y, pai = this) { const s = new PIXI.Sprite(t); s.anchor.set(0.5); s.position.set(x, y); pai.addChild(s); return s; }
+    letra(w, h, fn) { const b = new Bitmap(w, h); b.fontFace = $gameSystem ? $gameSystem.mainFontFace() : "rm-main"; b.outlineColor = "rgba(0,0,0,0.92)"; fn(b); this._bm.push(b); const s = new Sprite(b); s.anchor.set(0.5, 0.5); this.gala.addChild(s); return s; }
+    montar() {
+        this._ok = true; const e = this.e, soma = s => { s.blendMode = PIXI.BLEND_MODES.ADD; return s; };
+        const copia = im => { const c = tela(im.width, im.height); c.getContext("2d").drawImage(im, 0, 0); return c; };
+        const f = tela(320, 180), fc = f.getContext("2d"), g = fc.createRadialGradient(160, 74, 8, 160, 90, 190); g.addColorStop(0, `rgba(${e.fundo},0.96)`); g.addColorStop(0.6, "rgba(8,4,22,0.96)"); g.addColorStop(1, "rgba(2,0,8,0.98)"); fc.fillStyle = g; fc.fillRect(0, 0, 320, 180);
+        this.fundo = this.sp(this.tx(f), 640, 360); this.fundo.width = 1340; this.fundo.height = 780; this.fundo.alpha = 0;
+        this.gala = new PIXI.Container(); this.addChild(this.gala); const G = this.gala;
+        const lz = tela(256, 256), ld = lz.getContext("2d"), lg = ld.createRadialGradient(128, 128, 0, 128, 128, 128); lg.addColorStop(0, "rgba(255,255,255,1)"); lg.addColorStop(0.35, "rgba(255,255,255,0.45)"); lg.addColorStop(1, "rgba(255,255,255,0)"); ld.fillStyle = lg; ld.fillRect(0, 0, 256, 256); const luz = this.tx(lz);
+        const rc = tela(512, 512), rd = rc.getContext("2d"); rd.translate(256, 256); for (let i = 0; i < 18; i++) { const a = i * Math.PI / 9, w = 0.05 + (i % 3) * 0.035, q = rd.createRadialGradient(0, 0, 20, 0, 0, 256); q.addColorStop(0, "rgba(255,255,255,0.75)"); q.addColorStop(1, "rgba(255,255,255,0)"); rd.fillStyle = q; rd.beginPath(); rd.moveTo(0, 0); rd.arc(0, 0, 256, a - w, a + w); rd.fill(); }
+        const rt = this.tx(rc); this.raios = [0, 1].map(i => { const s = soma(this.sp(rt, CX, CY, G)); s.tint = i ? e.cor2 : e.cor; s.alpha = 0; return s; });
+        this.aura = soma(this.sp(luz, CX, CY, G)); this.aura.tint = e.cor; this.aura.alpha = 0;
+        const an = tela(256, 256), ad = an.getContext("2d"); ad.lineWidth = 9; ad.strokeStyle = "#fff"; ad.shadowColor = "#fff"; ad.shadowBlur = 14; ad.beginPath(); ad.arc(128, 128, 108, 0, Math.PI * 2); ad.stroke(); this.anel = soma(this.sp(this.tx(an), CX, CY, G)); this.anel.tint = e.cor; this.anel.alpha = 0;
+        this.burst = soma(this.sp(this.expl.ok ? this.tx(copia(this.expl.im)) : luz, CX, CY, G)); this.burst.alpha = 0;
+        // o monstro (sem a arte, entra a própria carta), com uma cópia somada por cima para o clarão
+        const im = this.arte.ok ? this.arte.im : this.carta.isReady() ? (this.carta._canvas || this.carta._image) : null; this.cartao = !this.arte.ok;
+        this.mon = new PIXI.Container(); G.addChild(this.mon);
+        if (im) { const t = this.tx(copia(im)), k = Math.min(1010 / im.width, 560 / im.height); this.base = this.sp(t, 0, 0, this.mon); this.brilho = soma(this.sp(t, 0, 0, this.mon)); for (const s of [this.base, this.brilho]) s.scale.set(k); }
+        this.mon.position.set(CX, CY); this.mon.visible = false;
+        const fa = tela(64, 64), fd = fa.getContext("2d"), fg = fd.createRadialGradient(32, 32, 0, 32, 32, 30); fg.addColorStop(0, "#fff"); fg.addColorStop(0.2, "rgba(255,255,255,0.7)"); fg.addColorStop(1, "rgba(255,255,255,0)"); fd.fillStyle = fg; for (const [w, h] of [[64, 5], [5, 64], [22, 22]]) fd.fillRect(32 - w / 2, 32 - h / 2, w, h); this.faisca = this.tx(fa);
+        this.po = new PIXI.Container(); G.addChild(this.po);
+        // faixa escura atrás do nome, nome em ouro, estrelas, ataque e frase
+        const fx = tela(640, 90), xd = fx.getContext("2d"), xg = xd.createLinearGradient(0, 0, 640, 0); xg.addColorStop(0, "rgba(0,0,0,0)"); xg.addColorStop(0.22, "rgba(4,0,14,0.88)"); xg.addColorStop(0.78, "rgba(4,0,14,0.88)"); xg.addColorStop(1, "rgba(0,0,0,0)"); xd.fillStyle = xg; xd.fillRect(0, 0, 640, 90);
+        const lg2 = xd.createLinearGradient(0, 0, 640, 0); lg2.addColorStop(0, "rgba(232,194,90,0)"); lg2.addColorStop(0.5, "rgba(255,226,140,1)"); lg2.addColorStop(1, "rgba(232,194,90,0)"); xd.fillStyle = lg2; xd.fillRect(0, 0, 640, 2); xd.fillRect(0, 88, 640, 2);
+        this.faixa = this.sp(this.tx(fx), 640, 612, G); this.faixa.width = 1280; this.faixa.height = 176; this.faixa.alpha = 0;
+        const nome = GRE.ptName(this.data), d = this.data;
+        this.nome = this.letra(1200, 84, b => { b.fontBold = true; b.fontSize = 60; b.outlineWidth = 10; const c = b.context, o = c.createLinearGradient(0, 14, 0, 72); o.addColorStop(0, "#fffbe0"); o.addColorStop(0.5, "#ffd45a"); o.addColorStop(1, "#c07c0a"); b.textColor = o; b.drawText(nome, 0, 0, 1200, 84, "center"); }); this.nome.position.set(640, 580);
+        this.frase = this.letra(1100, 40, b => { b.fontSize = 25; b.outlineWidth = 6; b.textColor = "#ffffff"; b.drawText(e.frase, 0, 0, 1100, 40, "center"); }); this.frase.position.set(640, 672);
+        const n = Math.min(12, d.level || 0), sc = tela(48, 48), sd = sc.getContext("2d"), sg = sd.createRadialGradient(20, 18, 2, 24, 24, 22); sg.addColorStop(0, "#fff3a0"); sg.addColorStop(0.5, "#ffb020"); sg.addColorStop(1, "#c85000"); sd.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 9 : 21; sd.lineTo(24 + Math.cos(a) * r, 24 + Math.sin(a) * r); } sd.closePath(); sd.fillStyle = sg; sd.fill(); sd.lineWidth = 2; sd.strokeStyle = "#5a1c00"; sd.stroke();
+        const st = this.tx(sc); this.estrelas = Array.from({ length: n }, (_, i) => { const s = this.sp(st, 400 - (n - 1) * 15 + i * 30, 634, G); s.scale.set(0); return s; });
+        this.atk = this.letra(420, 46, () => {}); this.atk.position.set(880, 634); this._v = -1;
+        this.nome.opacity = this.frase.opacity = this.atk.opacity = 0;
+        this.clarao = this.sp(PIXI.Texture.WHITE, 640, 360); this.clarao.width = 1340; this.clarao.height = 780; this.clarao.alpha = 0;
+    }
+    uma(id, fn) { if (!this._feito.has(id)) { this._feito.add(id); fn(); } }
+    particulas(n, dentro, v = 9) {
+        for (let i = 0; i < n && this._pt.length < 130; i++) {
+            const a = Math.random() * Math.PI * 2, r = dentro ? 380 + Math.random() * 260 : 30, s = this.sp(this.faisca, CX + Math.cos(a) * r, CY + Math.sin(a) * r * 0.8, this.po), k = 0.3 + Math.random() * 0.7, q = dentro ? -r / 26 : v * (0.35 + Math.random());
+            s.blendMode = PIXI.BLEND_MODES.ADD; s.tint = i % 2 ? this.e.cor : this.e.cor2; s.scale.set(k); this._pt.push({ s, vx: Math.cos(a) * q, vy: Math.sin(a) * q * (dentro ? 0.8 : 1), g: dentro ? 0 : 0.1, n: dentro ? 26 : 42 + Math.random() * 34, t: 0 });
+        }
+    }
+    brasa() { if (this._pt.length > 120) return; const s = this.sp(this.faisca, 60 + Math.random() * 1160, 730, this.po); s.blendMode = PIXI.BLEND_MODES.ADD; s.tint = Math.random() < 0.6 ? this.e.cor : this.e.cor2; s.scale.set(0.15 + Math.random() * 0.4); this._pt.push({ s, vx: Math.random() * 2 - 1, vy: -4 - Math.random() * 5, g: 0, n: 70 + Math.random() * 40, t: 0 }); }
+    pular() { if (this._ok && this.t > 14 && this.t < FICA) this.t = FICA; }
+    update() {
+        if (this.fim) return;
+        if (!this._ok) { if ((this.arte.ok || this.arte.erro) && (this.expl.ok || this.expl.erro) && (this.arte.ok || this.carta.isReady()) || ++this._esp > ESPERA) this.montar(); else return; }
+        const t = ++this.t, sm = cl((t - FICA) / (FIM - FICA)), pos = t >= SURGE, u = t - SURGE;
+        this.fundo.alpha = cl(t / 14) * (1 - sm); this.gala.alpha = 1 - sm; this.clarao.alpha *= 0.88;
+        for (let i = this._pt.length - 1; i >= 0; i--) { const p = this._pt[i], s = p.s; s.x += p.vx; s.y += p.vy; p.vy += p.g; s.rotation += 0.05; s.alpha = Math.sin(Math.PI * cl(0.15 + 0.85 * ++p.t / p.n)); if (p.t >= p.n) { s.destroy(); this._pt.splice(i, 1); } }
+        this.uma("escuro", () => { som("Darkness4", 75, 80); som("Up4", 75, 65); });
+        if (!pos) { // a energia se junta no centro
+            const v = t / SURGE; if (t % 2 === 0) this.particulas(3, true); this.aura.alpha = 0.95 * v; this.aura.width = this.aura.height = 90 + 330 * v * v + Math.sin(t * 1.4) * 14 * v;
+            this.raios.forEach((r, i) => { r.alpha = 0.35 * v; r.scale.set(0.5 + 1.2 * v); r.rotation += (i ? -1 : 1) * (0.01 + 0.05 * v); }); this.gala.position.set(Math.sin(t * 2.3) * 5 * v * v, Math.cos(t * 1.9) * 4 * v * v); return;
+        }
+        this.uma("surge", () => { som("Thunder9", 90, 90); som("Explosion2", 80, 80); som("Saint9", 80, 90); this.clarao.tint = 0xffffff; this.clarao.alpha = 0.9; this.particulas(80, false, 15); this.mon.visible = true; });
+        const tr = 16 * Math.pow(1 - cl(u / 24), 2); this.gala.position.set(Math.sin(u * 2.7) * tr, Math.cos(u * 2.1) * tr);
+        const k = u < 12 ? mix(0.35, 1.12, sai(u / 12)) : mix(1.12, 1, sai((u - 12) / 12)); this.mon.scale.set((this.cartao ? 0.9 : 1) * (k + u * 0.0005) * (1 + 0.35 * sm * sm)); this.mon.y = CY + Math.sin(u / 22) * 5;
+        if (this.brilho) { const pulso = u > 40 && u < 64 ? 0.4 * Math.sin(Math.PI * (u - 40) / 24) : 0; this.brilho.alpha = Math.max(1 - u / 26, pulso, 0); }
+        this.aura.alpha = 0.7 + 0.15 * Math.sin(u / 9); this.aura.width = 1150; this.aura.height = 800;
+        this.raios.forEach((r, i) => { r.alpha = i ? 0.35 : 0.6; r.scale.set(i ? 2.3 : 2.8); r.rotation += i ? -0.006 : 0.008; });
+        const b = cl(u / 34); this.burst.scale.set(0.4 + 1.3 * sai(b)); this.burst.alpha = 0.95 * (1 - b); this.anel.scale.set(0.5 + 6 * sai(u / 30)); this.anel.alpha = 1 - cl(u / 30);
+        if (t % 3 === 0 && t < FICA) this.brasa();
+        // nome batendo na tela, estrelas uma a uma e o ataque subindo
+        const w = t - NOME; if (w < 0) return; const q = cl(w / 9); this.uma("nome", () => som("Sword4", 80, 80)); if (w >= 8) this.uma("bate", () => { som("Hammer", 85, 80); this.clarao.tint = this.e.cor; this.clarao.alpha = 0.3; });
+        this.faixa.alpha = cl(w / 8); this.nome.opacity = 255 * q; const z = mix(2.6, 1, sai(q)); this.nome.scale.set(z, z); this.frase.opacity = 255 * cl((w - 14) / 14);
+        this.estrelas.forEach((s, i) => { const v = cl((w - 12 - i * 2.5) / 9); s.scale.set(v < 1 ? v * (1 + 0.7 * Math.sin(Math.PI * v)) : 1); if (v > 0 && i % 3 === 0) this.uma("s" + i, () => som("Cursor1", 60, 90 + i * 6)); });
+        const alvo = this.data.atk || 0, val = Math.round(alvo * sai((w - 14) / 40) / 50) * 50; this.atk.opacity = 255 * cl((w - 12) / 8);
+        if (val !== this._v) { this._v = val; const m = this.atk.bitmap; m.clear(); m.fontBold = true; m.fontSize = 36; m.outlineWidth = 7; m.textColor = val === alvo ? "#ffe27a" : "#ffffff"; m.drawText("ATK " + val, 0, 0, 420, 46, "center"); if (val === alvo && w > 14) this.uma("atk", () => som("Powerup", 75, 110)); }
+        if (t >= FIM) this.fim = true;
+    }
+    acabar() { if (this._morto) return; this._morto = true; if (this.parent) this.parent.removeChild(this); this.destroy({ children: true }); for (const b of this._bm) b.destroy(); for (const t of this._tex) t.destroy(true); }
+}
+GRE.Entrada = Entrada;
+
+const fecha = s => { const e = s._entrada; s._entrada = null; if (e) e.acabar(); };
+const _summoned = D.summoned;
+D.summoned = function(c, ...a) {
+    const k = c && c.data && c.data.name.toLowerCase(), vista = (this._entradasVistas = this._entradasVistas || new Set()), id = c && c.owner + "|" + k, mostra = !!ENTRADAS[k] && c.faceUp && !this.over && !vista.has(id) && !this._entrada;
+    if (mostra) { vista.add(id); if (c.owner === 1) (this._destaqueVisto = this._destaqueVisto || new Set()).add(c.data.name); } // no lugar da faixa comum do oponente
+    const r = _summoned.call(this, c, ...a);
+    if (mostra) { this._entrada = new Entrada(c.data); this.addChild(this._entrada); }
+    return r;
+};
+const _update = D.update;
+D.update = function() { // durante a entrada o duelo inteiro espera, inclusive a escolha da Estrela Guardiã
+    const e = this._entrada; if (!e) return _update.call(this);
+    if (this.children[this.children.length - 1] !== e) this.addChild(e);
+    Scene_Base.prototype.update.call(this); if (this._entrada !== e) return; // o contêiner já foi atualizado como filho da cena
+    if (TouchInput.isTriggered() || Input.isTriggered("ok") || Input.isTriggered("cancel")) e.pular();
+    if (e.fim) { fecha(this); TouchInput.clear(); Input.clear(); }
+};
+const _terminate = D.terminate;
+D.terminate = function() { fecha(this); return _terminate.call(this); };
+// se a carta está em algum dos decks, a arte já começa a carregar
+const _start = D.start;
+D.start = function() {
+    const r = _start.call(this);
+    for (const d of this.p || []) for (const n of [...(d.deck || []), ...(d.hand || []), ...d.mon.filter(Boolean)].map(c => c.data.name).concat(Object.keys(d.extra || {}))) { const e = ENTRADAS[n.toLowerCase()]; if (e) { img(PASTA + e.arte + ".png"); img(EXPL); } }
+    return r;
+};
+})();
