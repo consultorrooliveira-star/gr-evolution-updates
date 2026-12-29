@@ -1,0 +1,214 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Aposta opcional contra os chefes e força de vontade
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js, depois do GRE_Missoes.js e do GRE_Extras.js (não ligar na lista de plugins).
+ *
+ * APOSTA (Roger, 28/12): antes de duelar com um chefe da Campanha, ele oferece uma carta famosa dele. Você escolhe o que arrisca:
+ *   uma das 3 melhores cartas do SEU deck (só uma cópia) ou 40% do seu DP (com um mínimo por chefe). Venceu: ganha a carta e fica com o
+ *   que apostou. Perdeu: perde o que apostou. Empate: nada muda. É sempre opcional, e nunca vale a coleção inteira.
+ *   Prêmios em PREMIOS: um de cada vez; depois de ter todos, voltam até 3 cópias.
+ *   Fechar o jogo no meio: na primeira vez a aposta é devolvida; de novo, sem ter terminado nenhuma, ela conta como perdida (perfil.apostaQuedas).
+ *
+ * FORÇA DE VONTADE (dificuldade dos chefes): o chefe começa inteiro. Depois de 3 derrotas seguidas para o mesmo chefe da história (ou das
+ *   lembranças de A Máscara), você começa com +500 de vida e 4 cartas fortes do deck dele viram monstros fracos; a cada nova derrota, mais 500
+ *   e mais 4 cartas, até +3000 e 20 cartas. As cartas famosas (3 maiores e as de PREMIOS) sempre ficam, uma de cada. Vencer zera. Não vale com aposta.
+ *   Derrotas em perfil.historia.quedas["vila"...] ou ["extra|<id>"].
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, K = GRE.K, W = () => Graphics.width, H = () => Graphics.height, GOLD = "#e8c25a", D = Scene_GREDuel.prototype;
+const num = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "."), byKey = k => GRE.data.byName[String(k).toLowerCase()];
+const inR = (x, y, r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+const PREMIOS = {
+    vila: ["Time Wizard", "Spellbinding Circle", "Dark Hole"],
+    reino: ["Toon Summoned Skull", "Blue-Eyes Toon Dragon", "Thousand-Eyes Restrict"],
+    ruinas: ["Crush Card Virus", "Harpie's Feather Duster", "Raigeki"],
+    egito: ["Megamorph", "Cosmo Queen", "Tri-Horned Dragon"],
+    cidade: ["Lava Golem", "Masked Beast Des Gardius", "Mirror Force"],
+    dragoes: ["Buster Blader", "The Eye of Timaeus", "Dragon Master Knight"],
+    academia: ["Uria, Lord of Searing Flames", "Hamon, Lord of Striking Thunder", "Raviel, Lord of Phantasms"],
+    sombria: ["Malefic Cyber End Dragon", "Rainbow Dragon", "Malefic Truth Dragon"]
+};
+GRE.APOSTAS = PREMIOS;
+const PARTE = 0.4, minimo = cap => 500 + cap * 250, COPIAS = 3;
+const hist = () => (GRE.perfil && GRE.perfil.historia) || null;
+
+// ---------------------------------------------------------------- o que está em jogo
+GRE.apostaPremio = cap => {
+    const c = GRE.caps[cap], L = c && (PREMIOS[c.id] || []).map(byKey).filter(Boolean); if (!L || !L.length) return null;
+    const falta = L.filter(x => !GRE.jaTeve(x)); if (falta.length) return falta[0];
+    return L.filter(x => GRE.owned(x) < COPIAS).sort((a, b) => GRE.owned(a) - GRE.owned(b))[0] || null;
+};
+const soma = d => Object.values(d.cards).reduce((a, b) => a + b, 0);
+// monstros que estão sobrando e podem entrar no deck d no lugar da carta k
+const reservas = (p, d, k) => Object.keys(p.cards).map(q => [q, byKey(q)]).filter(([q, x]) => x && q !== k && !x.versao && /Monster/.test(x.type) && !/^(Fusion|Ritual)/.test(x.type) && x.level <= 4 && (d.cards[q] || 0) < Math.min(3, p.cards[q])).sort((a, b) => (b[1].atk || 0) - (a[1].atk || 0));
+// as melhores do deck em uso (só as que dão para perder sem deixar algum deck com menos de 40 cartas): é para doer. Deuses, partes do Exodia e rituais amarelos ficam de fora.
+GRE.apostaCartas = () => {
+    const p = GRE.perfilDecks(), d = p.decks[p.deck], v = new Set(), l = [], pode = k => p.decks.every(q => (q.cards[k] || 0) < p.cards[k] || soma(q) !== 40 || reservas(p, q, k).length > 0);
+    for (const k of [...Object.keys(d.cards), ...Object.keys(d.extra || {})]) { const c = byKey(k); if (!c || c.versao || c.attribute === "DIVINE" || /forbidden one/i.test(c.name) || v.has(c.name) || !GRE.owned(c) || !pode(GRE.cardKey(c))) continue; v.add(c.name); l.push(c); }
+    return l.sort((a, b) => GRE.raridade(b) - GRE.raridade(a) || GRE.preco(b) - GRE.preco(a) || a.name.localeCompare(b.name)).slice(0, 3);
+};
+GRE.apostaDp = cap => { const dp = GRE.perfil.dp || 0, v = Math.max(minimo(cap), Math.floor(dp * PARTE / 10) * 10); return { v, pode: dp >= v }; };
+
+// tira a carta perdida; se ela fazia falta num deck, entra outra que está sobrando para o deck não ficar com menos de 40
+function perdeCarta(c) {
+    const p = GRE.perfilDecks(), k = GRE.cardKey(c); if (!(p.cards[k] > 0)) return;
+    if (!--p.cards[k]) delete p.cards[k]; const tem = p.cards[k] || 0;
+    for (const d of p.decks) {
+        if (d.extra && d.extra[k] > tem) { if (tem) d.extra[k] = tem; else delete d.extra[k]; }
+        if (!(d.cards[k] > tem)) continue;
+        if (tem) d.cards[k] = tem; else delete d.cards[k];
+        if (soma(d) !== 39) continue; // deck que já estava incompleto fica como estava
+        for (const [q] of reservas(p, d, k)) { d.cards[q] = (d.cards[q] || 0) + 1; if (GRE.deckOk(d)) break; if (!--d.cards[q]) delete d.cards[q]; }
+    }
+}
+// fecha a aposta: 1 = ganhou, 0 = perdeu, -1 = devolvida (empate ou o jogo fechou)
+function acerta(q) {
+    const p = GRE.perfil, a = p && p.aposta; if (!a) return null; delete p.aposta;
+    const premio = byKey(a.premio), carta = a.carta && byKey(a.carta), r = { q, premio, carta, dp: a.dp || 0, nova: false };
+    if (q === 1) { r.nova = !GRE.jaTeve(premio); GRE.addCard(premio); }
+    if (q !== 0 && a.dp) p.dp = (p.dp || 0) + a.dp; // o DP sai na hora em que o duelo começa
+    if (q === 0 && carta) { perdeCarta(carta); if (GRE.cfg.playerDeck === "meu") GRE.usarMeuDeck(); } // a Revanche já começa sem ela
+    return r;
+}
+
+// ---------------------------------------------------------------- força de vontade
+const chaveQueda = () => { const c = GRE.cfg, h = hist(); if (!h || c.missao || c.livre || !c.mapa) return null;
+    if (typeof c.chefe === "number") return GRE.chefeVencido(c.chefe) ? null : GRE.caps[c.chefe].id;
+    return c.extra && !h.venceu["extra|" + c.extra] ? "extra|" + c.extra : null; };
+GRE.forcaVontade = n => (n >= 3 ? Math.min(3000, (n - 2) * 500) : 0);
+
+const enfraquece = (list, n) => { // só a vida não bastava: nos testes, +3000 quase não mudou as vitórias
+    const out = [...list], mon = c => /Monster/.test(c.type), fam = new Set([...Object.values(PREMIOS).flat(), ...out.filter(mon).sort((a, b) => (b.atk || 0) - (a.atk || 0)).map(c => c.name).filter((x, i, l) => l.indexOf(x) === i).slice(0, 3)]);
+    const conta = {}; for (const c of out) if (mon(c)) conta[c.race] = (conta[c.race] || 0) + 1; const raca = Object.keys(conta).sort((a, b) => conta[b] - conta[a])[0];
+    const base = GRE.data.cards.filter(c => c.type === "Normal Monster" && !c.versao && !c.token && c.level <= 4 && c.atk >= 900 && c.atk <= 1400), R = base.filter(c => c.race === raca), novos = (R.length >= 5 ? R : base).map(c => [Math.random(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    const peso = c => (mon(c) ? (c.atk || 0) : [0, 1500, 2300, 3200][GRE.raridade(c)]) + Math.random() * 400;
+    for (let i = 0; i < n; i++) {
+        const l = out.map((c, j) => [c, j]).filter(([c]) => !novos.includes(c) && (!fam.has(c.name) || out.filter(x => x === c).length > 1)).map(q => [peso(q[0]), q[1]]).sort((a, b) => b[0] - a[0]); if (!l.length) break;
+        out[l[0][1]] = novos[i % novos.length];
+    }
+    return out;
+};
+let alivio = 0; const _deckOp = GRE.deckOponente; GRE.deckOponente = (k, d) => { const l = _deckOp(k, d); return alivio ? enfraquece(l, alivio) : l; };
+
+// ---------------------------------------------------------------- no duelo
+const _setup = D.setupDuel;
+D.setupDuel = function(...a) {
+    const p = GRE.perfil, ap = GRE._aposta, k = !ap && p ? chaveQueda() : null, v = k ? GRE.forcaVontade((hist().quedas || {})[k] || 0) : 0; GRE._aposta = null;
+    alivio = Math.min(20, v / 125); let r; try { r = _setup.apply(this, a); } finally { alivio = 0; } if (!p || this._retomado) return r;
+    if (ap && typeof GRE.cfg.chefe === "number") {
+        p.aposta = ap; if (ap.dp) p.dp -= ap.dp; this._apostou = true; GRE.savePerfil();
+    } else if (v) { this.vontade = v; this.p[0].lp += v; this.lpShown[0] = this.p[0].lp; }
+    return r;
+};
+const _start = D.start;
+D.start = function(...a) {
+    const r = _start.apply(this, a), v = this.vontade; if (this._retomado) return r;
+    if (v) { this.lpGhost[0] = this.p[0].lp; this._queue.unshift(() => { this.toast("Força de vontade: +" + v + " de vida, e você já conhece o deck dele!"); return 60; }); }
+    if (this._apostou) this._queue.unshift(() => { this.toast("Aposta valendo: " + GRE.ptName(byKey(GRE.perfil.aposta.premio))); return 60; });
+    return r;
+};
+const _finish = D.finish;
+D.finish = function(winner, reason) {
+    if (!this.over && GRE.perfil) {
+        const k = chaveQueda(), h = hist(); if (k) { h.quedas = h.quedas || {}; if (winner === 0) delete h.quedas[k]; else if (winner === 1) h.quedas[k] = (h.quedas[k] || 0) + 1; }
+        if (this._apostou) { this._apostou = false; delete GRE.perfil.apostaQuedas; this._aposta = acerta(winner === 0 ? 1 : winner === 1 ? 0 : -1); }
+    }
+    _finish.call(this, winner, reason);
+};
+const _term = D.terminate;
+D.terminate = function() { if (this._apostou) { this._apostou = false; acerta(0); GRE.savePerfil(); } _term.call(this); };
+const _show = D.showReward;
+D.showReward = function() { // faixa com o resultado da aposta, no alto da tela
+    _show.call(this); const a = this._aposta; if (!a) return;
+    const b = this._rewardSprite.bitmap, c = b.context, w = 700, h = 128, x = (W() - w) / 2, y = 12, carta = a.q === 1 ? a.premio : a.carta || a.premio;
+    c.save(); const g = c.createLinearGradient(x, y, x + w, y + h), cor = a.q === 1 ? ["rgba(100,62,6,0.98)", "rgba(40,16,70,0.98)"] : a.q === 0 ? ["rgba(92,10,18,0.98)", "rgba(24,6,30,0.98)"] : ["rgba(30,40,80,0.98)", "rgba(12,14,36,0.98)"];
+    g.addColorStop(0, cor[0]); g.addColorStop(1, cor[1]); c.fillStyle = g; c.fillRect(x, y, w, h); c.restore(); c.strokeStyle = a.q === 0 ? "#ff7a66" : GOLD; c.lineWidth = 3; c.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    const bm = GRE.cardBitmap(carta), put = () => { b.blt(bm, 0, 0, bm.width, bm.height, x + 16, y + 12, 71, 104); if (a.q === 0 && a.carta) { c.fillStyle = "rgba(60,0,0,0.5)"; c.fillRect(x + 16, y + 12, 71, 104); } b.baseTexture.update(); }; bm.isReady() ? put() : bm.addLoadListener(put);
+    b.outlineWidth = 4; b.fontBold = true; b.fontSize = 26; b.textColor = a.q === 0 ? "#ff9a7a" : GOLD; b.drawText(a.q === 1 ? "VOCÊ GANHOU A APOSTA!" : a.q === 0 ? "VOCÊ PERDEU A APOSTA" : "Aposta devolvida", x + 106, y + 12, w - 122, 36, "left"); b.fontBold = false;
+    b.fontSize = 19; b.textColor = "#ffffff"; b.drawText(a.q === 1 ? "Prêmio: " + GRE.ptName(a.premio) : a.carta ? (a.q === 0 ? "Carta perdida: " : "Carta apostada: ") + GRE.ptName(a.carta) : (a.q === 0 ? "DP perdido: " : "DP apostado: ") + num(a.dp), x + 106, y + 52, w - 122, 28, "left");
+    b.fontSize = 16; b.textColor = a.nova ? "#9dff9d" : "#cfd8ff"; b.drawText(a.q === 1 ? (a.nova ? "CARTA NOVA!" : "O que você apostou continua seu.") : a.q === 0 ? "Volte mais forte e tente recuperar." : "Empate: ninguém ganha nem perde.", x + 106, y + 86, w - 122, 26, "left");
+    b.baseTexture.update();
+};
+
+// ---------------------------------------------------------------- antes do duelo com o chefe
+const _evento = GRE.eventoDuelo;
+GRE.eventoDuelo = (interp, key, deck, board, cap, extra) => {
+    GRE._aposta = null;
+    if (cap === undefined || extra || GRE.perfil.aposta || !GRE.apostaPremio(cap) || !GRE.usarMeuDeck()) return _evento(interp, key, deck, board, cap, extra);
+    GRE.ganhou = null; GRE.primeiraVez = GRE.primeiraVitoria = false; GRE.waitingDuel = true; interp.setWaitMode("gre");
+    GRE._apostaTela = { cap, key, nome: GRE.caps[cap].chefe, volta: () => _evento(interp, key, deck, board, cap, extra) };
+    SceneManager.push(Scene_GREAposta);
+};
+const _mapa = Scene_Map.prototype.start;
+Scene_Map.prototype.start = function() {
+    _mapa.call(this); const f = GRE._apostaSegue; GRE._apostaSegue = null; if (f) { GRE.waitingDuel = false; if (f !== "nao") f(); return; }
+    const p = GRE.perfil; if (!p || !p.aposta || GRE.waitingDuel) return; // o jogo fechou no meio de um duelo apostado
+    const perdeu = !!p.apostaQuedas, r = acerta(perdeu ? 0 : -1); if (perdeu) delete p.apostaQuedas; else p.apostaQuedas = 1; GRE.savePerfil();
+    $gameMessage.setSpeakerName(""); $gameMessage.add(perdeu ? "O jogo fechou de novo no meio de uma aposta. Desta vez ela conta como perdida." : "O jogo fechou no meio de uma aposta. O que você apostou foi devolvido.");
+    if (!perdeu) $gameMessage.add("Se fechar de novo no meio de um duelo apostado, a aposta conta como perdida."); else $gameMessage.add(r.carta ? "Carta perdida: " + GRE.ptName(r.carta) : "DP perdido: " + num(r.dp));
+};
+GRE._zeraAposta = () => { GRE._apostaSegue = GRE._aposta = GRE._apostaTela = null; };
+for (const k of ["setupNewGame", "extractSaveContents"]) { const o = DataManager[k]; DataManager[k] = function(...a) { GRE._zeraAposta(); return o.apply(this, a); }; }
+
+// ---------------------------------------------------------------- tela da aposta
+class Scene_GREAposta extends Scene_Base {
+    create() {
+        super.create(); const bg = new Sprite(new Bitmap(W(), H())); GRE.ui.paintBackground(bg.bitmap); this.addChild(bg);
+        this._ui = new Sprite(new Bitmap(W(), H())); this.addChild(this._ui); this._t = GRE._apostaTela; this._premio = GRE.apostaPremio(this._t.cap); this._sel = -1; this._hov = null; this._dirty = true;
+        const dp = GRE.apostaDp(this._t.cap); this._dp = dp;
+        this._op = [...GRE.apostaCartas().map(c => ({ c })), { dp: dp.v, off: !dp.pode }];
+        this._op.forEach((o, i) => { o.r = { x: 452 + i * 200, y: 190, w: 186, h: 330 }; o.id = "op" + i; });
+        this._bt = [{ id: "sem", r: { x: 452, y: 612, w: 300, h: 62 }, txt: "Duelar sem apostar", fn: () => this.sair(null) }, { id: "vai", r: { x: 768, y: 612, w: 300, h: 62 }, txt: "Apostar e duelar", fn: () => this.apostar() }, { id: "volta", r: { x: 1084, y: 612, w: 154, h: 62 }, txt: "Voltar", fn: () => this.sair("nao") }];
+    }
+    start() { super.start(); this.startFadeIn(this.fadeSpeed(), false); }
+    sair(a) { GRE._aposta = a === "nao" ? null : a; GRE._apostaSegue = a === "nao" ? "nao" : this._t.volta; SceneManager.pop(); }
+    apostar() { const o = this._op[this._sel]; if (!o) return; this.sair({ cap: this._t.cap, premio: this._premio.name, carta: o.c ? o.c.name : null, dp: o.c ? 0 : o.dp }); }
+    update() {
+        super.update(); const x = TouchInput.x, y = TouchInput.y, alvo = [...this._op, ...this._bt].find(o => inR(x, y, o.r)), h = alvo ? alvo.id : null;
+        if (h !== this._hov) { this._hov = h; this._dirty = true; }
+        if (!SceneManager.isSceneChanging()) {
+            if (Input.isTriggered("cancel") || TouchInput.isCancelled()) { SoundManager.playCancel(); this.sair("nao"); }
+            else if (TouchInput.isTriggered() && alvo) {
+                if (alvo.off || (alvo.id === "vai" && this._sel < 0)) SoundManager.playBuzzer();
+                else if (alvo.fn) { alvo.id === "volta" ? SoundManager.playCancel() : SoundManager.playOk(); alvo.fn(); }
+                else { SoundManager.playCursor(); this._sel = this._sel === this._op.indexOf(alvo) ? -1 : this._op.indexOf(alvo); this._dirty = true; }
+            }
+        }
+        if (this._dirty) this.draw();
+    }
+    carta(b, c, x, y, w, h) {
+        const bm = GRE.cardBitmap(c), q = GRE.raridade(c), v = this._vez, put = () => { if (v !== this._vez) return; GRE.brilho(b, x, y, w, h, q); b.blt(bm, 0, 0, bm.width, bm.height, x, y, w, h); GRE.selo(b, x + w - 16, y + h - 16, 17, q); b.baseTexture.update(); };
+        bm.isReady() ? put() : bm.addLoadListener(put);
+    }
+    linhas(b, txt, x, y, w, alt, max) { // o texto já vai traduzido para quebrar certo
+        const L = [""]; for (const p of GRE.tr(txt).split(" ")) { const u = L.length - 1; if (L[u] && b.measureTextWidth(L[u] + " " + p) > w) L.push(p); else L[u] += (L[u] ? " " : "") + p; }
+        L.slice(0, max).forEach((l, i) => b.drawText(l, x, y + i * alt, w, alt, "center"));
+    }
+    draw() {
+        this._dirty = false; this._vez = (this._vez || 0) + 1; const b = this._ui.bitmap, c = b.context, pr = this._premio; b.clear(); b.fontFace = $gameSystem.mainFontFace(); b.outlineColor = "rgba(0,0,0,0.85)"; b.outlineWidth = 5;
+        b.fontSize = 36; b.fontBold = true; b.textColor = GOLD; b.drawText("Quer apostar?", 0, 22, W(), 48, "center"); b.fontBold = false;
+        b.fontSize = 19; b.textColor = "#ffffff"; b.drawText("Se vencer, a carta é sua. Se perder, você fica sem o que apostou.", 0, 74, W(), 28, "center");
+        c.fillStyle = "rgba(30,14,54,0.92)"; c.fillRect(42, 124, 380, 550); c.strokeStyle = GOLD; c.lineWidth = 3; c.strokeRect(43, 125, 378, 548);
+        b.fontSize = 22; b.fontBold = true; b.textColor = GOLD; b.drawText(this._t.nome, 52, 134, 360, 30, "center"); b.fontBold = false; b.fontSize = 17; b.textColor = "#cfd8ff"; b.drawText("aposta esta carta:", 52, 162, 360, 24, "center");
+        this.carta(b, pr, 102, 198, 260, 380);
+        b.fontSize = 20; b.textColor = "#ffffff"; this.linhas(b, GRE.ptName(pr), 56, 588, 352, 25, 2); b.fontSize = 16; b.textColor = "#cfd8ff"; b.drawText("Você tem: " + GRE.owned(pr), 52, 640, 360, 24, "center");
+        b.fontSize = 22; b.fontBold = true; b.textColor = GOLD; b.drawText("O que você arrisca?", 452, 134, 786, 30, "center"); b.fontBold = false;
+        this._op.forEach((o, i) => {
+            const r = o.r, on = this._sel === i, hv = this._hov === o.id && !o.off;
+            c.fillStyle = on ? "rgba(110,66,10,0.95)" : "rgba(16,14,40,0.92)"; c.fillRect(r.x, r.y, r.w, r.h); c.strokeStyle = o.off ? "#5c5c66" : on || hv ? "#fff2c8" : GOLD; c.lineWidth = on ? 4 : 2; c.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2); b.outlineWidth = 4;
+            if (o.c) { this.carta(b, o.c, r.x + 18, r.y + 14, 150, 219); b.fontSize = 16; b.textColor = "#ffffff"; this.linhas(b, GRE.ptName(o.c), r.x + 8, r.y + 242, r.w - 16, 20, 2); b.fontSize = 14; b.textColor = "#cfd8ff"; b.drawText("Você tem: " + GRE.owned(o.c), r.x + 6, r.y + 290, r.w - 12, 24, "center"); }
+            else {
+                b.fontBold = true; b.fontSize = 44; b.textColor = o.off ? "#6e6a80" : GOLD; b.drawText("DP", r.x, r.y + 56, r.w, 56, "center"); b.fontSize = 34; b.textColor = o.off ? "#6e6a80" : "#ffffff"; b.drawText(num(o.dp), r.x, r.y + 122, r.w, 44, "center"); b.fontBold = false;
+                b.fontSize = 16; b.textColor = o.off ? "#ff9a7a" : "#cfd8ff"; this.linhas(b, o.off ? "Seu DP não chega ao mínimo." : "40% do seu DP, com um mínimo.", r.x + 10, r.y + 190, r.w - 20, 22, 3); b.fontSize = 14; b.textColor = "#cfd8ff"; b.drawText("Você tem: " + num(GRE.perfil.dp || 0), r.x + 6, r.y + 290, r.w - 12, 24, "center");
+            }
+        });
+        b.fontSize = 17; b.textColor = "#ffb070"; const o = this._op[this._sel]; b.drawText(o ? (o.c ? "Se perder, uma cópia desta carta sai da sua coleção." : "Se perder, este DP não volta.") : "As cartas são as melhores do seu deck. Toque em uma para escolher.", 452, 540, 786, 28, "center");
+        for (const q of this._bt) GRE.ui.button(b, q.r, q.txt, this._hov === q.id, q.id === "vai" && this._sel < 0);
+        b.baseTexture.update();
+    }
+}
+window.Scene_GREAposta = Scene_GREAposta;
+})();
