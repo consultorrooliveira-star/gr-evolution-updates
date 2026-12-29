@@ -1,0 +1,466 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Missões dos rituais
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js (não ligar na lista de plugins).
+ * Cada ritual farmável (versão amarela/laranja, data/gre/cartas_amarelas.json) é ganho numa missão própria:
+ * um duelo contra um oponente ligado ao monstro, com o deck verdadeiro dele e às vezes uma condição
+ * (vencer com vida mínima ou em poucos turnos). A missão abre quando o jogador consegue o ritual azul do mesmo
+ * monstro pela primeira vez, e continua aberta mesmo se ele vender a carta (Roger e Gustavo, 26/12).
+ * A primeira vitória sempre dá a carta; depois ela cai em 30% das vitórias (farm).
+ * Progresso: GRE.perfil.missoes = { "nome do ritual": vitórias }.
+ * Missões de personagem (ideia do Gustavo, 27/12): PERSONAGENS. Cada etapa libera cartas (r e mais) ao somar v vitórias contra o
+ * duelista (GRE.perfil.beat, qualquer deck e modo); o prêmio é retirado na aba "Personagens". A última etapa é um puzzle:
+ * campo e mão prontos, vencer neste turno (PUZZLES). Progresso: GRE.perfil.etapas = { "duelista|carta": 1 }.
+ * limpas = quantas dessas vitórias sem perder vida, ou seja, terminando com 8000 ou mais (GRE.perfil.limpas; conta desde a versão 131).
+ * No puzzle não há Estrela Guardiã, Auto Battle, XP, DP nem contagem de vitória ou derrota.
+ * Abre pelo botão "Missões" do menu principal e do menu do mapa.
+ */
+(() => {
+"use strict";
+const GRE = window.GRE;
+const W = () => Graphics.width, H = () => Graphics.height, GOLD = "#e8c25a";
+const inR = (x, y, r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+const CHANCE_REPETIR = 0.3;
+const TAB = { DM: "neutro", ATEM: "egito", GX: "moderno" };
+
+// ritual (nome em inglês) -> oponente, deck, condição e a história da missão
+const MISSOES = [
+    { r: "Super War-Lion", opp: "egito_pradaria", deck: "Deck da Pradaria", txt: "O leão de guerra ruge nas pradarias do Egito. Vença o Mago da Pradaria para domá-lo." },
+    { r: "Zera the Mant", opp: "yami_marik", deck: "Anime Deck", lp: 2000, txt: "Zera virou o maior dos demônios. Só quem resiste às trevas de Yami Marik pode selá-lo." },
+    { r: "Black Luster Soldier", opp: "yami_yugi", deck: "Waking the Dragons Deck", lp: 4000, txt: "O Soldado do Brilho Negro só serve a um duelista digno. Prove isso contra o próprio Yami Yugi." },
+    { r: "Fiend's Mirror", opp: "yami_bakura", deck: "Disruption Deck", txt: "Um espelho prende almas no Anel do Milênio. Vença Yami Bakura e quebre o reflexo." },
+    { r: "Performance of Sword", opp: "egito_jono", deck: "Deck do Soldado", txt: "A dança das espadas é treinada no quartel do palácio. Vença Jono para aprendê-la." },
+    { r: "Hungry Burger", opp: "joey_wheeler", deck: "Deck 1", txt: "O Joey jura que o Hambúrguer Faminto é dele. Vença e leve o lanche." },
+    { r: "Skull Guardian", opp: "egito_seto", deck: "Deck do Sacerdote", lp: 3000, txt: "O Guardião Caveira protege as tumbas do sacerdote Seto. Vença sem cair abaixo de 3000 de vida." },
+    { r: "Chakra", opp: "egito_sebek", deck: "Deck do Crocodilo", txt: "Sebek invocou Chakra nos esgotos do palácio. Derrote-o antes que o demônio desperte." },
+    { r: "Crab Turtle", opp: "mako_tsunami", deck: "Deck", txt: "A Tartaruga Caranguejo vive no fundo do mar. Mako Tsunami só a entrega a quem o vencer." },
+    { r: "Garma Sword", opp: "egito_deserto", deck: "Deck do Deserto", turnos: 14, txt: "A Espada Garma está enterrada nas dunas. Vença o Mago do Deserto em até 14 turnos." },
+    { r: "Javelin Beetle", opp: "weevil_underwood", deck: "Deck 2", txt: "Weevil guarda o Besouro Lanceiro na floresta de insetos. Esmague a colmeia dele." },
+    { r: "Psycho-Puppet", opp: "strings", deck: "Deck", txt: "Strings luta como um boneco preso por fios. Vença e corte os fios do Fantoche Psíquico." },
+    { r: "Fortress Whale", opp: "egito_mar", deck: "Deck do Mar", txt: "A Baleia Fortaleza dorme no mar do Egito. Vença o Mago do Mar para acordá-la." },
+    { r: "Dokurorider", opp: "bonz", deck: "Duelist Kingdom Deck", txt: "O motoqueiro caveira corre no cemitério do Bonz. Vença os zumbis e ganhe a moto." },
+    { r: "Magician of Black Chaos", opp: "yugi_anime", deck: "Battle City Deck", lp: 3000, txt: "O Mago do Caos Negro nasce da magia mais forte do Yugi. Vença o deck da Cidade das Batalhas com 3000 de vida." },
+    { r: "Cyber Angel Benten", opp: "alexis_rhodes", deck: "Cyber Girl Deck", txt: "Alexis ensaia o ritual dos Anjos Cibernéticos. Vença a rainha da Obelisco Azul." },
+    { r: "Cyber Angel Dakini", opp: "alexis_rhodes", deck: "Cyber Girl Deck", lp: 4000, txt: "Dakini é o anjo mais forte da Alexis. Vença sem cair abaixo de 4000 de vida." },
+    { r: "Cyber Angel Idaten", opp: "tea_gardner", deck: "Deck 2", txt: "A Tea treina dança com Idaten. Acompanhe o ritmo e vença." },
+    { r: "Lord of the Red", opp: "atticus_rhodes", deck: "Dragon Deck", lp: 3000, txt: "O Senhor Vermelho comanda os dragões. Vença os dragões do Atticus com 3000 de vida." },
+    { r: "The Masked Beast", opp: "arkana", deck: "Deck", lp: 3000, txt: "A Besta Mascarada é a última atração do mágico Arkana. Termine o show dele com 3000 de vida." },
+    { r: "Shinato, King of a Higher Plane", opp: "egito_heishin", deck: "Deck do Alto Sacerdote", lp: 4000, turnos: 20,
+      txt: "Shinato, rei de um plano superior, só desce para quem prova o seu valor. Derrote Heishin com 4000 de vida em até 20 turnos." },
+    { r: "Paladin of White Dragon", opp: "seto_kaiba", deck: "Deck 1", txt: "O Paladino do Dragão Branco treina com os dragões do Kaiba. Vença Kaiba e ele passa a lutar por você." },
+    { r: "Relinquished", opp: "pegasus", deck: "Thousand-Eyed Evil God", lp: 2000, txt: "O Renunciado engole monstros inteiros. Só Pegasus conhece a ilusão que o prende: vença com 2000 de vida." },
+    { r: "Dark Master - Zorc", opp: "bonz", deck: "The Dark Master", txt: "Bonz achou o contrato do Mestre das Trevas e assinou sem ler. Vença antes que Zorc cobre a dívida." },
+    { r: "Black Luster Soldier - Super Soldier", opp: "rafael", deck: "The Super Soldier", lp: 3000, txt: "O Super Soldado voltou mais forte e Rafael o comanda. Vença com 3000 de vida para merecê-lo." },
+    { r: "Demise, King of Armageddon", opp: "yami_bakura", deck: "Final Destiny", lp: 4000, txt: "Demise anuncia o fim do mundo, e Yami Bakura quer assistir. Vença com 4000 de vida e adie o fim." },
+    { r: "Ruin, Queen of Oblivion", opp: "sartorius_kumar", deck: "Deck", turnos: 24, txt: "Sartorius viu Ruin, a rainha do esquecimento, no destino de todos. Mude o futuro em até 24 turnos." },
+    { r: "Reshef the Dark Being", opp: "egito_nitemare", deck: "Deck do Nitemare", lp: 3000, txt: "Reshef, o ser sombrio, dorme sob o Egito Destruído. Nitemare guarda o ritual: vença com 3000 de vida." },
+    { r: "Cu Chulainn the Awakened", opp: "leon_wilson", deck: "Deck", txt: "Leon coleciona lendas, e Cu Chulainn é a maior delas. Vença para despertar o herói." },
+    { r: "Elemental Mistress Doriado", opp: "bastion_misawa", deck: "Earth Deck", txt: "Bastion estuda os seis elementos, e Doriado domina todos. Vença a aula prática dele." },
+    { r: "Legendary Flame Lord", opp: "axel_brodie", deck: "Volcanic Deck", turnos: 20, txt: "O Lendário Senhor das Chamas nasceu num vulcão. Vença Axel em até 20 turnos, antes da erupção." },
+    { r: "Lycanthrope", opp: "jim_crocodile_cook", deck: "Fossil Deck", txt: "Jim seguiu pegadas de lobo até uma ruína antiga. Vença-o e fique com o Licantropo que ele encontrou." }
+];
+const POR_PAG = 20, QUEM_PAG = 12; // missões por página; duelistas por página
+// Deuses egípcios (Roger, 26/12): só saem por missão, cada um com quem o usou na Cidade das Batalhas. lv = level que abre.
+const DEUSES = [
+    { r: "Obelisk the Tormentor", deus: true, lv: 25, opp: "seto_kaiba", deck: "Deck 2", lp: 3000, txt: "Kaiba comanda Obelisco, o deus que esmaga exércitos. Vença sem cair abaixo de 3000 de vida e ele passa a servir você." },
+    { r: "Slifer the Sky Dragon", deus: true, lv: 30, opp: "strings", deck: "Deck", turnos: 24, txt: "Strings luta em silêncio com o Dragão do Céu. Vença em até 24 turnos, antes que a mão dele encha." },
+    { r: "The Winged Dragon of Ra", deus: true, lv: 35, opp: "yami_marik", deck: "Anime Deck", lp: 4000, especial2: true, txt: "O deus mais forte só atende quem já domou os outros dois. Vença Yami Marik sem cair abaixo de 4000 de vida." }
+];
+const TODAS = [...MISSOES, ...DEUSES];
+// Missões de personagem: v = vitórias contra o duelista; limpas = quantas sem perder vida; mais = cartas que vêm junto; puzzle = etapa final, abre com todas as outras retiradas
+const PERSONAGENS = [
+    { r: "Lord of D.", mais: ["The Flute of Summoning Dragon"], pers: true, opp: "seto_kaiba", deck: "Deck 1", v: 100, limpas: 50, txt: "O Senhor dos Dragões protege os dragões de qualquer efeito que escolha um alvo, e a Flauta chama até 2 dragões da mão. Os dois juntos são a dupla do Kaiba." },
+    { r: "Hyozanryu", pers: true, opp: "seto_kaiba", deck: "Deck 1", v: 150, limpas: 75, txt: "Kaiba respeita quem volta para lutar. O dragão de diamante é seu quando ele não conseguir mais arranhar você." },
+    { r: "Blue-Eyes White Dragon", pers: true, opp: "seto_kaiba", deck: "Deck 1", v: 200, limpas: 100, txt: "O orgulho do Kaiba. Ele só entrega o Dragão Branco a quem o venceu 200 vezes." },
+    { r: "Blue-Eyes Ultimate Dragon", pers: true, opp: "seto_kaiba", deck: "Deck 1", puzzle: "kaiba", txt: "O teste final do Kaiba: o campo e a mão já estão prontos, e você só tem um turno para vencer. Pense bem na ordem das cartas." },
+    { r: "Dark Magician Girl", mais: ["Sage's Stone"], pers: true, opp: "yugi_anime", deck: "Battle City Deck", v: 100, limpas: 50, txt: "Com a Pequena Maga Negra em campo, a Pedra chama o Mago Negro direto da mão ou do deck. Os dois são a dupla do Yugi." },
+    { r: "Thousand Knives", mais: ["Dark Magic Curtain"], pers: true, opp: "yugi_anime", deck: "Battle City Deck", v: 150, limpas: 75, txt: "As mil facas destroem um monstro quando o Mago Negro está em campo, e a cortina traz o Mago direto do deck pela metade da sua vida." },
+    { r: "Dark Magician", pers: true, opp: "yugi_anime", deck: "Battle City Deck", v: 200, limpas: 100, txt: "O maior mago do Yugi só segue quem provou o seu valor 200 vezes." },
+    { r: "Slifer the Sky Dragon", mais: ["Dark Paladin"], pers: true, opp: "yugi_anime", deck: "Battle City Deck", puzzle: "yugi", txt: "O teste final do Yugi vale um deus egípcio. O campo e a mão já estão prontos, e você só tem um turno para vencer. Leia bem o efeito de cada monstro dele." },
+    { r: "Red-Eyes Black Dragon", mais: ["Meteor Dragon"], pers: true, opp: "joey_wheeler", deck: "Deck 1", v: 100, limpas: 50, txt: "Um dragão feroz e um meteoro: os dois materiais das fusões do Joey. Ele aposta os dois com quem aguentar 100 duelos." },
+    { r: "Black Skull Dragon", mais: ["Meteor Black Dragon"], pers: true, opp: "joey_wheeler", deck: "Deck 1", v: 150, limpas: 75, txt: "As duas primeiras fusões do Dragão Negro de Olhos Vermelhos. O Joey só entrega para quem já o venceu 150 vezes." },
+    { r: "Archfiend Black Skull Dragon", mais: ["Meteor Black Comet Dragon", "Gilford the Lightning"], pers: true, opp: "joey_wheeler", deck: "Deck 1", v: 200, limpas: 100, txt: "As versões novas das duas fusões. Uma não deixa ninguém responder quando batalha; a outra já chega causando dano. E o Gilford, o Relâmpago, a carta mais forte do Joey, vem junto." },
+    { r: "Red-Eyes Dark Dragoon", pers: true, opp: "joey_wheeler", deck: "Deck 1", puzzle: "joey", txt: "O teste final do Joey: a fusão do Mago Negro com o Dragão Negro. O campo e a mão já estão prontos, e você só tem um turno para vencer." }
+];
+// Os outros duelistas (Gustavo, 27/12: "em cada duelista, de suas cartas específicas"): prêmios de 100, 150 e 200 vitórias, sem puzzle. "A+B" = as cartas saem juntas.
+const PREMIOS = {
+    rex_raptor: ["Gilasaurus+Two-Headed King Rex", "Evolsaur Cerato+Evo-Force", "Serpent Night Dragon"],
+    mai_valentine: ["Harpie Lady 1+Hysteric Party", "Harpie Queen+Harpies' Hunting Ground", "Harpie's Pet Dragon+Triangle Ecstasy Spark"],
+    weevil_underwood: ["Pinch Hopper+Insect Imitation", "Insect Princess", "Insect Queen"],
+    bandit_keith: ["Slot Machine+7 Completed", "Zoa+Metalmorph", "Barrel Dragon"],
+    mako_tsunami: ["The Legendary Fisherman+A Legendary Ocean", "Orca Mega-Fortress of Darkness", "Levia-Dragon - Daedalus"],
+    yami_bakura: ["Headless Knight+The Earl of Demise", "Destiny Board+Dark Spirit of the Silent", "Dark Necrofear"],
+    yami_marik: ["Makyura the Destructor+Bowganian", "Juragedo+Lekunga", "Lava Golem"],
+    odion: ["Embodiment of Apophis+Gravekeeper's Assailant", "Mystical Beast of Serket+Temple of the Kings", "Gravekeeper's Visionary"],
+    ishizu_ishtar: ["Gravekeeper's Spear Soldier+Necrovalley", "Agido+Zolga", "Gravekeeper's Chief+Gravekeeper's Supernaturalist"],
+    espa_roba: ["The Fiend Megacyber+Mind Wipe", "Reflect Bounder", "Jinzo"],
+    mokuba_kaiba: ["Kaibaman+Token Feastevil", "Ryu-Ran", "Luster Dragon #2"],
+    tea_gardner: ["Shining Friendship+Dancing Fairy", "Magician's Valkyria", "Dark Magician Girl"],
+    bonz: ["Clown Zombie+Call of the Haunted", "Dragon Zombie+Book of Life", "Vampire Dragon"],
+    arkana: ["Legion the Fiend Jester+Anti-Magic Arrows", "Dark Magician Knight+Knight's Title", "Mirage Knight"],
+    lumis: ["Maha Vailo+Mask of Weakness", "Airknight Parshath", "Moisture Creature"],
+    umbra: ["Nuvia the Wicked+Mask of Brutality", "Shining Abyss+Mask of the Accursed", "Masked Beast Des Gardius"],
+    strings: ["Revival Jam+Jam Breeding Machine", "Humanoid Slime+Worm Drake+Humanoid Worm Drake", "Infinite Cards+Tribe-Infecting Virus"],
+    duke_devlin: ["Dimension Dice+Fire Darts", "Orgoth the Relentless", "Brain Golem"],
+    rebecca_hawkins: ["Fire Princess+Cure Mermaid", "Luster Dragon #2+Stamping Destruction", "Guardian Angel Joan"],
+    noah_kaiba: ["Asura Priest+Orb of Yasaka", "Yamata Dragon", "Hino-Kagu-Tsuchi"],
+    gozaburo_kaiba: ["Kycoo the Ghost Destroyer+Painful Choice", "Slate Warrior", "Exodia Necross+Contract with Exodia"],
+    dartz: ["Aromage Jasmine+Aroma Garden", "Aromage Rosemary", "Aromage Bergamot"],
+    rafael: ["Guardian Elma+Butterfly Dagger - Elma", "Guardian Grarl+Gravity Axe - Grarl", "Guardian Eatos+Celestial Sword - Eatos"],
+    alister: ["Cipher Soldier+Emergency Provisions", "Spell Canceller", "Fiendish Engine Omega"],
+    valon: ["Geargiano+Machine Assembly Line", "Ancient Gear Box+Machine Duplication", "Kishido Spirit+Deskbot 003"],
+    zigfried_von_schroeder: ["Valkyrie Erste+Ride of the Valkyries", "Valkyrie Zweite+Goddess Skuld's Oracle", "Valkyrie Brunhilde"],
+    leon_wilson: ["Iron Hans+Iron Knight", "Pumpkin Carriage+Glass Slippers", "Hexe Trude+Gingerbread House"],
+    solomon_muto: ["Swift Scarecrow+Reckless Greed", "Guardian Sphinx+Firewing Pegasus", "Sengenjin"],
+    pegasus: ["Toon World+Toon Mermaid", "Toon Summoned Skull+Toon Dark Magician Girl", "Blue-Eyes Toon Dragon+Thousand-Eyes Restrict"],
+    tristan_taylor: ["Super Roboyarou+Super Robolady", "Machine King+Machine King - 3000 B.C.", "Perfect Machine King"],
+    ryou_bakura: ["White Magical Hat+Just Desserts", "Earthbound Spirit+Change of Heart", "Summoned Skull+United We Stand"],
+    marik_ishtar: ["A Man with Wdjat+Curse of Anubis", "The End of Anubis", "Mystical Knight of Jackal"],
+    panik: ["Castle of Dark Illusions+Dark Mirror Force", "Dark Chimera+Yami", "King of Yamimakai+Dark Energy"],
+    kemo: ["Hitotsu-Me Giant+Negate Attack", "Mystic Horseman+Grappler", "Blue-Eyes White Dragon"],
+    gansley: ["Yowie+Offerings to the Doomed", "Wall of Illusion+Premature Burial", "Deepsea Warrior+Melchid the Four-Face Beast"],
+    crump: ["Bolt Penguin+Penguin Sword", "Flying Penguin+Cold Wave", "Nightmare Penguin+Giant Red Seasnake"],
+    johnson: ["Dragoness the Wicked Knight+Reinforcement of the Army", "Kamionwizard+De-Fusion", "Judge Man+Painful Choice"],
+    nezbitt: ["Robotic Knight+Clockwork Night", "Machine King", "Perfect Machine King"],
+    leichter: ["Injection Fairy Lily+Imperial Order", "Cyber Jar+Spring of Rebirth", "Satellite Cannon"],
+    jaden_yuki: ["Winged Kuriboh+Transcendent Wings", "Elemental HERO Flame Wingman+Skyscraper", "Elemental HERO Shining Flare Wingman+Elemental HERO Neos"],
+    zane_truesdale: ["Cyber Dragon+Power Bond", "Cyber Twin Dragon", "Cyber End Dragon"],
+    syrus_truesdale: ["Drillroid+Supercharge", "Steam Gyroid+Power Bond", "Super Vehicroid Jumbo Drill"],
+    chazz_princeton: ["Ojama Green+Ojama Yellow+Ojama Black", "Armed Dragon LV5+Armed Dragon LV7", "Light and Darkness Dragon"],
+    alexis_rhodes: ["Etoile Cyber+Blade Skater", "Cyber Prima", "Cyber Blader"],
+    bastion_misawa: ["Hydrogeddon+Oxygeddon", "Bonding - H2O", "Water Dragon"],
+    vellian_crowler: ["Ancient Gear Soldier+Ancient Gear Castle", "Ancient Gear Beast+Ancient Gear Workshop", "Ancient Gear Golem"],
+    tyranno_hassleberry: ["Sabersaurus+Jurassic World", "Dark Driceratops+Fossil Excavation", "Super Conductor Tyranno"],
+    chumley_huffington: ["Des Koala+Wild Nature's Release", "Big Koala", "Master of Oz"],
+    atticus_rhodes: ["Red-Eyes Wyvern+Inferno Fire Blast", "Red-Eyes Darkness Dragon", "Red-Eyes Darkness Metal Dragon"],
+    aster_phoenix: ["Clock Tower Prison+D - Force", "Destiny HERO - Plasma", "Destiny HERO - Dogma"],
+    jesse_anderson: ["Crystal Beast Ruby Carbuncle+Crystal Beacon", "Crystal Beast Sapphire Pegasus+Rare Value", "Rainbow Dragon"],
+    axel_brodie: ["Volcanic Rocket+Blaze Accelerator", "Volcanic Hammerer", "Volcanic Doomfire"],
+    jim_crocodile_cook: ["Fossil Fusion+Weathering Soldier", "Fossil Warrior Skull Knight", "Fossil Dragon Skullgios"],
+    adrian_gecko: ["Cloudian - Cirrostratus+Summon Cloud", "Cloudian - Nimbusman+Raging Cloudian", "Cloudian - Eye of the Typhoon"],
+    thelonious_viper: ["Venom Boa+Venom Swamp", "Vennominon the King of Poisonous Snakes", "Vennominaga the Deity of Poisonous Snakes+Rise of the Snake Deity"],
+    kagemaru: ["Ninja Grandmaster Hanzo+Phantasmal Martyrs", "White Dragon Ninja", "The Wicked Dreadroot"],
+    camula: ["Vampire Lady+Illusion Gate", "Vampire Lord", "Vampire Genesis"],
+    tania: ["Amazoness Swords Woman+Amazoness Archers", "Amazoness Paladin+Amazoness Chain Master", "Amazoness Queen+Amazoness Tiger"],
+    titan: ["Shadowknight Archfiend+Archfiend's Oath", "Terrorking Archfiend+Pandemonium", "Skull Archfiend of Lightning"],
+    lyman_banner: ["D.D. Survivor+Dimensional Fissure", "Golden Homunculus", "Chaos Sorcerer+Chaos Distill"],
+    sartorius_kumar: ["Arcana Force VI - The Lovers+Cup of Ace", "Arcana Force XV - The Fiend+Light Barrier", "Arcana Force EX - The Light Ruler"],
+    blair_flannigan: ["Lyla, Lightsworn Sorceress+Solar Recharge", "Celestia, Lightsworn Angel", "Judgment Dragon"],
+    serena: ["Lunalight Blue Cat+Lunalight Crimson Fox", "Lunalight Cat Dancer", "Lunalight Leo Dancer"],
+    trueman: ["Brron, Mad King of Dark World+Dark World Lightning", "Goldd, Wu-Lord of Dark World+Sillva, Warlord of Dark World", "Dark Horus"],
+    yubel: ["Samsara Lotus+Treeborn Frog", "Yubel", "Yubel - The Ultimate Nightmare"],
+    marcel_bonaparte: ["Chaos Core+Phantom of Chaos", "Uria, Lord of Searing Flames", "Raviel, Lord of Phantasms"],
+    abidos_the_third: ["Pharaoh's Servant+The First Sarcophagus", "Pharaonic Protector+The Second Sarcophagus", "Spirit of the Pharaoh+The Third Sarcophagus"],
+    belowski: ["Mokey Mokey+Human-Wave Tactics", "Mokey Mokey Smackdown", "Mokey Mokey King"],
+    dimitri: ["Elemental HERO Captain Gold+Skyscraper", "Elemental HERO Neos", "Elemental HERO Terra Firma"],
+    harrington_rosewood: ["Mystical Shine Ball", "Mega Thunderball", "The Agent of Creation - Venus"],
+    paradox: ["Malefic World+Malefic Red-Eyes Black Dragon", "Malefic Blue-Eyes White Dragon", "Malefic Cyber End Dragon"],
+    egito_floresta: ["Flower Wolf+Forest", "Garvas+Eradicating Aerosol", "Rabid Horseman"],
+    egito_deserto: ["Megazowler+Wasteland", "Mystical Sand+Bad Reaction to Simochi", "Bracchio-raidus"],
+    egito_pradaria: ["Giltia the D. Knight+Sogen", "Empress Judge+Warrior Elimination", "Judge Man"],
+    egito_mar: ["Bottom Dweller+Umi", "Deepsea Shark+Swords of Revealing Light", "Man-Eating Black Shark"],
+    egito_montanha: ["Wing Eagle+Mountain", "Punished Eagle+Dragon Capture Jar", "Serpent Night Dragon"],
+    egito_teana: ["Goddess with the Third Eye+Silver Bow and Arrow", "Dark Witch+Malevolent Nuzzler", "Gyakutenno Megami+Orion the Battle King"],
+    egito_jono: ["Battle Warrior+Salamandra", "Giltia the D. Knight+Vermillion Sparrow", "Flame Swordsman+Red-Eyes Black Dragon"],
+    egito_simon: ["Mystic Lamp+Mooyan Curry", "Kuriboh+Magician of Faith", "Sinister Serpent"],
+    egito_aldeao1: ["Mystical Sheep #1+Beast Fangs", "Great Bill+Red Medicine", "Ancient One of the Deep Forest"],
+    egito_aldeao2: ["Sentinel of the Seas+Goblin's Secret Remedy", "Amazon of the Seas+Power of Kaishin", "Sea King Dragon"],
+    egito_aldeao3: ["Disk Magician+Mooyan Curry", "Axe Raider+Kunai with Chain", "Millennium Golem+Megamorph"],
+    egito_sebek: ["Royal Guard+Machine Conversion Factory", "Metal Dragon+Metalmorph", "Great Mammoth of Goldfine"],
+    egito_neku: ["Versago the Destroyer+Yami", "Air Eater+Harpie's Feather Duster", "Skull Knight"],
+    egito_irmaos: ["Labyrinth Wall+Magical Labyrinth", "Labyrinth Tank+Shadow Ghoul", "Sanga of the Thunder+Kazejin+Suijin"],
+    egito_seto: ["Kaiser Dragon+Dark Hole", "Seiyaryu+Crush Card Virus", "Blue-Eyes White Dragon"],
+    egito_nitemare: ["Ushi Oni+Yami", "Serpent Night Dragon+Spellbinding Circle", "Tri-Horned Dragon"],
+    egito_heishin: ["Dragon Seeker+Tremendous Fire", "Aqua Dragon+Shadow Spell", "Gate Guardian"],
+    egito_soldado: ["Beautiful Headhuntress+Soul of the Pure", "Lord of the Lamp+Dark Titan of Terror", "Jirai Gumo"],
+    egito_secmeton: ["Sea King Dragon+Power of Kaishin", "Roaring Ocean Snake+Umi", "Aqua Dragon"],
+    egito_anubisius: ["Garvas+Mystical Moon", "Flame Cerebrus+Vile Germs", "Perfectly Ultimate Great Moth"],
+    egito_atenza: ["Monstrous Bird+Follow Wind", "Punished Eagle", "Crimson Sunbird"],
+    egito_martis: ["Air Eater+Violet Crystal", "Dragon Seeker+Millennium Golem", "Zoa"],
+    egito_kepura: ["Sky Dragon+Sword of Dark Destruction", "Empress Judge+Legendary Sword", "B. Dragon Jungle King"],
+    egito_labirinto: ["Wall Shadow+Magical Labyrinth", "Kaminari Attack+Acid Trap Hole", "Great Mammoth of Goldfine"],
+    egito_darknite: ["King of Yamimakai+Tremendous Fire", "Judge Man+Kaiser Dragon", "Cosmo Queen"],
+    egito_shadi: ["Yamatano Dragon Scroll+Stop Defense", "Time Wizard", "Penguin Soldier+Umi"]
+};
+const TXT_PREMIO = ["O primeiro prêmio de {}: vença 100 duelos, 50 deles sem perder vida.", "{} já respeita você. Vença 150 duelos, 75 deles sem perder vida, e leve um prêmio melhor.", "O prêmio marcante de {}. Só fica com ele quem vence 200 duelos, 100 deles sem perder vida."];
+for (const k in PREMIOS) PREMIOS[k].forEach((l, i) => { const [r, ...mais] = l.split("+"); PERSONAGENS.push({ r, mais: mais.length ? mais : null, pers: true, opp: k, v: 100 + i * 50, limpas: 50 + i * 25, etapa: i }); });
+// Carta de apoio (Gustavo, 27/12): o prêmio de 150 vitórias de TODOS traz junto uma carta que serve para qualquer deck, tirada do deck do próprio personagem quando ele usa alguma.
+const APOIO = {
+    joey_wheeler: "Pot of Greed", rex_raptor: "Change of Heart", mai_valentine: "Snatch Steal", weevil_underwood: "Torrential Tribute", bandit_keith: "Scapegoat",
+    mako_tsunami: "Snatch Steal", yami_bakura: "Ring of Destruction", yami_marik: "Sakuretsu Armor", odion: "Mirror Force", ishizu_ishtar: "Book of Moon",
+    espa_roba: "Mystical Space Typhoon", mokuba_kaiba: "Heavy Storm", tea_gardner: "Mirror Force", bonz: "Dark Hole", arkana: "Call of the Haunted",
+    lumis: "Ring of Destruction", umbra: "Premature Burial", strings: "Call of the Haunted", duke_devlin: "Heavy Storm", rebecca_hawkins: "Lightning Vortex",
+    noah_kaiba: "Change of Heart", gozaburo_kaiba: "Dust Tornado", dartz: "Mystical Space Typhoon", rafael: "Graceful Charity", alister: "Monster Reborn",
+    valon: "Sakuretsu Armor", zigfried_von_schroeder: "Nobleman of Crossout", leon_wilson: "Monster Reborn", solomon_muto: "Brain Control", pegasus: "Torrential Tribute",
+    tristan_taylor: "Bottomless Trap Hole", ryou_bakura: "Heavy Storm", marik_ishtar: "Ring of Destruction", panik: "Graceful Charity", kemo: "Mystical Space Typhoon",
+    gansley: "Graceful Charity", crump: "Change of Heart", johnson: "Pot of Greed", nezbitt: "Card of Sanctity", leichter: "Snatch Steal",
+    jaden_yuki: "Magic Cylinder", zane_truesdale: "Torrential Tribute", syrus_truesdale: "Magic Cylinder", chazz_princeton: "Scapegoat", alexis_rhodes: "Nobleman of Crossout",
+    bastion_misawa: "Book of Moon", vellian_crowler: "Book of Moon", tyranno_hassleberry: "Lightning Vortex", chumley_huffington: "Call of the Haunted", atticus_rhodes: "Dust Tornado",
+    aster_phoenix: "Enemy Controller", jesse_anderson: "Card Destruction", axel_brodie: "Magic Cylinder", jim_crocodile_cook: "Pot of Avarice", adrian_gecko: "Pot of Avarice",
+    thelonious_viper: "Bottomless Trap Hole", kagemaru: "Card Destruction", camula: "Nobleman of Crossout", tania: "Scapegoat", titan: "Card Destruction",
+    lyman_banner: "Solemn Judgment", sartorius_kumar: "Premature Burial", blair_flannigan: "Brain Control", serena: "Smashing Ground", trueman: "Brain Control",
+    yubel: "Premature Burial", marcel_bonaparte: "Pot of Avarice", abidos_the_third: "Smashing Ground", belowski: "Pot of Greed", dimitri: "Solemn Judgment",
+    harrington_rosewood: "Mirror Force", paradox: "Pot of Greed", egito_floresta: "Swords of Revealing Light", egito_deserto: "Swords of Revealing Light", egito_pradaria: "Swords of Revealing Light",
+    egito_mar: "Monster Reborn", egito_montanha: "Swords of Revealing Light", egito_teana: "Graceful Charity", egito_jono: "Monster Reborn", egito_simon: "Dark Hole",
+    egito_aldeao1: "Raigeki", egito_aldeao2: "Dark Hole", egito_aldeao3: "Heavy Storm", egito_sebek: "Mystical Space Typhoon", egito_neku: "Swords of Revealing Light",
+    egito_irmaos: "Raigeki", egito_seto: "Harpie's Feather Duster", egito_nitemare: "Dark Hole", egito_heishin: "Raigeki", egito_soldado: "Change of Heart",
+    egito_secmeton: "Raigeki", egito_anubisius: "Swords of Revealing Light", egito_atenza: "Harpie's Feather Duster", egito_martis: "Harpie's Feather Duster", egito_kepura: "Harpie's Feather Duster",
+    egito_labirinto: "Snatch Steal", egito_darknite: "Raigeki", egito_shadi: "Premature Burial", seto_kaiba: "Enemy Controller", yugi_anime: "Card of Sanctity"
+};
+PERSONAGENS.forEach(m => { if (m.v === 150 && APOIO[m.opp]) { m.apoio = APOIO[m.opp]; m.mais = [...(m.mais || []), m.apoio]; } });
+// o mesmo personagem aparece no jogo com mais de uma chave: as vitórias somam
+const CONTA = { seto_kaiba: ["seto_kaiba", "fm_seto_kaiba"], yugi_anime: ["yugi", "yugi_anime", "yami_yugi"], bandit_keith: ["bandit_keith", "fm_bandit_keith"], ishizu_ishtar: ["ishizu_ishtar", "fm_isis"], mai_valentine: ["mai_valentine", "fm_mai_valentine"],
+    pegasus: ["pegasus", "fm_pegasus"], rex_raptor: ["rex_raptor", "fm_rex_raptor"], weevil_underwood: ["weevil_underwood", "fm_weevil_underwood"], yami_bakura: ["yami_bakura", "fm_yami_bakura"] };
+const contaDe = m => CONTA[m.opp] || [m.opp], QUEM = [...new Set(PERSONAGENS.map(m => m.opp))], doQuem = i => PERSONAGENS.filter(m => m.opp === QUEM[i]);
+// eu/op: monstros, magias viradas para baixo, mão e vida. Solução do Kaiba: Encolher no Dragão Branco ANTES do Senhor dos Dragões, Flauta, Investida no Senhor dos Dragões e atacar com todos (4900).
+const PUZZLES = {
+    kaiba: { lp: 4900, meuLp: 1000, eu: { mao: ["The Flute of Summoning Dragon", "Lord of D.", "Hyozanryu", "Red-Eyes Black Dragon", "Rush Recklessly", "Shrink"], spl: ["Dragon Treasure"] }, op: { mon: ["Blue-Eyes White Dragon"] } },
+    // Controle Mental no Buster Blader (2600 + 500 por Dragão do Yugi = 3600) enquanto há vida para pagar, invocar o Guardião Celta, Cortina por último, Mil Facas na Caveira e Livro no Mago Negro: 3600 + 1400 + 2800 = 7800
+    yugi: { lp: 7800, meuLp: 1000, eu: { mao: ["Dark Magic Curtain", "Brain Control", "Celtic Guardian", "Dark Magician Girl", "Thousand Knives", "Book of Secret Arts"], deck: ["Dark Magician"] }, op: { mon: ["Summoned Skull", "Buster Blader"], eq: [["Horn of the Unicorn", 0]], gy: ["Curse of Dragon", "Winged Dragon, Guardian of the Fortress #1"] } },
+    // Reviver o Mago Negro, fundir com o Olhos Vermelhos NORMAL (2 destruições: 2800 + 2400) e guardar o Wyvern para a Invocação-Normal: 5200 + 3000 + 1800 + 700 - 1200 = 9500
+    joey: { lp: 9500, meuLp: 1000, eu: { mao: ["Polymerization", "Monster Reborn", "Red-Eyes Black Dragon", "Red-Eyes Wyvern", "Meteor Dragon", "Rush Recklessly"], extra: { "Red-Eyes Dark Dragoon": 1, "Black Skull Dragon": 1, "Meteor Black Comet Dragon": 1 }, gy: ["Dark Magician", "Summoned Skull"], deck: ["Baby Dragon"] }, op: { mon: ["Gilford the Lightning", "Jinzo", "Baby Dragon"] } }
+};
+GRE.PERSONAGENS = PERSONAGENS; GRE.PUZZLES = PUZZLES;
+GRE.MISSOES = TODAS;
+
+const perfil = () => GRE.perfil && (GRE.perfil.missoes = GRE.perfil.missoes || {}, GRE.perfil);
+const carta = m => GRE.data && GRE.data.byName[m.r.toLowerCase() + (m.deus || m.pers ? "" : " (amarela)")];
+// magia de ritual que invoca a versão azul do mesmo monstro (a primeira vitória também dá uma)
+const magia = m => {
+    if (m.deus || m.pers) return null; if (m._sp !== undefined) return m._sp;
+    const ok = s => { const t = s.desc || "", any = t.match(/any (.*?) Ritual Monster/); return t.includes('"' + m.r + '"') || !!any && (any[1].match(/"[^"]+"/g) || []).some(q => m.r.includes(q.slice(1, -1))); };
+    return (m._sp = Object.values(GRE.data.byName).find(c => c.type === "Spell Card" && c.race === "Ritual" && !c.versao && ok(c)) || null);
+};
+GRE.missaoMagia = magia;
+const feitas = () => { const p = perfil(); return p ? MISSOES.filter(m => p.missoes[m.r]).length : 0; };
+const domados = () => { const p = perfil(); return p ? DEUSES.filter(m => p.missoes[m.r] || (carta(m) && GRE.owned(carta(m)))).length : 0; }; // quem já tinha a carta não a perde
+const nomeOpp = m => { const i = (GRE.indice || []).find(x => x.key === m.opp); return i ? i.personagem : m.opp; };
+const eraOpp = m => { const i = (GRE.indice || []).find(x => x.key === m.opp); return i ? i.era : "DM"; };
+GRE.missaoCondicao = m => [m.lp && "vida mínima " + m.lp, m.turnos && "até " + m.turnos + " turnos"].filter(Boolean).join(" · ") || "vencer o duelo";
+// ---- missões de personagem
+const etapas = () => { const p = perfil(); return p ? (p.etapas = p.etapas || {}) : {}; };
+const chaveE = m => m.opp + "|" + m.r, feitaE = m => !!etapas()[chaveE(m)], vitE = m => { const p = perfil(); return p && p.beat ? contaDe(m).reduce((n, k) => n + (p.beat[k] || 0), 0) : 0; };
+const limpasE = m => { const l = (perfil() || {}).limpas || {}; return contaDe(m).reduce((n, k) => n + (l[k] || 0), 0); }; // vitórias sem perder vida
+const maisE = m => (m.mais || []).map(n => GRE.data && GRE.data.byName[n.toLowerCase()]).filter(Boolean);
+const fechadaE = m => (m.puzzle ? (PERSONAGENS.some(x => x.opp === m.opp && !x.puzzle && !feitaE(x)) ? "Retire os outros prêmios" : null) : vitE(m) < m.v ? vitE(m) + " de " + m.v + " vitórias" : limpasE(m) < m.limpas ? limpasE(m) + " de " + m.limpas + " sem perder vida" : null);
+const entregar = m => { const c = carta(m); if (!c || feitaE(m) || fechadaE(m)) return null; etapas()[chaveE(m)] = 1;
+    return [c, ...maisE(m)].filter(x => !(DEUSES.some(d => d.r === x.name) && GRE.owned(x))).map(x => { const nova = !GRE.owned(x); GRE.addCard(x); return { data: x, nova }; }); }; // deus repetido não sai
+GRE.retirarEtapa = m => { const k = m.puzzle ? null : entregar(m); if (k) GRE.savePerfil(); return k; };
+const novasE = () => PERSONAGENS.filter(m => !feitaE(m) && !fechadaE(m)).length;
+// já conseguiu o ritual azul alguma vez? (vale o registro da Biblioteca, mesmo com a carta vendida)
+const teveAzul = m => { const c = GRE.data && GRE.data.byName[m.r.toLowerCase()]; return !!c && (GRE.owned(c) > 0 || !!GRE.jaTeve(c)); };
+GRE.missoesNovas = () => { const p = perfil(); return p && GRE.isReady() ? TODAS.filter(m => !p.missoes[m.r] && !GRE.missaoFechada(m)).length + novasE() : 0; };
+// devolve null se a missão está liberada, ou o motivo de estar fechada
+GRE.missaoFechada = m => {
+    if (m.pers) return feitaE(m) ? null : fechadaE(m);
+    const p = perfil(), lv = p ? p.level : 1;
+    if (m.deus) return lv < m.lv ? "Level " + m.lv : m.especial2 && DEUSES.slice(0, 2).some(d => !(p && (p.missoes[d.r] || GRE.owned(carta(d))))) ? "Ganhe os outros deuses" : null;
+    if (!(p && (p.missoes[m.r] || teveAzul(m)))) return "Falta o ritual azul";
+    return null;
+};
+
+// ---------------------------------------------------------------- duelo da missão
+GRE.iniciarMissao = m => {
+    const nome = GRE.usarMeuDeck();
+    if (!nome) return "Seu deck precisa ter de 40 a 60 cartas. Monte no Editor de Deck.";
+    GRE.loadDeck(m.opp);
+    Object.assign(GRE.cfg, { playerDeck: "meu", playerPhase: nome, opp: m.opp, oppPhase: m.deck, board: TAB[eraOpp(m)] || "neutro", mapa: false, chefe: null, missao: m, livre: false, chave: null });
+    GRE.returnTo = "pop";
+    const go = () => (GRE.isReady() && GRE.data.decks[m.opp] && GRE.data.decks.meu) ? SceneManager.push(Scene_GREDuel) : setTimeout(go, 50);
+    go(); return null;
+};
+// na missão o oponente usa sempre o deck verdadeiro e não solta as cartas comuns
+const _fase = GRE.faseDeck; GRE.faseDeck = (k, d) => (GRE.cfg.missao ? 2 : _fase(k, d));
+const _premiar = GRE.premiar; GRE.premiar = (...a) => (GRE.cfg.missao ? [] : _premiar(...a));
+const _term = Scene_GREDuel.prototype.terminate;
+Scene_GREDuel.prototype.terminate = function() { _term.call(this); if (!(SceneManager._nextScene instanceof Scene_GREDuel)) GRE.cfg.missao = null; }; // a revanche continua sendo missão
+
+const _finish = Scene_GREDuel.prototype.finish;
+Scene_GREDuel.prototype.finish = function(winner, reason) {
+    const first = !this.over, m = GRE.cfg.missao;
+    _finish.call(this, winner, reason);
+    if (!first || !m || !perfil() || !this._reward) return;
+    const p = perfil(), r = this._reward, lp = this.p[0].lp, falhou = (m.lp && lp < m.lp) ? "vida abaixo de " + m.lp : (m.turnos && this.turn > m.turnos) ? "passou de " + m.turnos + " turnos" : null;
+    r.cards = [];
+    if (!r.win) r.receita = { texto: "Missão não cumprida. Tente de novo!", nova: false };
+    else if (falhou) r.receita = { texto: "Venceu, mas a missão falhou: " + falhou + ".", nova: false };
+    else {
+        const vez = (p.missoes[m.r] || 0) + 1, c = carta(m); p.missoes[m.r] = vez;
+        if (c && (m.deus ? !GRE.owned(c) : vez === 1 || Math.random() < CHANCE_REPETIR)) { r.cards.push({ data: c, nova: !GRE.owned(c) }); GRE.addCard(c); }
+        const sp = vez === 1 && magia(m); if (sp) { r.cards.push({ data: sp, nova: !GRE.owned(sp) }); GRE.addCard(sp); }
+        r.receita = { texto: vez === 1 ? "MISSÃO CUMPRIDA!" : r.cards.length ? "Missão cumprida de novo: o ritual apareceu!" : m.deus ? "Missão cumprida. O deus já está com você." : "Missão cumprida. O ritual não apareceu desta vez (30%).", nova: true };
+    }
+    GRE.savePerfil(); this.showReward();
+};
+
+// aviso ao alcançar uma etapa de personagem
+const _finishE = Scene_GREDuel.prototype.finish;
+Scene_GREDuel.prototype.finish = function(winner, reason) {
+    const first = !this.over, opp = GRE.cfg.opp, falta = PERSONAGENS.filter(x => !x.puzzle && contaDe(x).includes(opp) && fechadaE(x)); _finishE.call(this, winner, reason);
+    if (!first || winner !== 0 || GRE.cfg.puzzle || !perfil() || !this._reward) return;
+    if (this.p[0].lp >= 8000) { const p = perfil(); p.limpas = p.limpas || {}; p.limpas[opp] = (p.limpas[opp] || 0) + 1; GRE.savePerfil(); }
+    if (!falta.some(x => !fechadaE(x))) return;
+    const r = this._reward, t = "PRÊMIO LIBERADO! Retire em Missões"; r.receita = r.receita && r.receita.nova ? { texto: r.receita.texto + "  ·  " + t, nova: true } : { texto: t, nova: true };
+    this.showReward();
+};
+
+// ---------------------------------------------------------------- puzzle: campo e mão prontos, vencer neste turno
+let voltaPers = false; // depois do puzzle a tela volta na aba Personagens
+GRE.iniciarPuzzle = m => { voltaPers = Math.max(0, QUEM.indexOf(m.opp));
+    GRE.loadDeck(m.opp);
+    Object.assign(GRE.cfg, { playerDeck: m.opp, playerPhase: m.deck, opp: m.opp, oppPhase: m.deck, board: TAB[eraOpp(m)] || "neutro", mapa: false, chefe: null, missao: null, livre: false, chave: null, puzzle: m });
+    GRE.returnTo = "pop";
+    const go = () => (GRE.isReady() && GRE.data.decks[m.opp]) ? SceneManager.push(Scene_GREDuel) : setTimeout(go, 50);
+    go(); return null;
+};
+const D = Scene_GREDuel.prototype, emPuzzle = () => !!GRE.cfg.puzzle;
+const _setupP = D.setupDuel;
+D.setupDuel = function(...a) {
+    const m = GRE.cfg.puzzle; if (!m) return _setupP.apply(this, a);
+    _setupP.apply(this, a); const z = PUZZLES[m.puzzle];
+    this.p.forEach((d, i) => {
+        const q = i ? z.op : z.eu, faz = (n, zone, slot, up) => { const c = this.fresh(d, GRE.data.byName[n.toLowerCase()]); c.ex = 0; c.zone = zone; c.slot = slot; c.faceUp = up; GRE.cardBitmap(c.data); return c; };
+        d.hand = (q.mao || []).map(n => faz(n, "hand", -1, false)); d.gy = []; d.ban = []; d.mon.fill(null); d.spl.fill(null); d.extra = { ...(q.extra || {}) }; d.deck = q.deck ? q.deck.map(n => faz(n, "deck", -1, false)) : d.deck.slice(0, 10); d.gy = (q.gy || []).map(n => Object.assign(faz(n, "gy", -1, true), { proper: true, gyTurn: 1 }));
+        (q.mon || []).forEach((n, k) => { const c = d.mon[k + 2] = faz(n, "mon", k + 2, true); c.summonTurn = 1; });
+        (q.spl || []).forEach((n, k) => { const c = d.spl[k + 2] = faz(n, "spl", k + 2, false); c.setTurn = 1; });
+        (q.eq || []).forEach(([n, k]) => { const c = d.spl[k + 2] = faz(n, "spl", k + 2, true); c.setTurn = 1; c.eq = d.mon[k + 2]; });
+        d.lp = i ? z.lp : z.meuLp; d.normalDone = false;
+    });
+    this.lpShown = this.p.map(d => d.lp); this.lpGhost = this.p.map(d => d.lp); this._drops = [];
+    this.turn = 3; this.cur = 0; this.phase = "main1"; this.atkCount = 0; this.spDone = [0, 0]; this.dmgTurn = [0, 0]; this.lost = [[], []];
+};
+const _startP = D.start;
+D.start = function() {
+    if (!emPuzzle()) return _startP.call(this);
+    Scene_Base.prototype.start.call(this); this.startFadeIn(this.fadeSpeed(), false);
+    this._dirty = true; this.toast("Puzzle: vença neste turno!");
+};
+const _endP = D.endTurn;
+D.endTurn = function() { if (!emPuzzle()) return _endP.call(this); if (!this.over) this.finish(1, "O turno acabou. Tente outra ordem!"); };
+for (const [f, v] of [["askStar", null], ["gsAuto", null], ["gsBonus", 0]]) { const o = D[f]; D[f] = function(...a) { return emPuzzle() ? v : o.apply(this, a); }; } // sem Estrela Guardiã: a conta é só a das cartas
+const _finishP = D.finish;
+D.finish = function(winner, reason) {
+    const m = GRE.cfg.puzzle; if (!m) return _finishP.call(this, winner, reason);
+    const first = !this.over, p = perfil();
+    GRE.perfil = null; try { _finishP.call(this, winner, reason); } finally { GRE.perfil = p; } // não conta vitória, derrota, XP nem DP
+    if (!first || !p) return;
+    const win = winner === 0, k = win ? entregar(m) : null;
+    this._reward = { win, cards: k || [], de: p.level, xp: 0, dp: 0, dpLista: [], up: false, receita: win ? { texto: k ? "PUZZLE RESOLVIDO!" : "Puzzle resolvido de novo. O prêmio já é seu.", nova: true } : { texto: "Puzzle não resolvido. Tente de novo!", nova: false } };
+    if (k) GRE.savePerfil(); this.showReward();
+};
+const _termP = D.terminate;
+D.terminate = function() { _termP.call(this); if (!(SceneManager._nextScene instanceof Scene_GREDuel)) GRE.cfg.puzzle = null; };
+
+// ---------------------------------------------------------------- tela das missões
+class Scene_GREMissoes extends Scene_Base {
+    create() {
+        super.create();
+        this._bg = new Sprite(new Bitmap(W(), H())); GRE.ui.paintBackground(this._bg.bitmap, 7); this.addChild(this._bg);
+        this._ui = new Sprite(new Bitmap(W(), H())); this.addChild(this._ui);
+        this._sel = 0; this._pag = 0; this._deus = false; this._pers = voltaPers !== false; this._quem = voltaPers || 0; if (this._pers) this._pag = Math.floor(this._quem / QUEM_PAG); voltaPers = false; this._hover = null; this._msg = ""; this._dirty = true;
+    }
+    lista() { return this._pers ? doQuem(this._quem) : this._deus ? DEUSES : MISSOES; }
+    aba(i) { return { x: 26 + i * 200, y: 18, w: 192, h: 44 }; }
+    quem(i) { const k = i % QUEM_PAG; return { x: 26 + (k % 4) * 198, y: 474 + Math.floor(k / 4) * 54, w: 188, h: 44 }; }
+    naPag(i) { return Math.floor(i / QUEM_PAG) === this._pag; }
+    rects() { return this._pers ? doQuem(this._quem).map((m, i) => ({ m, i, r: { x: 26 + i * 198, y: 100, w: 188, h: 360 } })) : this._deus ? DEUSES.map((m, i) => ({ m, i, r: { x: 26 + i * 262, y: 100, w: 250, h: 420 } })) : MISSOES.slice(this._pag * POR_PAG, (this._pag + 1) * POR_PAG).map((m, k) => ({ m, i: this._pag * POR_PAG + k, r: { x: 26 + (k % 4) * 196, y: 92 + Math.floor(k / 4) * 113, w: 184, h: 104 } })); }
+    paginas() { return this._deus ? 1 : this._pers ? Math.ceil(QUEM.length / QUEM_PAG) : Math.ceil(MISSOES.length / POR_PAG); }
+    seta(i) { return { x: i ? 700 : 520, y: H() - 62, w: 98, h: 46 }; }
+    btn() { return { x: 836, y: 600, w: 418, h: 54 }; }
+    back() { return { x: 26, y: H() - 62, w: 170, h: 46 }; }
+    update() {
+        super.update();
+        const mx = TouchInput.x, my = TouchInput.y; let hov = null;
+        for (const it of this.rects()) if (inR(mx, my, it.r)) hov = it.i;
+        if (inR(mx, my, this.btn())) hov = "go"; if (inR(mx, my, this.back())) hov = "back"; if (this.paginas() > 1) for (const i of [0, 1]) if (inR(mx, my, this.seta(i))) hov = "seta" + i; for (const i of [0, 1, 2]) if (inR(mx, my, this.aba(i))) hov = "aba" + i;
+        if (this._pers) QUEM.forEach((k, i) => { if (this.naPag(i) && inR(mx, my, this.quem(i))) hov = "quem" + i; });
+        if (hov !== this._hover) { this._hover = hov; this._dirty = true; }
+        if (Input.isTriggered("cancel") || TouchInput.isCancelled() || (TouchInput.isTriggered() && hov === "back")) { SoundManager.playCancel(); SceneManager.pop(); return; }
+        if (TouchInput.isTriggered() && typeof hov === "number") { SoundManager.playCursor(); this._sel = hov; this._msg = ""; this._dirty = true; }
+        if (TouchInput.isTriggered() && /^aba/.test(hov || "")) { SoundManager.playCursor(); this._deus = hov === "aba1"; this._pers = hov === "aba2"; this._pag = 0; this._sel = 0; if (this._pers) { const q = QUEM.findIndex((k, i) => doQuem(i).some(x => !x.puzzle && !feitaE(x) && !fechadaE(x))); if (q >= 0) this._quem = q; this._pag = Math.floor(this._quem / QUEM_PAG); } this._msg = ""; this._dirty = true; } // abre em quem tem prêmio para retirar
+        if (TouchInput.isTriggered() && /^quem/.test(hov || "")) { SoundManager.playCursor(); this._quem = +hov.slice(4); this._sel = 0; this._msg = ""; this._dirty = true; }
+        if (TouchInput.isTriggered() && /^seta/.test(hov || "")) { const n = this._pag + (hov === "seta1" ? 1 : -1); if (n >= 0 && n < this.paginas()) { SoundManager.playCursor(); this._pag = n; if (!this._pers) this._sel = n * POR_PAG; this._msg = ""; this._dirty = true; } }
+        if (TouchInput.isTriggered() && hov === "go") {
+            const m = this.lista()[this._sel], f = GRE.missaoFechada(m);
+            if (f) { SoundManager.playBuzzer(); this._msg = "Fechada: " + f + "."; }
+            else if (m.pers && !m.puzzle) { const k = GRE.retirarEtapa(m); if (k) { SoundManager.playUseSkill(); this._msg = "Você ganhou: " + k.map(q => GRE.ptName(q.data)).join(" + "); } else SoundManager.playBuzzer(); }
+            else if (m.puzzle) { SoundManager.playOk(); GRE.iniciarPuzzle(m); }
+            else { const e = GRE.iniciarMissao(m); if (e) { SoundManager.playBuzzer(); this._msg = e; } else SoundManager.playOk(); }
+            this._dirty = true;
+        }
+        if (!this._ok && GRE.isReady() && GRE.perfil) { this._ok = true; this._dirty = true; }
+        if (this._dirty) this.draw();
+    }
+    thumb(b, c, x, y, w, h, apagada) {
+        if (!c) return;
+        const bm = GRE.cardBitmap(c), vez = this._vez, put = () => { if (vez !== this._vez) return; const ctx = b.context; /* imagem que chegou depois de trocar de tela não entra */ ctx.save(); if (apagada) ctx.filter = "grayscale(1) brightness(0.45)"; ctx.drawImage(bm._canvas || bm._image, 0, 0, bm.width, bm.height, x, y, w, h); ctx.restore(); b.baseTexture.update(); };
+        bm.isReady() ? put() : bm.addLoadListener(put);
+    }
+    draw() {
+        this._dirty = false; this._vez = (this._vez || 0) + 1;
+        const b = this._ui.bitmap, ctx = b.context, p = perfil(); b.clear();
+        b.fontFace = $gameSystem ? $gameSystem.mainFontFace() : "rm-main"; b.outlineWidth = 4;
+        b.fontSize = 34; b.fontBold = true; b.textColor = GOLD; b.drawText("Missões", 640, 14, 440, 48, "center"); b.fontBold = false;
+        const abaN = this._pers ? 2 : this._deus ? 1 : 0; ["Rituais", "Deuses Egípcios", "Personagens"].forEach((t, i) => GRE.ui.button(b, this.aba(i), t, this._hover === "aba" + i || abaN === i, false)); b.outlineColor = "rgba(0,0,0,0.6)"; b.outlineWidth = 4;
+        b.fontSize = 16; b.textColor = "#cfd8ff"; b.drawText(this._pers ? this.lista().filter(feitaE).length + " de " + this.lista().length + " prêmios  ·  vale vitória em qualquer modo, contra qualquer deck dele" : this._deus ? domados() + " de 3 deuses com você  ·  eles só saem por missão" : feitas() + " de " + MISSOES.length + " cumpridas  ·  a missão abre quando você consegue o ritual azul", 640, 60, 616, 24, "left");
+        if (!GRE.isReady() || !p) { b.fontSize = 22; b.drawText("Carregando...", 0, 320, W(), 30, "center"); b.baseTexture.update(); return; }
+        for (const { m, i, r } of this.rects()) {
+            const f = GRE.missaoFechada(m), n = m.pers ? feitaE(m) : p.missoes[m.r] || 0, sel = i === this._sel, c = carta(m);
+            ctx.fillStyle = sel ? "rgba(60,44,10,0.95)" : this._hover === i ? "rgba(30,36,70,0.95)" : "rgba(12,16,36,0.9)"; ctx.fillRect(r.x, r.y, r.w, r.h);
+            ctx.strokeStyle = sel ? GOLD : n ? "#7fd67f" : "rgba(232,194,90,0.35)"; ctx.lineWidth = sel ? 3 : 2; ctx.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+            if (this._pers) { // etapas de personagem
+                this.thumb(b, c, r.x + (m.mais ? 12 : 22), r.y + 12, 144, 210, !!f); b.fontSize = 17; b.textColor = GOLD; b.drawText(m.puzzle ? "PUZZLE FINAL" : m.v + " vitórias", r.x + 8, r.y + 232, r.w - 16, 26, "center"); const ex = maisE(m)[0], ex2 = maisE(m)[1];
+                if (ex) { const bm = GRE.cardBitmap(c), vez = this._vez, junto = () => { if (vez !== this._vez) return; ctx.fillStyle = GOLD; ctx.fillRect(r.x + 111, r.y + 117, 68, 98); this.thumb(b, ex, r.x + 113, r.y + 119, 64, 94, !!f); if (ex2) { ctx.fillStyle = GOLD; ctx.fillRect(r.x + 7, r.y + 117, 68, 98); this.thumb(b, ex2, r.x + 9, r.y + 119, 64, 94, !!f); } }; bm.isReady() ? junto() : bm.addLoadListener(junto); } /* a pequena sempre por cima da grande */ if (m.limpas) { b.fontSize = 13; b.textColor = "#cfd8ff"; b.drawText(m.limpas + " sem perder vida", r.x + 8, r.y + 254, r.w - 16, 20, "center"); }
+                b.fontSize = 15; b.textColor = f ? "#8890aa" : "#ffffff"; b.drawText(c ? GRE.ptName(c) : m.r, r.x + 6, r.y + (ex ? 272 : 280), r.w - 12, 22, "center"); if (ex) b.drawText("+ " + maisE(m).map(q => GRE.ptName(q)).join(" + "), r.x + 6, r.y + 290, r.w - 12, 22, "center");
+                if (!m.puzzle && !n) [[vitE(m) / m.v, GOLD], [limpasE(m) / m.limpas, "#7fb8ff"]].forEach(([q, cor], j) => { ctx.fillStyle = "#1c2650"; ctx.fillRect(r.x + 14, r.y + 315 + j * 9, r.w - 28, 7); ctx.fillStyle = cor; ctx.fillRect(r.x + 14, r.y + 315 + j * 9, (r.w - 28) * Math.min(1, q), 7); });
+                b.textColor = f ? "#ff9d9d" : "#9dff9d"; b.fontSize = 14; b.drawText(n ? "✔ é seu" : f ? f : m.puzzle ? "puzzle aberto" : "retire o prêmio", r.x + 6, r.y + 335, r.w - 12, 22, "center"); continue;
+            }
+            if (this._deus) { // carta grande
+                this.thumb(b, c, r.x + 20, r.y + 16, 210, 306, !!f); b.fontSize = 19; b.textColor = f ? "#8890aa" : GOLD; b.drawText(c ? GRE.ptName(c) : m.r, r.x + 8, r.y + 334, r.w - 16, 28, "center");
+                b.fontSize = 16; b.textColor = f ? "#ff9d9d" : n ? "#9dff9d" : "#ffffff"; b.drawText(f ? f : n ? "✔ é seu" : "nova missão", r.x + 8, r.y + 370, r.w - 16, 24, "center"); continue;
+            }
+            this.thumb(b, c, r.x + 8, r.y + 8, 64, 90, !!f);
+            b.fontSize = 15; b.textColor = f ? "#8890aa" : "#ffffff";
+            let line = "", ly = r.y + 6; const nm = c ? GRE.ptName(c) : m.r;
+            for (const w of nm.split(" ")) { if (line && b.measureTextWidth(line + w) > 102) { b.drawText(line, r.x + 78, ly, 104, 20); ly += 18; line = ""; } line += w + " "; }
+            b.drawText(line, r.x + 78, ly, 104, 20);
+            b.fontSize = 13; b.textColor = f ? "#ff9d9d" : n ? "#9dff9d" : GOLD;
+            b.drawText(f ? f : n ? "✔ cumprida ×" + n : "nova missão", r.x + 78, r.y + 80, 104, 20);
+        }
+        if (this._pers) QUEM.forEach((k, i) => { if (!this.naPag(i)) return; const l = doQuem(i), n = l.filter(x => !feitaE(x) && !fechadaE(x)).length; GRE.ui.button(b, this.quem(i), nomeOpp(l[0]) + (n ? " (" + n + ")" : ""), this._hover === "quem" + i || this._quem === i, false); }); b.outlineColor = "rgba(0,0,0,0.6)"; b.outlineWidth = 4;
+        const m = this.lista()[this._sel], c = carta(m), f = GRE.missaoFechada(m), x = 836, y = 92, w = 418;
+        ctx.fillStyle = "rgba(10,14,32,0.94)"; ctx.fillRect(x, y, w, 496); ctx.strokeStyle = GOLD; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, 494);
+        this.thumb(b, c, x + 14, y + 14, 150, 218, false);
+        b.fontSize = 22; b.textColor = GOLD; b.drawText(c ? GRE.ptName(c) : m.r, x + 176, y + 14, w - 188, 30);
+        b.fontSize = 15; b.textColor = "#cfd8ff";
+        if (c) { if (!GRE.K.isMonster(c)) b.drawText("Carta mágica", x + 176, y + 48, w - 188, 22); else b.drawText((m.pers ? "Monstro" : m.deus ? "Deus Egípcio (selo de ouro)" : c.type === "Effect Monster" ? "Ritual laranja (com efeito)" : "Ritual amarelo") + "  ·  " + "★".repeat(Math.min(c.level, 12)), x + 176, y + 48, w - 188, 22); if (GRE.K.isMonster(c)) b.drawText("ATK " + c.atk + "  /  DEF " + c.def, x + 176, y + 70, w - 188, 22); }
+        b.textColor = "#ffffff"; b.drawText("Oponente: " + nomeOpp(m), x + 176, y + 104, w - 188, 22);
+        b.drawText(m.pers ? "Vitórias: " + vitE(m) + "  ·  Sem perder vida: " + limpasE(m) : "Deck: " + m.deck, x + 176, y + 126, w - 188, 22);
+        b.textColor = GOLD; b.drawText("Condição: " + (m.puzzle ? "vencer neste turno" : m.pers ? m.v + " vitórias  ·  " + m.limpas + " sem perder vida" : GRE.missaoCondicao(m)), x + 176, y + 156, w - 188, 22);
+        b.textColor = "#cfd8ff"; b.drawText("Você tem: " + (c ? GRE.owned(c) : 0), x + 176, y + 182, w - 188, 22); if (maisE(m).length) { b.textColor = "#9dff9d"; b.drawText("Vem junto: " + maisE(m).map(q => GRE.ptName(q)).join(" + "), x + 176, y + 206, w - 188, 22); }
+        b.fontSize = 17; b.textColor = "#ffffff";
+        let line = "", ly = y + 248;
+        for (const wd of GRE.tr(m.txt || TXT_PREMIO[m.etapa].replace("{}", nomeOpp(m))).split(" ")) { if (line && b.measureTextWidth(line + wd) > w - 32) { b.drawText(line, x + 16, ly, w - 32, 24); ly += 24; line = ""; } line += wd + " "; }
+        b.drawText(line, x + 16, ly, w - 32, 24);
+        const ap = m.apoio && GRE.data.byName[m.apoio.toLowerCase()]; if (ap) { b.textColor = "#9dff9d"; b.drawText("Carta de apoio: " + GRE.ptName(ap), x + 16, ly + 40, w - 32, 24); b.fontSize = 15; b.textColor = "#cfd8ff"; b.drawText("Serve para qualquer deck.", x + 16, ly + 66, w - 32, 22); }
+        const pi = f === "Falta o ritual azul" && GRE.pistaRitual && GRE.pistaRitual(m.r); // pistas do capítulo Os Rituais Esquecidos
+        if (pi) { b.fontSize = 16; b.textColor = "#8fd0ff"; b.drawText(pi.loja, x + 16, y + 352, w - 32, 24); if (pi.quem.length) b.drawText("Quem usa: " + pi.quem.map(q => GRE.tr(q)).join(", "), x + 16, y + 376, w - 32, 24); }
+        const sp = magia(m);
+        if (sp) { b.fontSize = 15; b.textColor = "#9fc3ff"; b.drawText("Magia de ritual (versão azul): " + GRE.ptName(sp), x + 16, y + 412, w - 32, 22); b.fontSize = 13; b.textColor = "#aab4d8"; b.drawText("Na Loja ou na Biblioteca. A amarela é invocada sem ela.", x + 16, y + 434, w - 32, 20); }
+        b.fontSize = 14; b.textColor = "#aab4d8"; b.drawText(m.pers ? (m.puzzle ? "Sem Estrela Guardiã. Pode tentar quantas vezes quiser." : "Sem perder vida: terminar com 8000 de vida ou mais.") : m.deus ? "1ª vitória: a carta do deus. Precisa de 3 sacrifícios para invocar." : "1ª vitória: a carta e a magia de ritual. Depois: 30% de chance.", x + 16, y + 462, w - 32, 22);
+        if (this._msg) { b.fontSize = 15; b.textColor = "#ff9d9d"; b.drawText(this._msg, x, 664, w, 22, "right"); }
+        GRE.ui.button(b, this.btn(), f ? "Fechada: " + f : m.pers && !m.puzzle ? (feitaE(m) ? "✔ Prêmio retirado" : "Retirar prêmio") : m.puzzle ? "Jogar o puzzle" : "Desafiar", this._hover === "go", !!f || (m.pers && !m.puzzle && feitaE(m)));
+        if (this.paginas() > 1) { [0, 1].forEach(i => GRE.ui.button(b, this.seta(i), i ? "▶" : "◀", this._hover === "seta" + i, i ? this._pag >= this.paginas() - 1 : !this._pag)); b.fontSize = 18; b.textColor = "#ffffff"; b.drawText((this._pag + 1) + " / " + this.paginas(), 618, H() - 54, 82, 30, "center"); }
+        GRE.ui.button(b, this.back(), "Voltar", this._hover === "back", false);
+        b.baseTexture.update();
+    }
+}
+window.Scene_GREMissoes = Scene_GREMissoes;
+// botão "Missões" no menu principal e no menu do mapa, ao lado da Loja e da Biblioteca
+const _cartas = Scene_GREMenu.prototype.cartas;
+Scene_GREMenu.prototype.cartas = function() {
+    const l = _cartas.call(this); l[l.length - 1].push({ label: GRE.missoesNovas() ? "Missões (" + GRE.missoesNovas() + ")" : "Missões", go: () => SceneManager.push(Scene_GREMissoes) }); return l;
+};
+})();
