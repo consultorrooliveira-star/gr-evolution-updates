@@ -1,0 +1,112 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Duelo Livre: duelar até completar o deck do oponente
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js, depois do GRE_Aposta.js (não ligar na lista de plugins).
+ *
+ * Pedido do Roger (31/12/2026): no Duelo Livre, uma opção para duelar sozinho (Auto Battle), um duelo atrás do outro, até ter 3 cópias
+ * de cada carta do deck daquele duelista e a receita do deck. A carta ganha que passar de 3 cópias é vendida na hora (só a que acabou de
+ * vir: o que você já tinha não é mexido; deuses e partes do Exodia nunca são vendidos). Avisa quando a receita sai e quando completa.
+ * As chances de cada raridade são as mesmas de sempre; só a escolha dentro da raridade dá preferência ao que ainda não tem 3.
+ * Desligar o AUTO no meio do duelo ou tocar em Sair no fim para a sequência. Estado em GRE.cfg.completar.
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, D = Scene_GREDuel.prototype, P = Scene_GREPick.prototype, W = () => Graphics.width, H = () => Graphics.height, GOLD = "#e8c25a", ALVO = 3;
+const num = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const BTN = () => ({ x: 200, y: H() - 66, w: 540, h: 48 });
+
+// quanto falta: cartas com 3 cópias, cópias que faltam e a receita
+GRE.completarInfo = (key, deck) => {
+    const p = GRE.perfil, L = GRE.verdadeiras(key, deck), inf = GRE.receitaInfo(key, deck), semReceita = !inf || key === "yugi";
+    const copias = L.reduce((t, c) => t + Math.min(ALVO, GRE.owned(c)), 0), receita = semReceita || !!(p.receitas || {})[key + "|" + deck];
+    return { total: L.length, prontas: L.filter(c => GRE.owned(c) >= ALVO).length, copias, alvo: L.length * ALVO, receita, vit: (p.vitorias || {})[key + "|" + deck] || 0, precisa: inf ? inf.vitorias : 0, fim: receita && copias >= L.length * ALVO };
+};
+const ativo = () => { const c = GRE.cfg, m = c.completar; return m && c.livre && !c.missao && m.key === c.opp && m.deck === c.oppPhase ? m : null; };
+GRE.completarAtivo = ativo;
+const encerra = () => { const m = GRE.cfg.completar; if (m) { GRE._autoOn = !!m.autoAntes; GRE.cfg.completar = null; } };
+
+// ---------------------------------------------------------------- no duelo
+const _setup = D.setupDuel;
+D.setupDuel = function(...a) { const r = _setup.apply(this, a); if (GRE.cfg.completar && !ativo()) encerra(); if (ativo() && this._autoOk) { this.auto = true; GRE._autoOn = true; } return r; };
+const _finish = D.finish;
+D.finish = function(winner, reason) {
+    const primeira = !this.over; _finish.call(this, winner, reason); const m = ativo(), r = this._reward; if (!primeira || !m || !r || !GRE.perfil) return;
+    m.duelos++; if (winner === 0) m.vit++; this._completouAgora = [];
+    for (const k of r.cards) {
+        if (GRE.owned(k.data) > ALVO) { const v = GRE.venderSobra(k.data); if (v) { k.vendida = v; m.vendidas++; m.dp += v; } }
+        else if (GRE.owned(k.data) === ALVO && k.dele) this._completouAgora.push(GRE.ptName(k.data));
+    }
+    GRE.savePerfil(); this._completar = GRE.completarInfo(m.key, m.deck); this._receitaAgora = !!(r.receita && r.receita.nova);
+    this._espera = this._completar.fim ? -1 : this._receitaAgora ? 480 : 300;
+    if (this._completar.fim) SoundManager.playRecovery ? SoundManager.playRecovery() : SoundManager.playOk();
+    this.showReward();
+};
+const _show = D.showReward;
+D.showReward = function() { _show.call(this); if (this._completar) this.painelCompletar(); };
+D.painelCompletar = function() {
+    const m = ativo(), i = this._completar; if (!m) return;
+    const b = this._rewardSprite.bitmap, c = b.context, w = 820, h = 176, x = (W() - w) / 2, y = 12, cx = x + 20, cw = w - 40;
+    c.save(); const g = c.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, i.fim ? "rgba(100,62,6,0.98)" : "rgba(16,24,64,0.98)"); g.addColorStop(1, i.fim ? "rgba(40,16,70,0.98)" : "rgba(10,10,32,0.98)"); c.fillStyle = g; c.fillRect(x, y, w, h); c.restore();
+    c.strokeStyle = GOLD; c.lineWidth = 3; c.strokeRect(x + 1, y + 1, w - 2, h - 2); b.outlineWidth = 4;
+    b.fontBold = true; b.fontSize = 26; b.textColor = this._receitaAgora && !i.fim ? "#9dff9d" : GOLD;
+    b.drawText(i.fim ? "DECK COMPLETO! 3 de cada carta e a receita" : this._receitaAgora ? "RECEITA DO DECK OBTIDA!" : "Duelando até completar", cx, y + 8, cw, 34, "center"); b.fontBold = false;
+    const f = i.alvo ? i.copias / i.alvo : 1; c.fillStyle = "#1c2650"; c.fillRect(cx, y + 48, cw, 14); c.fillStyle = GOLD; c.fillRect(cx, y + 48, cw * f, 14);
+    b.fontSize = 18; b.textColor = "#ffffff"; b.drawText("Cartas com 3 cópias: " + i.prontas + " de " + i.total, cx, y + 68, cw / 2, 26, "left");
+    b.textColor = i.receita ? "#9dff9d" : "#ffd27a"; b.drawText(i.receita ? "Receita: conquistada" : "Receita: " + Math.min(i.vit, i.precisa) + " de " + i.precisa + " vitórias", cx + cw / 2, y + 68, cw / 2, 26, "right");
+    b.fontSize = 16; b.textColor = "#cfd8ff"; b.drawText("Duelos: " + m.duelos + "  ·  Vitórias: " + m.vit, cx, y + 96, cw / 2, 24, "left"); b.drawText("Repetidas vendidas: " + m.vendidas + "  (+" + num(m.dp) + " DP)", cx + cw / 2, y + 96, cw / 2, 24, "right");
+    const L = this._completouAgora || []; b.textColor = "#9dff9d"; if (L.length) b.drawText("Completou 3 de 3: " + L.join(", "), cx, y + 120, cw, 24, "center");
+    this._segEsp = this._espera > 0 ? Math.ceil(this._espera / 60) : 0; b.fontSize = 17; b.textColor = "#ffffff";
+    b.drawText(i.fim ? "Toque em Sair para escolher outro duelista." : this._espera > 0 && this.auto ? "Próximo duelo em " + this._segEsp + " s. Toque em Sair para parar." : "Parado. Toque em Revanche para continuar.", cx, y + 146, cw, 24, "center");
+    b.baseTexture.update();
+};
+const _upd = D.update;
+D.update = function() {
+    _upd.call(this); if (!this.over || !this._completar || !ativo() || SceneManager.isSceneChanging()) return;
+    if (this._completar.fim || !this.auto || this._espera <= 0) return;
+    if (--this._espera <= 0) { SceneManager.goto(Scene_GREDuel); return; }
+    if (Math.ceil(this._espera / 60) !== this._segEsp) this.painelSegundos();
+};
+D.painelSegundos = function() { // só a última linha: não redesenha as cartas a cada segundo
+    const b = this._rewardSprite.bitmap, c = b.context, w = 820, x = (W() - w) / 2 + 20; this._segEsp = Math.ceil(this._espera / 60);
+    c.fillStyle = "rgb(12,14,42)"; c.fillRect(x, 158, w - 40, 26); b.fontSize = 17; b.textColor = "#ffffff"; b.outlineWidth = 4;
+    b.drawText("Próximo duelo em " + this._segEsp + " s. Toque em Sair para parar.", x, 158, w - 40, 24, "center"); b.baseTexture.update();
+};
+const _term = D.terminate;
+D.terminate = function() { _term.call(this); if (!(SceneManager._nextScene instanceof Scene_GREDuel)) encerra(); };
+
+// ---------------------------------------------------------------- na tela do Duelo Livre
+const _start = P.startDuel;
+P.startDuel = function(opp, deck) {
+    encerra(); if (!GRE._completarOn) return _start.call(this, opp, deck);
+    const go = () => {
+        if (!GRE.isReady() || !GRE.data.decks[opp.key]) return setTimeout(go, 50);
+        this._go = false; const nao = t => { SoundManager.playBuzzer(); this._opp = null; this.say(t); };
+        if ((GRE.perfil.level || 1) < GRE.AUTO_LV_LIVRE) return nao("Duelar até completar abre no level " + GRE.AUTO_LV_LIVRE + ".");
+        const antes = { opp: GRE.cfg.opp, mapa: GRE.cfg.mapa }; Object.assign(GRE.cfg, { opp: opp.key, mapa: false }); const pode = GRE.autoPode(); Object.assign(GRE.cfg, antes);
+        if (!pode) return nao("Vença " + opp.personagem + " uma vez para liberar o automático.");
+        if (GRE.completarInfo(opp.key, deck).fim) return nao("Este deck já está completo: 3 de cada carta e a receita.");
+        GRE.cfg.completar = { key: opp.key, deck, duelos: 0, vit: 0, vendidas: 0, dp: 0, autoAntes: !!GRE._autoOn };
+        _start.call(this, opp, deck);
+    };
+    this._go = true; GRE.loadDeck(opp.key); go();
+};
+const naArea = r => TouchInput.x >= r.x && TouchInput.x < r.x + r.w && TouchInput.y >= r.y && TouchInput.y < r.y + r.h;
+const _updP = P.update;
+P.update = function() { if (this._pop) return _updP.call(this); // janelinha de apagar aberta
+    const em = naArea(BTN()); if (em !== this._hovComp) { this._hovComp = em; this._dirty = true; }
+    if (em && !this._go && !this._trocando && TouchInput.isReleased() && this._toqueAqui && !this._arrastou) { SoundManager.playOk(); GRE._completarOn = !GRE._completarOn; this._dirty = true; }
+    _updP.call(this);
+};
+const _drawP = P.draw;
+P.draw = function() {
+    _drawP.call(this); if (this._pop || this._trocando || !GRE.indice || !GRE.perfil || this._msg && this._opp) return;
+    const b = this._ui.bitmap, on = !!GRE._completarOn; GRE.ui.button(b, BTN(), on ? "✔ Duelar até completar: ligado" : "Duelar até completar: desligado", this._hovComp || on, false);
+    if (this._opp && on && GRE.data.decks[this._opp.key]) for (const it of this.deckRects()) { // progresso de cada deck
+        if (!GRE.data.decks[this._opp.key].decks[it.d] || (GRE.historiaAberto && !GRE.historiaAberto(this._opp.key, it.d))) continue; const i = GRE.completarInfo(this._opp.key, it.d); b.fontSize = 12; b.outlineWidth = 3; b.textColor = i.fim ? "#9dff9d" : "#ffe27a";
+        b.drawText(i.copias + " de " + i.alvo + " cópias" + (i.receita ? "  ·  receita ✔" : ""), it.r.x + 10, it.r.y + it.r.h - 17, it.r.w - 20, 15, "center");
+    }
+    b.baseTexture.update();
+};
+})();
