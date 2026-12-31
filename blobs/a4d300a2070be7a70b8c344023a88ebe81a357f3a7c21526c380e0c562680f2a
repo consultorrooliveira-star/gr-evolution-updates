@@ -1,0 +1,315 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Conta: login opcional por e-mail e senha para levar o progresso a outro aparelho (Roger, 31/12/2026)
+ * @base GRE_Duelo
+ *
+ * @help
+ * Carregado pelo GRE_Duelo.js. Firebase pela API REST (projeto ygo-gr-evolution, plano grátis).
+ * O jogo continua salvando no aparelho e funcionando sem internet; a nuvem guarda uma cópia inteira do progresso.
+ *
+ * Nuvem: contas/{uid} = { rev, partes, quando, resumo }  e  contas/{uid}/partes/p0, p1... = { rev, d }
+ *  - tudo sobe num pacote só (documents:commit), com a condição de a nuvem ainda ser a mesma da última vez:
+ *    ou entra tudo, ou nada. Se outro aparelho gravou no meio, vira "escolha".
+ * Regras: nunca apaga sozinho. Mudou só na nuvem -> baixa. Mudou só aqui -> sobe. Mudou nos dois -> a pessoa escolhe.
+ * Antes de trocar o progresso do aparelho, ele fica guardado em "gre_copia_antes" (botão "Desfazer a troca").
+ * A chave abaixo é pública por natureza (só identifica o projeto); quem protege os dados é o login com a regra do banco.
+ */
+(() => {
+"use strict";
+const GRE = window.GRE;
+const CHAVE = "AIzaSyDbNVVHxMPt0mfzpBm0sd_ZgXl2D7BOuRw", PROJ = "ygo-gr-evolution";
+const AUTH = "https://identitytoolkit.googleapis.com/v1/accounts:", TOKEN = "https://securetoken.googleapis.com/v1/token?key=" + CHAVE;
+const BANCO = "projects/" + PROJ + "/databases/(default)/documents", FS = "https://firestore.googleapis.com/v1/";
+const LS = "gre_conta", LS_TROCA = "gre_conta_trocando", COPIA = "gre_copia_antes", PEDACO = 900000, MAXIMO = 9000000;
+const W = () => Graphics.width, H = () => Graphics.height, GOLD = "#e8c25a";
+
+// ---------------------------------------------------------------- estado guardado no aparelho (fora dos saves)
+// { uid, email, refresh, base (updateTime da nuvem na última vez igual), hash (progresso daquela vez), tentou (rev enviada sem resposta), ultimoUid, quando }
+const ler = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } };
+let st = ler();
+const gravar = () => { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) { console.error("GRE conta", e); } };
+const C = (GRE.conta = { st: () => st, logado: () => !!st.uid, escolha: null, verificando: false, estado: "", TEMPO: 15000, LIMITE: 12000 });
+
+// ---------------------------------------------------------------- internet
+class Erro extends Error { constructor(cod, msg) { super(msg || cod); this.cod = cod; } }
+C.fetch = (...a) => window.fetch(...a);
+async function pedir(url, op) {
+    const ab = new AbortController(), t = setTimeout(() => ab.abort(), C.LIMITE); let r, j;
+    try { r = await C.fetch(url, Object.assign({ signal: ab.signal }, op)); j = await r.json().catch(() => ({})); }
+    catch (e) { throw new Erro("REDE"); } finally { clearTimeout(t); }
+    if (!r.ok) { const e = j.error || {}; throw new Erro(e.status === "NOT_FOUND" || r.status === 404 ? "NAO_TEM" : e.status === "FAILED_PRECONDITION" || e.status === "ALREADY_EXISTS" || e.status === "ABORTED" ? "MUDOU" : String(e.message || r.status).split(" ")[0]); }
+    return j;
+}
+const post = (url, corpo, h) => pedir(url, { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, h), body: JSON.stringify(corpo) });
+const MSG = {
+    REDE: "Sem internet agora. Tente de novo daqui a pouco.", EMAIL_EXISTS: "Este e-mail já tem conta. Toque em Entrar.",
+    INVALID_LOGIN_CREDENTIALS: "E-mail ou senha errados.", INVALID_PASSWORD: "E-mail ou senha errados.", EMAIL_NOT_FOUND: "E-mail ou senha errados.",
+    WEAK_PASSWORD: "A senha precisa de pelo menos 6 letras ou números.", MISSING_PASSWORD: "Digite a senha.", INVALID_EMAIL: "Este e-mail não parece certo.", MISSING_EMAIL: "Este e-mail não parece certo.",
+    TOO_MANY_ATTEMPTS_TRY_LATER: "Muitas tentativas. Espere alguns minutos.", USER_DISABLED: "Esta conta foi desligada.", SAIU: "Entre de novo com o e-mail e a senha.", GRANDE: "O progresso ficou grande demais para a nuvem.",
+};
+C.mensagem = e => MSG[e && e.cod] || "Não deu certo agora. O progresso continua salvo neste aparelho.";
+
+let idTok = null, idAte = 0;
+async function token() {
+    if (!st.refresh) throw new Erro("SAIU");
+    if (idTok && Date.now() < idAte) return idTok;
+    try {
+        const j = await pedir(TOKEN, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(st.refresh) });
+        idTok = j.id_token; idAte = Date.now() + (Number(j.expires_in || 3600) - 120) * 1000; st.refresh = j.refresh_token || st.refresh; gravar(); return idTok;
+    } catch (e) {
+        if (/TOKEN_EXPIRED|USER_NOT_FOUND|USER_DISABLED|INVALID_REFRESH_TOKEN/.test(e.cod)) { idTok = null; st.refresh = ""; gravar(); throw new Erro("SAIU"); } // a senha mudou em outro lugar: pede o login, sem perder nada
+        throw e;
+    }
+}
+const aut = async () => ({ Authorization: "Bearer " + (await token()) });
+
+// ---------------------------------------------------------------- o progresso do aparelho
+const _saveZip = StorageManager.saveZip, _remove = StorageManager.remove;
+let pend = Promise.resolve(), trocando = false;
+const FORA = n => n === "config" || n === COPIA;
+const segura = p => { const q = Promise.resolve(p); pend = Promise.all([pend, q.catch(() => 0)]); return q; };
+StorageManager.saveZip = function(n, z) {
+    if (trocando) return Promise.resolve(); // no meio da troca, ninguém grava por cima
+    if (!FORA(n) && n !== "gre_duelo_salvo") C.agendar();
+    return segura(_saveZip.call(this, n, z));
+};
+StorageManager.remove = function(n) { if (trocando) return Promise.resolve(); if (!FORA(n) && n !== "gre_duelo_salvo") C.agendar(); return segura(_remove.call(this, n)); };
+const pegar = async n => (StorageManager.isLocalMode() && !StorageManager.localFileExists(n) ? null : (await StorageManager.loadZip(n)) || null); // null = não existe; se não deu para ler, é erro (senão a nuvem perderia esse arquivo)
+const abrir = z => JsonEx.parse(pako.inflate(z, { to: "string" }));
+const hashDe = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36) + s.length.toString(36); };
+async function nomes() {
+    const l = ["gre_perfil", "gre_perfil_bak", "gre_campanhas", "gre_perfil_campanha_anterior", "gre_duelo_salvo", "global"];
+    const camp = await pegar("gre_campanhas"), glob = await pegar("global");
+    const ids = new Set(Object.keys(GRE.campanhas || {})); if (camp) Object.keys(abrir(camp) || {}).forEach(k => ids.add(k));
+    ids.forEach(i => l.push("gre_perfil_c" + i));
+    const fs = new Set(); for (const g of [DataManager._globalInfo, glob && abrir(glob)]) (g || []).forEach((x, i) => { if (x) fs.add(i); });
+    fs.forEach(i => l.push("file" + i));
+    return l;
+}
+function resumir(zs) { // o que a tela de escolha mostra
+    const p = abrir(zs.gre_perfil), camps = Object.keys(zs).filter(n => /^gre_perfil_c\d+$/.test(n)); let duelos = 0;
+    const conta = q => (q && q.wins || 0) + (q && q.losses || 0);
+    for (const n of camps) { const q = n === "gre_perfil_c" + p.campanha ? p : abrir(zs[n]); duelos += conta(q); } if (!camps.length || !p.campanha) duelos += conta(p);
+    return { nome: p.nome || "", level: p.level || 1, cartas: Object.values(p.cards || {}).reduce((a, b) => a + b, 0), dp: p.dp || 0, vitorias: p.wins || 0, duelos, campanhas: camps.length, saves: Object.keys(zs).filter(n => /^file\d+$/.test(n)).length };
+}
+async function foto() { // -> { txt, hash, resumo } do que está gravado agora
+    for (let k = 0; k < 3; k++) { const p = pend; await Promise.all([GRE._saving, GRE._regChain, p].map(x => Promise.resolve(x).catch(() => 0))); if (p === pend) break; }
+    const zs = {}; for (const n of await nomes()) { const z = await pegar(n); if (z) zs[n] = z; }
+    if (!zs.gre_perfil) throw new Erro("VAZIO");
+    const p = abrir(zs.gre_perfil); if (!p || !p.cards || !(p.level >= 1)) throw new Erro("VAZIO"); // perfil estragado nunca sobe
+    const o = {}; for (const n of Object.keys(zs).sort()) o[n] = btoa(zs[n]);
+    const txt = JSON.stringify(o); return { txt, hash: hashDe(txt), resumo: resumir(zs) };
+}
+const virgem = r => !r.duelos && !r.campanhas && !r.saves;
+
+async function trocar(txt) { // grava o progresso inteiro no aparelho (o de agora já está guardado em COPIA)
+    const o = JSON.parse(txt), zs = {}; for (const n of Object.keys(o)) { if (!/^(gre_[a-z_]+\d*|global|file\d+)$/.test(n) || FORA(n)) throw new Erro("ESTRAGADO"); zs[n] = atob(o[n]); abrir(zs[n]); }
+    const p = zs.gre_perfil && abrir(zs.gre_perfil); if (!p || !p.cards || !(p.level >= 1)) throw new Erro("ESTRAGADO"); // confere tudo antes de mexer em qualquer arquivo
+    const antes = await nomes(); localStorage.setItem(LS_TROCA, "1"); trocando = true;
+    for (const n of Object.keys(zs)) await _saveZip.call(StorageManager, n, zs[n]);
+    for (const n of antes) if (!zs[n]) await _remove.call(StorageManager, n);
+    localStorage.removeItem(LS_TROCA);
+}
+C.recarregar = () => { if (Utils.isNwjs()) chrome.runtime.reload(); else location.reload(); };
+const guardarCopia = async txt => { await _saveZip.call(StorageManager, COPIA, pako.deflate(txt, { to: "string", level: 1 })); if (pako.inflate((await pegar(COPIA)) || "", { to: "string" }) !== txt) throw new Erro("COPIA"); };
+async function lerCopia() { const z = await pegar(COPIA); return z ? pako.inflate(z, { to: "string" }) : null; }
+async function aplicar(txt, marca) { // guarda a cópia, troca, anota e reinicia o jogo
+    const atual = await foto(); await guardarCopia(atual.txt);
+    try { await trocar(txt); }
+    catch (e) { if (trocando) { await trocar(atual.txt); trocando = false; } throw e; } // falhou no meio: volta como estava
+    Object.assign(st, { copia: true }, marca || {}); gravar(); C.recarregar();
+}
+C.desfazer = async () => { const t = await lerCopia(); if (!t) throw new Erro("VAZIO"); await aplicar(t, { copia: true }); }; // a nuvem não muda; na volta o jogo compara os dois lados
+if (localStorage.getItem(LS_TROCA)) { // o jogo fechou no meio de uma troca: devolve o que havia antes
+    trocando = true;
+    const sistema = () => (window.$dataSystem && $dataSystem.advanced ? Promise.resolve() : new Promise(r => setTimeout(r, 50)).then(sistema)); // o nome dos arquivos depende dele
+    sistema().then(lerCopia).then(t => { if (t) return trocar(t); localStorage.removeItem(LS_TROCA); }).then(() => C.recarregar()).catch(e => console.error("GRE conta: não voltou a cópia", e)); // tenta de novo na próxima vez que abrir; até lá não grava nada por cima
+}
+
+// ---------------------------------------------------------------- nuvem
+const S = v => ({ stringValue: String(v) }), I = v => ({ integerValue: String(v) });
+async function meta() { // null = a conta ainda não tem progresso
+    let j; try { j = await pedir(FS + BANCO + "/contas/" + st.uid, { headers: await aut() }); } catch (e) { if (e.cod === "NAO_TEM") return null; throw e; }
+    const f = j.fields || {}; return { tempo: j.updateTime, rev: f.rev.stringValue, partes: Number(f.partes.integerValue), quando: Number(f.quando.integerValue), resumo: JSON.parse(f.resumo.stringValue) };
+}
+async function baixar(m) {
+    let txt = ""; const h = await aut();
+    for (let i = 0; i < m.partes; i++) { const j = await pedir(FS + BANCO + "/contas/" + st.uid + "/partes/p" + i, { headers: h }); if (j.fields.rev.stringValue !== m.rev) throw new Erro("MUDOU"); txt += j.fields.d.stringValue; }
+    if (hashDe(txt) !== m.rev.split("-")[1]) throw new Erro("ESTRAGADO");
+    return txt;
+}
+async function subir(f, m) { // m = como a nuvem está agora (null = vazia)
+    if (f.txt.length > MAXIMO) throw new Erro("GRANDE");
+    const rev = Date.now().toString(36) + "-" + f.hash, n = Math.ceil(f.txt.length / PEDACO), doc = BANCO + "/contas/" + st.uid, w = [], quando = Date.now();
+    for (let i = 0; i < n; i++) w.push({ update: { name: doc + "/partes/p" + i, fields: { rev: S(rev), d: S(f.txt.slice(i * PEDACO, (i + 1) * PEDACO)) } } });
+    for (let i = n; i < (m ? m.partes : 0); i++) w.push({ delete: doc + "/partes/p" + i });
+    w.push({ update: { name: doc, fields: { rev: S(rev), partes: I(n), quando: I(quando), resumo: S(JSON.stringify(f.resumo)) } }, currentDocument: m ? { updateTime: m.tempo } : { exists: false } });
+    st.tentou = rev; gravar();
+    const j = await post(FS + BANCO + ":commit", { writes: w }, await aut());
+    Object.assign(st, { base: j.writeResults[w.length - 1].updateTime, partes: n, hash: f.hash, tentou: "", quando, duelos: f.resumo.duelos }); gravar();
+}
+
+// Compara os dois lados. Devolve "igual", "subiu", "baixou" (o jogo reinicia) ou "escolha".
+let fila = Promise.resolve();
+C.sincronizar = op => (fila = fila.catch(() => 0).then(() => sincronizar(op || {})));
+async function sincronizar({ podeBaixar }) {
+    if (!st.uid || trocando) return "fora";
+    const pode = () => (typeof podeBaixar === "function" ? podeBaixar() : !!podeBaixar); // só troca o progresso quando ninguém está jogando
+    const trazer = async m => { if (!pode()) { C.estado = "espera"; return "espera"; } const t = await baixar(m); if (!pode()) { C.estado = "espera"; return "espera"; } await aplicar(t, { base: m.tempo, hash: m.rev.split("-")[1], tentou: "", quando: m.quando, duelos: m.resumo.duelos, ultimoUid: st.uid }); return "baixou"; };
+    C.estado = "indo";
+    try {
+        const m = await meta(), f = await foto();
+        if (m && st.tentou && m.rev === st.tentou) { Object.assign(st, { base: m.tempo, hash: m.rev.split("-")[1], tentou: "", quando: m.quando, duelos: m.resumo.duelos }); gravar(); } // tinha chegado, só a resposta se perdeu
+        if (m && m.rev.split("-")[1] === f.hash) { Object.assign(st, { base: m.tempo, hash: f.hash, quando: m.quando, duelos: m.resumo.duelos, ultimoUid: st.uid }); gravar(); C.escolha = null; C.estado = "ok"; return "igual"; }
+        const mudouAqui = f.hash !== st.hash, mudouLa = !m ? !!st.base : m.tempo !== st.base;
+        const precisa = () => { C.escolha = { aqui: f.resumo, la: m && m.resumo, quando: m && m.quando }; C.estado = "escolha"; return "escolha"; };
+        if (m && virgem(f.resumo) && !virgem(m.resumo)) return await trazer(m); // aparelho novo (ou que perdeu os dados): vem da nuvem
+        if (!m && !st.base && st.ultimoUid && st.ultimoUid !== st.uid && !virgem(f.resumo)) return precisa(); // outra pessoa entrou neste aparelho
+        if (mudouLa && !mudouAqui && m) return await trazer(m);
+        const vaziaLa = m && virgem(m.resumo) && !virgem(f.resumo); // a conta foi criada num aparelho sem jogo: não há o que escolher
+        if (!vaziaLa && (mudouLa || (m && f.resumo.duelos < m.resumo.duelos))) return precisa(); // mudou nos dois lados, ou aqui tem menos duelos do que a nuvem
+        await subir(f, m); st.ultimoUid = st.uid; gravar(); C.escolha = null; C.estado = "ok"; return "subiu";
+    } catch (e) {
+        if (e.cod === "MUDOU") { C.estado = "espera"; C.agendar(); return "espera"; }
+        C.estado = e.cod === "SAIU" ? "saiu" : "erro"; C.erro = e; if (e.cod === "REDE") C.agendar(60000); throw e;
+    }
+}
+C.escolher = lado => (fila = fila.catch(() => 0).then(async () => { // a escolha da pessoa
+    const m = await meta(), f = await foto();
+    if (lado === "aqui") {
+        if (m && m.rev.split("-")[1] !== f.hash) { let t = null; try { t = await baixar(m); } catch (e) { if (e.cod !== "ESTRAGADO") throw e; } if (t) { await guardarCopia(t); st.copia = true; gravar(); } } // o da nuvem fica guardado aqui, dá para desfazer
+        await subir(f, m); st.ultimoUid = st.uid; gravar(); C.escolha = null; C.estado = "ok"; return "subiu"; }
+    await aplicar(await baixar(m), { base: m.tempo, hash: m.rev.split("-")[1], tentou: "", quando: m.quando, duelos: m.resumo.duelos, ultimoUid: st.uid }); return "baixou";
+}));
+
+// ---------------------------------------------------------------- subir sozinho
+let relogio = null, quer = 0;
+C.agendar = ms => {
+    if (!st.uid || C.escolha || trocando) return;
+    const t = Date.now() + (ms || C.TEMPO); if (relogio && quer <= t) return; // várias gravações seguidas viram um envio só
+    clearTimeout(relogio); quer = t; relogio = setTimeout(() => { relogio = null; C.sincronizar().catch(() => 0); }, ms || C.TEMPO);
+};
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && relogio && st.uid) { clearTimeout(relogio); relogio = null; C.sincronizar().catch(() => 0); } });
+window.addEventListener("online", () => { if (st.uid && !C.escolha) C.agendar(2000); });
+
+// ---------------------------------------------------------------- entrar, criar, sair
+function entrou(j, email) {
+    const outro = st.ultimoUid || "", mesma = outro === j.localId;
+    st = { uid: j.localId, email: j.email || email, refresh: j.refreshToken, ultimoUid: outro, base: mesma ? st.base : "", hash: mesma ? st.hash : "", tentou: mesma ? st.tentou : "", quando: mesma ? st.quando : 0, copia: st.copia };
+    idTok = j.idToken; idAte = Date.now() + (Number(j.expiresIn || 3600) - 120) * 1000; C.escolha = null; gravar();
+}
+const lingua = () => ({ "X-Firebase-Locale": GRE.idioma === "pt" ? "pt_BR" : GRE.idioma || "pt_BR" });
+C.entrar = async (email, senha) => { entrou(await post(AUTH + "signInWithPassword?key=" + CHAVE, { email, password: senha, returnSecureToken: true }), email); return C.sincronizar({ podeBaixar: true }); };
+C.criar = async (email, senha) => { entrou(await post(AUTH + "signUp?key=" + CHAVE, { email, password: senha, returnSecureToken: true }), email); return C.sincronizar({ podeBaixar: true }); };
+C.esqueci = email => post(AUTH + "sendOobCode?key=" + CHAVE, { requestType: "PASSWORD_RESET", email }, lingua());
+C.sair = () => { clearTimeout(relogio); relogio = null; idTok = null; st = { ultimoUid: st.ultimoUid, base: st.base, hash: st.hash, tentou: st.tentou, quando: st.quando, copia: st.copia }; C.escolha = null; C.estado = ""; gravar(); }; // o progresso fica no aparelho
+
+// ---------------------------------------------------------------- título: confere a nuvem antes de deixar jogar (no máximo 8 s; sem internet, segue direto)
+const _start = Scene_Title.prototype.start;
+Scene_Title.prototype.start = function() {
+    _start.call(this); if (!st.uid || !st.refresh) return;
+    if (C.escolha) return;
+    C.verificando = true; const solta = setTimeout(() => { C.verificando = false; this._dirty = true; }, 8000);
+    const pronto = () => (GRE.perfil && GRE.isReady() ? Promise.resolve(GRE._campsPronto) : new Promise(r => setTimeout(r, 100)).then(pronto));
+    pronto().then(() => C.sincronizar({ podeBaixar: () => C.verificando && SceneManager._scene === this && !SceneManager.isSceneChanging() })).catch(() => 0).then(r => {
+        if (r === "baixou") return; // reiniciando
+        clearTimeout(solta); C.verificando = false; this._dirty = true;
+        if (r === "escolha" && SceneManager._scene === this && !SceneManager.isSceneChanging()) SceneManager.push(Scene_GREConta);
+    });
+};
+
+// ---------------------------------------------------------------- tela
+const inR = (x, y, r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+const quandoTxt = ms => { const d = new Date(ms), z = n => String(n).padStart(2, "0"); return z(d.getDate()) + "/" + z(d.getMonth() + 1) + "/" + d.getFullYear() + "  " + z(d.getHours()) + ":" + z(d.getMinutes()); };
+class Scene_GREConta extends Scene_Base {
+    create() {
+        super.create(); const bg = new Sprite(new Bitmap(W(), H())); GRE.ui.paintBackground(bg.bitmap); this.addChild(bg);
+        this._ui = new Sprite(new Bitmap(W(), H())); this.addChild(this._ui);
+        this._email = st.email || ""; this._senha = ""; this._ver = false; this._msg = null; this._ocupado = ""; this._confirma = null; this._hov = -1;
+        const x = W() / 2 - 260, cx = (y, v, dica, muda, tipo) => { const c = new GRE.Caixa({ x, y, w: 520, h: 50 }, v, GRE.tr(dica), muda, null); c.el.type = tipo; c.el.maxLength = 100; c.el.autocapitalize = "none"; return c; };
+        this._c1 = cx(128, this._email, "E-mail", v => { this._email = v.trim(); this._msg = null; this._dirty = true; }, "email");
+        this._c2 = cx(192, "", "Senha (6 ou mais)", v => { this._senha = v; this._msg = null; this._dirty = true; }, "password");
+        this.montar();
+    }
+    modo() { return this._ocupado ? "ocupado" : this._confirma ? "confirma" : st.uid && st.refresh ? (C.escolha ? "escolha" : "dentro") : "fora"; }
+    montar() {
+        const M = this.modo(), m = W() / 2, b = (l, x, y, w, go, off) => ({ l, r: { x, y, w, h: 56 }, go, off }); this._modo = M;
+        const volta = { l: "Voltar", r: { x: 30, y: H() - 70, w: 170, h: 46 }, volta: true, go: () => SceneManager.pop() };
+        const pode = this._email.includes("@") && this._senha.length >= 1;
+        if (M === "fora") this._b = [b(this._ver ? "Esconder senha" : "Mostrar senha", m + 276, 189, 190, () => { this._ver = !this._ver; this._c2.el.type = this._ver ? "text" : "password"; }),
+            b("Entrar", m - 260, 262, 252, () => this.fazer("Entrando...", () => C.entrar(this._email, this._senha)), !pode), b("Criar conta", m + 8, 262, 252, () => this.pedirCriar(), !pode),
+            b("Esqueci a senha", m - 260, 328, 520, () => this.esqueci(), !this._email.includes("@")), volta];
+        else if (M === "confirma") this._b = this._confirma.b;
+        else if (M === "dentro") {
+            this._b = [b("Sincronizar agora", m - 260, 300, 520, () => this.fazer("Sincronizando...", () => C.sincronizar({ podeBaixar: true }))), b("Sair da conta", m - 260, 368, 520, () => this.sair())];
+            if (st.copia) this._b.push(b("Desfazer a última troca", m - 260, 436, 520, () => this.perguntar(["Voltar ao progresso que estava neste aparelho antes da última troca?", "O de agora fica guardado no lugar dele."], "Sim, voltar", () => this.fazer("Trocando...", () => C.desfazer()))));
+            this._b.push(volta);
+        } else if (M === "escolha") {
+            const e = C.escolha; this._b = [b("Usar o deste aparelho", m - 470, 500, 440, () => this.escolher("aqui"))];
+            this._b.push(e.la ? b("Usar o da nuvem", m + 30, 500, 440, () => this.escolher("la")) : b("Sair da conta", m + 30, 500, 440, () => { C.sair(); }));
+            this._b.push(volta);
+        } else this._b = [];
+        const v = M === "fora"; this._c1.show(v); this._c2.show(v); this._dirty = true;
+    }
+    perguntar(linhas, sim, go) {
+        const m = W() / 2; this._confirma = { linhas, b: [{ l: sim, r: { x: m - 260, y: 330, w: 252, h: 56 }, go: () => { this._confirma = null; go(); } }, { l: "Cancelar", r: { x: m + 8, y: 330, w: 252, h: 56 }, volta: true, go: () => { this._confirma = null; } }] };
+    }
+    pedirCriar() {
+        if (this._senha.length < 6) { this.erro({ cod: "WEAK_PASSWORD" }); return; }
+        this.perguntar(["Confira o e-mail:", this._email, "É por ele que você recupera a senha."], "Está certo, criar", () => this.fazer("Criando a conta...", () => C.criar(this._email, this._senha)));
+    }
+    escolher(lado) {
+        this.perguntar(lado === "aqui" ? ["Mandar para a nuvem o progresso deste aparelho?", "O da nuvem fica guardado aqui e dá para desfazer."] : ["Trazer o progresso da nuvem para este aparelho?", "O que está aqui fica guardado e dá para desfazer."], "Sim, usar este", () => this.fazer("Sincronizando...", () => C.escolher(lado)));
+    }
+    sair() { this.perguntar(["Sair da conta neste aparelho?", "O progresso continua aqui, só para de ir para a nuvem."], "Sair da conta", () => this.fazer("Sincronizando...", () => C.sincronizar().catch(() => 0).then(() => C.sair()))); }
+    esqueci() { this.fazer("Enviando...", () => C.esqueci(this._email).then(() => "email")); }
+    erro(e) { SoundManager.playBuzzer(); this._msg = { t: C.mensagem(e), ruim: true }; this._dirty = true; }
+    fazer(txt, f) {
+        this._ocupado = txt; this._msg = null; this.montar();
+        f().then(r => { this._ocupado = ""; if (r === "baixou") { this._ocupado = "Pronto! Abrindo o jogo de novo..."; return; }
+            this._msg = r === "email" ? { t: "Se este e-mail tiver conta, chega uma mensagem para trocar a senha. Olhe também o spam." } : r === "subiu" || r === "igual" ? { t: "Progresso guardado na nuvem." } : null; if (r === "subiu" || r === "igual") this.limpaSenha(); },
+        e => { this._ocupado = ""; this.erro(e); }).then(() => { if (!this._morta) this.montar(); });
+    }
+    limpaSenha() { this._senha = ""; this._c2.el.value = ""; }
+    terminate() { super.terminate(); this._morta = true; this._c1.remove(); this._c2.remove(); }
+    update() {
+        super.update(); if (this._morta) return; this._c1.update(); this._c2.update(); if (this.modo() !== this._modo || this._dirty) this.montar();
+        const h = this._b.findIndex(q => inR(TouchInput.x, TouchInput.y, q.r)); if (h !== this._hov) { this._hov = h; this._dirty = true; }
+        if (!SceneManager.isSceneChanging() && !this._ocupado) {
+            const v = this._b.find(q => q.volta);
+            if (v && (Input.isTriggered("cancel") || TouchInput.isCancelled())) { SoundManager.playCancel(); v.go(); this._dirty = true; }
+            else if (TouchInput.isTriggered() && h >= 0) { const q = this._b[h]; if (q.off) SoundManager.playBuzzer(); else { q.volta ? SoundManager.playCancel() : SoundManager.playOk(); this._c1.el.blur(); this._c2.el.blur(); q.go(); } this._dirty = true; }
+        }
+        if (this._dirty) { this.montar(); this._dirty = false; this.desenhar(); }
+    }
+    desenhar() {
+        const b = this._ui.bitmap, M = this._modo, c = b.context; b.clear(); b.fontFace = $gameSystem ? $gameSystem.mainFontFace() : "rm-main"; b.outlineWidth = 5; b.outlineColor = "rgba(0,0,0,0.85)";
+        const t = (s, y, n, cor) => { b.fontSize = n || 20; b.textColor = cor || "#ffffff"; b.drawText(s, 40, y, W() - 80, (n || 20) + 14, "center"); };
+        b.fontBold = true; t(M === "escolha" ? "Qual progresso você quer usar?" : "Conta", 24, 36, GOLD); b.fontBold = false;
+        if (M === "fora") {
+            t(st.uid ? "Entre de novo com o e-mail e a senha." : "Entre com a mesma conta em outro celular e continue de onde parou. É opcional.", 78, 19, "#cfd8ff");
+            t("O jogo guarda na nuvem só o seu e-mail e o seu progresso. Sem internet, ele funciona igual.", 470, 17, "#a9b8e0");
+        } else if (M === "confirma") this._confirma.linhas.forEach((l, i) => t(l, 150 + i * 46, i === 1 && this._confirma.linhas.length === 3 ? 28 : 22, i === 1 && this._confirma.linhas.length === 3 ? GOLD : "#ffffff"));
+        else if (M === "ocupado") t(this._ocupado, 300, 26);
+        else if (M === "dentro") {
+            t(st.email, 110, 28, GOLD);
+            t(st.quando ? "Último envio para a nuvem:" : "Ainda não foi para a nuvem.", 166, 19, "#cfd8ff"); if (st.quando) t(quandoTxt(st.quando), 196, 22);
+            t("O jogo guarda sozinho: no aparelho na hora, e na nuvem um pouco depois.", 240, 17, "#a9b8e0");
+        } else if (M === "escolha") {
+            const e = C.escolha; t(e.la ? "O progresso mudou neste aparelho e também na nuvem. Nada foi apagado." : "Esta conta ainda não tem progresso, e o deste aparelho era de outra conta.", 78, 19, "#cfd8ff");
+            [[W() / 2 - 470, "Neste aparelho", e.aqui], [W() / 2 + 30, "Na nuvem", e.la]].forEach(([x, nome, r], i) => {
+                c.fillStyle = "rgba(10,14,32,0.9)"; c.fillRect(x, 130, 440, 350); c.strokeStyle = GOLD; c.lineWidth = 2; c.strokeRect(x + 1, 131, 438, 348);
+                b.fontSize = 26; b.fontBold = true; b.textColor = GOLD; b.drawText(nome, x, 142, 440, 38, "center"); b.fontBold = false; b.fontSize = 21; b.textColor = "#ffffff";
+                const l = r ? [["Nome", r.nome || "-"], ["Level", r.level], ["Cartas", r.cartas], ["DP", r.dp], ["Vitórias", r.vitorias], ["Duelos", r.duelos], ["Campanhas", r.campanhas]] : [["Conta vazia", ""]];
+                l.forEach(([k, v], n) => { b.textColor = "#cfd8ff"; b.drawText(k, x + 40, 192 + n * 34, 180, 32, "left"); b.textColor = "#ffffff"; b.drawText(String(v), x + 200, 192 + n * 34, 200, 32, "right"); });
+                b.fontSize = 17; b.textColor = "#a9b8e0"; if (r) b.drawText(i ? quandoTxt(e.quando) : "Agora", x, 438, 440, 30, "center");
+            });
+        }
+        this._b.forEach((q, i) => GRE.ui.button(b, q.r, q.l, i === this._hov && !q.off, q.off));
+        if (this._msg && M !== "ocupado" && M !== "confirma") t(this._msg.t, M === "escolha" ? 572 : M === "dentro" ? 520 : 410, 20, this._msg.ruim ? "#ffb070" : "#9dff9d");
+        b.baseTexture.update();
+    }
+}
+window.Scene_GREConta = Scene_GREConta;
+C._teste = { foto, trocar, ler: () => (st = ler()), destravar: () => { trocando = false; idTok = null; } }; // testes/conta.js
+})();
