@@ -1,0 +1,55 @@
+/*:
+ * @target MZ
+ * @plugindesc GR Evolution - Praça dos Duelistas de cada era e barraquinha de cartas
+ *
+ * @help
+ * Roger (31/12): a Praça muda com a era da campanha (Atem, Yugi ou GX) e a loja virou uma barraquinha.
+ * O mapa continua sendo o Map001; os desenhos vêm de data/gre/pracas.json (GR_EVOLUTION\gerar_pracas.py).
+ * Se o arquivo não carregar, aparece a praça de antes, com a vendedora no lugar antigo.
+ */
+(() => {
+"use strict";
+const GRE = window.GRE;
+let pracas = null;
+const x = new XMLHttpRequest(); x.open("GET", "data/gre/pracas.json"); x.overrideMimeType("application/json");
+let pronto = false;
+x.onload = () => { try { pracas = JSON.parse(x.responseText); } catch (e) { console.warn("pracas.json", e); } pronto = true; };
+x.onerror = () => { pronto = true; }; x.send();
+
+// era da campanha (capítulo em que o jogador está). Não olha o mapa de antes: quem volta de um lugar antigo vê a praça da era de agora.
+GRE.eraPraca = () => {
+    const caps = GRE.caps || [], c = (GRE.temaTitulo && caps.find(k => k.id === GRE.temaTitulo())) || caps[caps.length - 1], e = c ? c.era : "";
+    return /GX/.test(e) ? "gx" : /Yugi/.test(e) ? "yugi" : "atem";
+};
+const abrirLoja = [{ code: 355, indent: 0, parameters: ["SceneManager.push(Scene_GRELoja);"] }, { code: 0, indent: 0, parameters: [] }];
+const montar = era => {
+    const p = pracas && pracas[era], m = $dataMap; if (!p || !m || m._praca) return; m._praca = era;
+    Object.assign(m, { width: p.w, height: p.h, data: p.data.slice(), tilesetId: p.ts, bgm: Object.assign({}, m.bgm, { name: p.bgm }) });
+    for (const e of m.events) if (e && p.pos[e.name]) { e.x = p.pos[e.name][0]; e.y = p.pos[e.name][1]; }
+    const v = m.events.find(e => e && e.name === "Loja de Cartas"); if (!v) return;
+    for (const g of v.pages) g.image = Object.assign({}, g.image, { characterName: p.vendedor, characterIndex: 0, direction: 2 });
+    const [bx, by] = p.pos.Barraca; // o balcão ocupa 3 quadrados: o do meio tem o desenho, os outros só impedem a passagem. Todos abrem a loja
+    for (const dx of [-1, 0, 1]) {
+        const g = JSON.parse(JSON.stringify(v.pages[0])), id = m.events.length;
+        Object.assign(g, { list: abrirLoja, directionFix: true, walkAnime: false, stepAnime: false, moveType: 0, priorityType: 1, through: false, trigger: 0, image: { tileId: 0, characterName: dx ? "" : "!$Barraca_" + p.barraca, characterIndex: 0, direction: 2, pattern: 1 } });
+        m.events.push({ id, name: "Barraca", note: "", meta: {}, pages: [g], x: bx + dx, y: by });
+    }
+};
+const _loaded = DataManager.isMapLoaded;
+DataManager.isMapLoaded = function() {
+    const r = _loaded.call(this); if (!r) return r;
+    const id = $gamePlayer && $gamePlayer.isTransferring() ? $gamePlayer.newMapId() : $gameMap ? $gameMap.mapId() : 0;
+    if (id !== $dataSystem.startMapId) return r; if (!pronto) return false;
+    montar(GRE.eraPraca()); return r;
+};
+// a era virou (ou o save é de antes desta versão) e o jogador está na Praça: monta de novo e volta para a entrada
+const _start = Scene_Map.prototype.start;
+Scene_Map.prototype.start = function() {
+    _start.call(this);
+    if (!$dataMap || !$dataMap._praca || $gameMap.mapId() !== $dataSystem.startMapId) return;
+    if ($gameMap._gresPraca === undefined) $gameMap._gresPraca = null;
+    if ($gameMap._gresPraca !== $dataMap._praca && !$gamePlayer.isTransferring()) { $gamePlayer.reserveTransfer($dataSystem.startMapId, 15, 11, 2, 2); $gamePlayer.requestMapReload(); }
+};
+const _setup = Game_Map.prototype.setup;
+Game_Map.prototype.setup = function(id) { _setup.call(this, id); this._gresPraca = $dataMap && id === $dataSystem.startMapId ? $dataMap._praca || null : null; };
+})();
