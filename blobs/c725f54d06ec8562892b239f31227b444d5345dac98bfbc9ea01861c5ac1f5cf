@@ -1,0 +1,39 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Aviso de atualização nova durante o jogo
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js (não ligar na lista de plugins).
+ *
+ * Pedido do Roger (01/01/2027): avisar que saiu atualização enquanto a pessoa joga. Quem baixa é o aplicativo do celular, e só ao abrir; por
+ * isso o aviso pede para fechar o jogo e abrir de novo. Não pausa nem atrapalha o duelo: uma faixa no alto que some sozinha ou com um toque.
+ * data/gre/versao.json = versão deste jogo; versao.json do repositório de atualizações = a que está no ar (os dois feitos por android/gerar.py update).
+ * Só no celular (endereço gre.local). Primeira consulta 1 min depois de abrir, depois a cada 10 min e ao voltar para o jogo; o aviso repete a cada 30 min.
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, MIN = 60000, URL_ = "https://raw.githubusercontent.com/consultorrooliveira-star/gr-evolution-updates/main/versao.json";
+const A = GRE.aviso = { url: URL_, ligado: location.hostname === "gre.local", minha: 0, nova: null, ultima: 0, mostrado: 0 };
+const ler = async (url, ms) => { const ab = new AbortController(), t = setTimeout(() => ab.abort(), ms); try { const r = await fetch(url, { signal: ab.signal, cache: "no-store" }); return r.ok ? await r.json() : null; } catch (e) { return null; /* sem internet: joga normal */ } finally { clearTimeout(t); } };
+const num = o => (o && Number.isInteger(o.version) ? o.version : 0);
+A.consultar = async () => {
+    if (!A.ligado || A._indo) return false; A._indo = true; A.ultima = Date.now();
+    try {
+        if (!A.minha) A.minha = num(await ler("data/gre/versao.json", 8000)); if (!A.minha) return false;
+        if (!A.nova) { const n = num(await ler(A.url + "?t=" + Date.now(), 12000)); if (n > A.minha) A.nova = n; }
+        if (A.nova && Date.now() - A.mostrado >= 30 * MIN) { A.mostrar(); return true; } return false;
+    } finally { A._indo = false; }
+};
+A.fechar = () => { const d = A._div; A._div = null; clearTimeout(A._t); if (!d) return; d.style.transform = "translate(-50%,-130%)"; setTimeout(() => d.remove(), 400); };
+A.mostrar = () => {
+    A.fechar(); A.mostrado = Date.now(); const d = A._div = document.createElement("div"), tr = GRE.tr || (s => s), linha = (t, css) => { const p = document.createElement("div"); p.textContent = tr(t); p.style.cssText = css; d.appendChild(p); };
+    d.id = "greAviso"; d.style.cssText = "position:fixed;left:50%;top:8px;transform:translate(-50%,-130%);transition:transform .35s ease-out;z-index:50;max-width:min(92vw,620px);box-sizing:border-box;padding:10px 20px;text-align:center;border:2px solid #e8c25a;border-radius:12px;background:linear-gradient(120deg,rgba(28,18,70,.97),rgba(72,22,84,.97));box-shadow:0 6px 24px rgba(0,0,0,.6);font-family:rmmz-mainfont,sans-serif;cursor:pointer;user-select:none";
+    linha("Nova atualização disponível!", "font-size:clamp(14px,2.6vh + 4px,22px);font-weight:bold;color:#ffd84a"); linha("Se quiser atualizar agora, saia do jogo e entre novamente.", "font-size:clamp(12px,2vh + 3px,17px);color:#fff;margin-top:2px");
+    for (const ev of ["mousedown", "touchstart", "pointerdown", "touchend", "mouseup"]) d.addEventListener(ev, e => { e.stopPropagation(); if (ev === "mousedown" || ev === "touchstart") { e.preventDefault(); A.fechar(); } }, { passive: false }); // o toque no aviso não vale no jogo
+    document.body.appendChild(d); d.getBoundingClientRect(); d.style.transform = "translate(-50%,0)"; if (window.SoundManager && window.$dataSystem) SoundManager.playSave(); A._t = setTimeout(A.fechar, 12000);
+};
+if (A.ligado) {
+    setTimeout(A.consultar, MIN); setInterval(A.consultar, 10 * MIN);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && A.ultima && Date.now() - A.ultima > 5 * MIN) A.consultar(); });
+}
+})();

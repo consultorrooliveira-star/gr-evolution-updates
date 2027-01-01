@@ -1,0 +1,180 @@
+/*:
+ * @target MZ
+ * @plugindesc GR Evolution - deck do Dragão do Trovão e o Dragão do Caos Levianeiro (carregado pelo GRE_Duelo)
+ * @author Roger e Gustavo
+ *
+ * Pedido do Roger (31/12): efeitos do texto oficial. O Link (Thunderstormech) ficou de fora.
+ * s.trovMaoT = turno em que o efeito de um monstro Trovão foi ativado na mão (Colosso e Senhordragão pedem isso).
+ * ARTES: cartas com mais de uma arte. No duelo as cópias se alternam; no editor, "Outra arte" escolhe qual vem primeiro (perfil.arte).
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, K = GRE.K, H = K.h;
+const { SPELLS, TRAPS, EFX, nm, uniq, byAtk, shuffle, isFusion, atkOf, defOf, efx, faceUpField } = K;
+const { N, mon, lvl, free, sorted, weakFirst, revivable, ate, noTrib } = H;
+const TD = c => !!c && !!c.data && /thunder dragon/i.test(c.data.name), TDm = c => mon(c) && TD(c), TR = c => mon(c) && c.data.race === "Thunder";
+const is = n => c => nm(c) === n, up = c => c.faceUp, spl = d => d.spl.filter(Boolean);
+const COLOSSO = "thunder dragon colossus", TITA = "thunder dragon titan", SENHOR = "thunder dragonlord", DUO = "thunder dragonduo", FUSAO = "thunder dragon fusion", DESCARGA = "thunder dragon discharge";
+const livre = (s, d, k) => d["trv_" + k + "T"] !== s.turn, usa = (s, d, k) => { d["trv_" + k + "T"] = s.turn; };
+const pick = (s, d, l, title, fn, kind) => (l.length ? s.choose(d, kind ? l : uniq(sorted(l)), title, fn, kind) : null);
+const talvez = (s, d, l, title, fn) => (l.length ? ate(s, d, uniq(l), 1, title, g => (g[0] ? fn(g[0]) : null)) : null); // escolha que o jogador pode recusar
+const pega = (s, d, x) => { const dk = x.zone === "deck"; s.take(d, x); if (dk) shuffle(d.deck); return x.zone === "hand" ? N(x) + " foi para a mão" : null; };
+// efeito de quem foi material: espera a fusão chegar ao campo
+const adia = (s, c, z, fn) => {
+    const roda = () => { const era = s._src; s._src = c; try { return c.zone === z ? fn() : null; } finally { s._src = era; } };
+    if (!s._fuseCards.length) return roda();
+    const ve = () => { if (s._fuseCards.length || s._mode === "slot") { s._queue.splice(1, 0, ve); return 1; } s.fx(roda()); return 0; };
+    s._queue.push(ve); return null; };
+// "se este card for banido ou enviado do campo para o Cemitério" (1 efeito por turno, somando com o da mão)
+const saiu = (k, fn) => ({ toGy: (s, c, d, o, i) => (i.from === "mon" && livre(s, d, k) ? adia(s, c, "gy", () => (livre(s, d, k) ? fn(s, c, d, o) : null)) : null),
+    banished: (s, c, d, o) => (livre(s, d, k) ? adia(s, c, "ban", () => (livre(s, d, k) ? fn(s, c, d, o) : null)) : null) });
+const gatilho = (s, d, c) => mon(c) && livre(s, d, { "thunder dragondark": "dark", "thunder dragonroar": "roar", "thunder dragonmatrix": "matrix", "thunder dragonhawk": "hawk" }[nm(c)] || "-") && /^thunder dragon(dark|roar|matrix)$/.test(nm(c));
+// quem banir do cemitério: primeiro os que ganham efeito ao serem banidos, depois os mais fracos
+const paraBanir = (s, d, l) => [...l].sort((a, b) => gatilho(s, d, b) - gatilho(s, d, a) || (a.data.atk || 0) - (b.data.atk || 0));
+const LUZ = c => mon(c) && K.temAttr(c, "LIGHT"), TREVAS = c => mon(c) && K.temAttr(c, "DARK");
+const campo = (d, o) => [...byAtk(o.monsters()), ...spl(o), ...weakFirst(d.monsters()), ...spl(d)];
+const temTita = d => d.monsters().some(x => up(x) && is(TITA)(x) && efx(x));
+
+// ================================================================ monstros do deck principal
+const escuroPode = (s, d, c) => livre(s, d, "dark") && d.deck.some(is("thunder dragondark"));
+const escuroVai = (s, c, d) => { usa(s, d, "dark"); s.discard(c, false); const x = d.deck.find(is("thunder dragondark")); return x ? pega(s, d, x) : null; };
+const matrizAlvos = d => d.monsters().filter(x => up(x) && TR(x));
+const matrizVai = (s, c, d, pref) => { usa(s, d, "matrix"); s.discard(c, false); const l = byAtk(matrizAlvos(d)); if (pref && l.includes(pref)) { l.splice(l.indexOf(pref), 1); l.unshift(pref); }
+    return pick(s, d, l, "Matrizdragão: escolha 1 monstro Trovão", t => { s.buff(t, { atk: 500 }); return N(t) + " +500 de ATK"; }, "field"); };
+const aguia = d => [...d.gy, ...d.ban].filter(x => TDm(x) && !is("thunder dragonhawk")(x) && revivable(x) && (x.zone !== "ban" || x.faceUp));
+const rugido = d => [...d.gy, ...d.ban].filter(x => TD(x) && !isFusion(x.data) && !is("thunder dragonroar")(x));
+const doDeck = d => d.deck.filter(x => TDm(x) && !isFusion(x.data) && !(EFX[nm(x)] || {}).noNormal);
+
+Object.assign(EFX, {
+"thunder dragondark": { ...saiu("dark", (s, c, d) => talvez(s, d, ordemBusca(s, d, d.deck.filter(x => TD(x) && !is("thunder dragondark")(x))), "Negrodragão: pegue 1 carta Dragão do Trovão", x => { usa(s, d, "dark"); return pega(s, d, x); })),
+    hand: { label: "Descartar: pegar outro Negrodragão do Trovão", can: (s, c, d) => escuroPode(s, d, c), ai: () => true, run: (s, c, d) => escuroVai(s, c, d) },
+    quick: { from: "hand", on: ["attack", "summon", "spell", "trap", "act"], ai: (s, d, o) => !temTita(d) || campo(d, o).some(x => x.owner === o.idx),
+        can: (s, d, o, c) => escuroPode(s, d, c) && (temTita(d) || /^(attack|summon)$/.test(s._rt || "")), run: (s, d, o, c) => { s.fx(escuroVai(s, c, d)); return {}; } } },
+"thunder dragonmatrix": { ...saiu("matrix", (s, c, d) => talvez(s, d, d.deck.filter(is("thunder dragonmatrix")), "Matrizdragão: pegue outra do deck", x => { usa(s, d, "matrix"); return pega(s, d, x); })),
+    hand: { label: "Descartar: +500 de ATK em 1 monstro Trovão", can: (s, c, d) => livre(s, d, "matrix") && matrizAlvos(d).length > 0, ai: (s, c, d) => s.turn > 1 && s.phase === "main1", run: (s, c, d) => matrizVai(s, c, d) },
+    quick: { from: "hand", on: ["attack"], can: (s, d, o, c) => livre(s, d, "matrix") && matrizAlvos(d).length > 0,
+        ai: (s, d, o, c, ctx) => { const t = ctx && ctx.t; return !!t && t.owner === d.idx && TR(t) && up(t) && t.pos === "atk" && atkOf(t) <= atkOf(ctx.c) && atkOf(t) + 500 >= atkOf(ctx.c); },
+        run: (s, d, o, c, ctx) => { s.fx(matrizVai(s, c, d, ctx && ctx.t)); return {}; } } },
+"thunder dragonhawk": { ...saiu("hawk", (s, c, d) => (s.bot(d) || !d.hand.length ? null : ate(s, d, [...d.hand], d.hand.length, "Águiadragão: troque cartas da mão", l => { if (!l.length) return null; usa(s, d, "hawk"); const n = l.length; for (const x of l) s.toDeck(x); shuffle(d.deck); s.drawN(d, n); return "Trocou " + n + " carta(s) da mão"; }))),
+    hand: { label: "Descartar: invocar 1 Dragão do Trovão banido ou do cemitério", can: (s, c, d) => livre(s, d, "hawk") && free(d) && aguia(d).some(x => !s.noSpec(d, x) && (x.zone !== "gy" || !s.gyLocked())), ai: (s, c, d) => aguia(d).some(x => (x.data.atk || 0) >= 1600),
+        run: (s, c, d) => { usa(s, d, "hawk"); const l = aguia(d).filter(x => !s.noSpec(d, x)); s.discard(c, false); return pick(s, d, l, "Águiadragão: escolha quem volta", x => (s.bring(d, x) ? N(x) + " entrou em campo" : null)); } } },
+"thunder dragonroar": { ...saiu("roar", (s, c, d) => (free(d) ? talvez(s, d, sorted(doDeck(d).filter(x => !s.noSpec(d, x))), "Rugidodragão: invoque 1 Dragão do Trovão do deck", x => { if (!s.bring(d, x, { pos: "def" })) return null; usa(s, d, "roar"); shuffle(d.deck); x.handEnd = s.turn; return N(x) + " entrou em campo"; }) : null)),
+    hand: { label: "Descartar: pegar 1 carta Dragão do Trovão banida ou do cemitério", can: (s, c, d) => livre(s, d, "roar") && rugido(d).length > 0, ai: () => true,
+        run: (s, c, d) => { usa(s, d, "roar"); const l = rugido(d); s.discard(c, false); return s.choose(d, uniq(ordemBusca(s, d, l)), "Rugidodragão: escolha a carta", x => pega(s, d, x)); } } },
+"thunder dragonduo": { noNormal: "Só banindo 1 de Luz e 1 de Trevas do cemitério",
+    hand: { label: "Banir 1 de Luz e 1 de Trevas do cemitério", ai: () => true, can: (s, c, d) => free(d) && !s.noSpec(d, c) && !s.gyLocked() && par(d).length > 0,
+        run: (s, c, d) => s.choose(d, paraBanir(s, d, d.gy.filter(a => LUZ(a) && d.gy.some(b => b !== a && TREVAS(b)))), "Bana 1 de Luz", a => s.choose(d, paraBanir(s, d, d.gy.filter(b => b !== a && TREVAS(b))), "Bana 1 das Trevas", b => { s.banish(a); s.banish(b); return entra(s, c, d); })) },
+    kills: (s, c, d, o, v) => (v.owner === d.idx || !d.gy.length || !d.deck.some(TR) ? null : talvez(s, d, paraBanir(s, d, d.gy), "Duodragão: bana 1 carta do cemitério para pegar 1 Trovão", y => { s.banish(y); return pick(s, d, d.deck.filter(TR), "Duodragão: pegue 1 monstro Trovão", x => pega(s, d, x)); })),
+    anyEnd: (s, c, d, meu) => (meu || !d.ban.length ? null : talvez(s, d, sorted(d.ban), "Duodragão: devolva 1 carta banida ao deck", x => s.option(d, "Duodragão: onde deixar a carta?", [{ label: "No topo do deck", run: () => { s.toDeck(x); return N(x) + " voltou ao deck"; } }, { label: "No fundo do deck", run: () => { s.toDeck(x, true); return N(x) + " voltou ao deck"; } }]))) },
+"thunder dragonlord": { noNormal: "Só banindo 1 Trovão, no turno em que usou um Trovão da mão",
+    hand: { label: "Banir 1 Trovão da mão ou do campo", can: (s, c, d) => s.trovMaoT === s.turn && !s.noSpec(d, c) && senhorCusto(d, c).length > 0, ai: (s, c, d) => senhorCusto(d, c).some(x => x.zone === "hand" || atkOf(x) < 2400),
+        run: (s, c, d) => s.choose(d, [...paraBanir(s, d, senhorCusto(d, c).filter(x => x.zone === "hand")), ...weakFirst(senhorCusto(d, c).filter(x => x.zone === "mon"))], "Senhordragão: bana 1 monstro Trovão", x => { s.banish(x); return entra(s, c, d); }) },
+    quick: { from: "mon", on: ["standby", "summon"], can: (s, d, o, c) => s.cur !== d.idx && c.senhorT !== s.turn && !s.gyLocked() && d.gy.length >= 2 && d.gy.some(TR), ai: (s, d) => d.gy.length >= 6,
+        run: (s, d, o, c) => { c.senhorT = s.turn; s.fx(s.choose(d, paraBanir(s, d, d.gy.filter(TR)), "Senhordragão: bana 1 monstro Trovão", a => s.choose(d, paraBanir(s, d, d.gy.filter(x => x !== a)), "Senhordragão: bana mais 1 carta", b => { s.banish(a); s.banish(b);
+            return pick(s, d, byAtk(d.monsters().filter(x => up(x) && TR(x))), "Senhordragão: proteja 1 monstro Trovão", t => { t.dfT = s.turn; return N(t) + " não pode ser alvo neste turno"; }, "field"); }))); return {}; } },
+    endPhase: (s, c, d) => talvez(s, d, ordemBusca(s, d, d.deck.filter(TD)), "Senhordragão: mande 1 Dragão do Trovão do deck ao cemitério", x => { s.mill(d, x, d.idx); shuffle(d.deck); return N(x) + " foi para o cemitério"; }) },
+"chaos dragon levianeer": { noNormal: "Só banindo 3 monstros de Luz ou Trevas do cemitério",
+    hand: { label: "Banir 3 monstros de Luz ou Trevas do cemitério", ai: () => true, can: (s, c, d) => free(d) && !s.noSpec(d, c) && !s.gyLocked() && d.gy.filter(x => LUZ(x) || TREVAS(x)).length >= 3,
+        run: (s, c, d, o) => { const l = paraBanir(s, d, d.gy.filter(x => LUZ(x) || TREVAS(x))), a = l.find(x => x.data.attribute === "LIGHT"), b = l.find(x => x.data.attribute === "DARK"), L = a && b ? [a, b, ...l.filter(x => x !== a && x !== b)] : l;
+            return s.pickN(d, L, 3, "Levianeiro: bana 1 monstro do cemitério", q => { const at = new Set(q.map(x => x.data.attribute)); for (const x of q) s.banish(x); const m = entra(s, c, d); if (!m) return null; s._queue.unshift(() => { s._src = c; s.fx(levia(s, c, d, o, at)); return 0; }); return m; }); } } },
+
+// ================================================================ fusões
+[COLOSSO]: { nota: "a troca da destruição por 1 Trovão do cemitério é automática. O Colosso também sai pelo menu de um monstro Trovão seu.",
+    noKill: (s, c) => troca(s, c, 1, TR), noBattleKill: (s, c) => troca(s, c, 1, TR) },
+[TITA]: { nota: "a troca da destruição por 2 cartas do cemitério é automática. O Titã também sai pelo menu de uma fusão Trovão sua.",
+    noKill: (s, c) => troca(s, c, 2, () => true),
+    quick: { from: "mon", on: ["act", "minhaAct"], can: (s, d, o, c, ctx) => !!ctx && !!ctx.c && ctx.c !== c && ctx.c.zone === "hand" && TR(ctx.c) && ctx.c.proprio !== s.turn && campo(d, o).length > 0, ai: (s, d, o) => o.monsters().length + spl(o).length > 0,
+        run: (s, d, o) => { s.fx(s.choose(d, campo(d, o), "Titã: destrua 1 carta", t => (s.kill(t, d.idx) ? N(t) + " foi destruído" : null), "field")); return {}; } } },
+// ================================================================ magias no cemitério
+[FUSAO]: { grave: { label: "Banir: pegar 1 monstro Trovão do deck", ai: () => true, can: (s, c, d) => c.gyTurn !== s.turn && livre(s, d, "fus2") && d.deck.some(TR), run: (s, c, d) => { usa(s, d, "fus2"); s.banish(c); return s.choose(d, uniq(ordemBusca(s, d, d.deck.filter(TR))), "Fusão do Trovão: pegue 1 monstro Trovão", x => pega(s, d, x)); } } },
+});
+function par(d) { return d.gy.filter(a => LUZ(a) && d.gy.some(b => b !== a && TREVAS(b))); }
+function entra(s, c, d) { if (!s.bring(d, c)) return null; c.proper = true; return N(c) + " foi invocado!"; }
+function senhorCusto(d, c) { const l = [...d.hand.filter(x => x !== c), ...d.monsters().filter(up)].filter(x => TR(x) && !x.data.token && lvl(x) <= 8); return free(d) ? l : l.filter(x => x.zone === "mon"); }
+function troca(s, c, n, pred) { const d = s.p[c.owner], l = s.gyLocked() ? [] : paraBanir(s, d, d.gy.filter(pred)); if (l.length < n) return false; for (const x of l.slice(0, n)) s.banish(x); s.fx(N(c) + ": " + n + " carta(s) do cemitério banida(s) no lugar"); return true; }
+// o computador busca primeiro o que falta para as fusões
+function ordemBusca(s, d, l) { const q = x => { const n = nm(x), tem = z => z.some(y => nm(y) === n); return (n === FUSAO ? (d.extra && (d.gy.filter(TDm).length + d.ban.filter(TDm).length >= 2) ? 60 : 25) : n === "thunder dragonroar" ? 40 : n === "thunder dragonhawk" ? 35 : n === "thunder dragondark" ? 45 : n === "thunder dragon" ? 30 : n === SENHOR || n === DUO ? 20 : 10) - (tem(d.hand) ? 30 : 0); }; return [...l].sort((a, b) => q(b) - q(a)); }
+function levia(s, c, d, o, at) {
+    if (c.zone !== "mon" || !efx(c) || !livre(s, d, "levia")) return null;
+    const luz = at.has("LIGHT"), trevas = at.has("DARK"), cartas = campo(d, o).filter(x => x !== c), vai = fn => { usa(s, d, "levia"); c.stunned = s.turn + 1; return fn(); };
+    if (luz && trevas) { if (s.bot(d) && !cartas.some(x => x.owner === o.idx)) return null;
+        return s.ask(d, c, "Levianeiro: destruir até 2 cartas do campo? (ele não ataca neste turno)", () => vai(() => {
+            const l = s.bot(d) ? cartas.filter(x => x.owner === o.idx) : [...cartas, c], fim = g => { const k = g.filter(x => s.kill(x, d.idx)).length; return N(c) + " destruiu " + k + " carta(s)"; }, mais = g => s.choose(d, l.filter(x => !g.includes(x)), "Levianeiro: escolha a carta", x => { g.push(x); const r = l.filter(y => !g.includes(y)); return g.length >= 2 || !r.length ? fim(g) : s.bot(d) ? mais(g) : s.option(d, "Levianeiro: destruir mais uma?", [{ label: "Sim, escolher outra", run: () => mais(g) }, { label: "Não, só essa", run: () => fim(g) }]); }, "field");
+            return mais([]); })); }
+    if (luz) { const l = () => d.gy.filter(x => mon(x) && revivable(x) && !s.noSpec(d, x)); if (!free(d) || !l().length) return null;
+        return s.ask(d, c, "Levianeiro: reviver 1 monstro em defesa? (ele não ataca neste turno)", () => vai(() => pick(s, d, l(), "Levianeiro: escolha o monstro", x => (s.bring(d, x, { pos: "def" }) ? N(x) + " entrou em campo" : null)))); }
+    if (!o.hand.length) return null;
+    return s.ask(d, c, "Levianeiro: devolver 1 carta da mão dele ao deck? (ele não ataca neste turno)", () => vai(() => { const x = o.hand[Math.floor(Math.random() * o.hand.length)]; s.toDeck(x); shuffle(o.deck); return "1 carta da mão de " + o.name + " voltou ao deck"; }));
+}
+
+// ================================================================ magia e armadilhas
+const FZ = { from: ["gy", "ban", "mon"], pred: c => c.race === "Thunder", banish: true,
+    done: (s, d, res) => { const l = res.mats.filter(c => c.zone === "ban" || c.zone === "gy"); for (const c of l) s.toDeck(c); for (const p of s.p) if (l.some(c => c.owner === p.idx)) shuffle(p.deck); return null; } }; // vai para as banidas só durante a animação e volta ao deck
+const fz = K.fusionSpell(FZ);
+SPELLS[FUSAO] = { ...fz, can: (s, d, op, c) => livre(s, d, "fus1") && fz.can(s, d, op, c), run: (s, d, op, c) => { usa(s, d, "fus1"); return fz.run(s, d, op, c); } };
+const sarc = SPELLS["gold sarcophagus"]; // o computador bane quem ganha efeito ao ser banido
+if (sarc) { const run = sarc.run; sarc.run = (s, d, op, c, ctx) => { const x = s.bot(d) && ["thunder dragondark", "thunder dragonroar"].map(n => d.deck.find(y => is(n)(y) && gatilho(s, d, y))).find(Boolean); if (!x) return run(s, d, op, c, ctx);
+    s.choose = function(p, l, t, f) { delete s.choose; return f(x); }; try { return run(s, d, op, c, ctx); } finally { delete s.choose; } }; }
+Object.assign(TRAPS, {
+[DESCARGA]: { free: true, keep: true, ai: () => true, run: () => ({ keep: true, msg: "Descarga do Trovão no campo" }),
+    anySummon: (s, x, d, c) => { const l = [...spl(s.p[1 - d.idx]), ...spl(d)].filter(y => y !== x); if (c.owner !== d.idx || !c.faceUp || !TDm(c) || x.descT === s.turn || !d.deck.some(TR) || !l.length || (s.bot(d) && l[0].owner === d.idx)) return null;
+        return s.ask(d, x, "Descarga do Trovão: banir 1 Trovão do deck e destruir 1 magia ou armadilha?", () => (x.zone !== "spl" ? null : pick(s, d, l.filter(y => y.zone === "spl"), "Descarga do Trovão: escolha a carta", t => { x.descT = s.turn;
+            return s.choose(d, uniq(paraBanir(s, d, d.deck.filter(TR))), "Descarga do Trovão: bana 1 monstro Trovão do deck", b => { s.banish(b); shuffle(d.deck); return s.kill(t, d.idx) ? N(t) + " foi destruído" : null; }); }, "field"))); } },
+"thunder dragons' hundred thunders": { free: true, can: (s, d) => livre(s, d, "cem") && free(d) && !s.gyLocked() && cemAlvos(s, d).length > 0, ai: (s, d) => cemAlvos(s, d).some(x => (x.data.atk || 0) >= 1600),
+    run: (s, d) => { usa(s, d, "cem"); const l = cemAlvos(s, d), n = x => l.filter(y => nm(y) === nm(x)).length; s.fx(s.choose(d, uniq(l.sort((a, b) => n(b) * (b.data.atk || 0) - n(a) * (a.data.atk || 0))), "Cem Trovões: escolha 1 monstro Trovão", x => { const r = cemAlvos(s, d).filter(y => y !== x && nm(y) === nm(x)), vem = y => { if (!free(d) || !s.bring(d, y)) return 0; y.banLeave = true; y.soTrov = true; return 1; };
+        if (!vem(x)) return null; if (!r.length || !free(d)) return N(x) + " entrou em campo"; return s.ask(d, x, "Cem Trovões: invocar também os outros com o mesmo nome?", () => { let k = 1; for (const y of r) k += vem(y); return k + " monstro(s) Trovão entraram em campo"; }); })); return {}; } },
+});
+function cemAlvos(s, d) { return d.gy.filter(x => TR(x) && revivable(x) && !s.noSpec(d, x)); }
+
+// ================================================================ receitas de fusão
+const G = (label, ok) => ({ label, ok }), onde = { ban: 0, gy: 1, hand: 2, mon: 3 }, quer = (x, y) => (onde[x.zone] || 0) - (onde[y.zone] || 0) || (x.data.atk || 0) - (y.data.atk || 0);
+const GTD = G("Dragão do Trovão", c => /Thunder Dragon/.test(c.name) && !!c.level && !c.token), GTR = G("monstro Thunder", c => c.race === "Thunder" && !c.token);
+const REC = { [COLOSSO]: { mats: ["thunder dragon", GTR], quer }, [TITA]: { mats: [GTD, GTD, GTD], quer } };
+for (const n in REC) { K.GENERIC[n] = REC[n]; const c = GRE.data.byName[n]; if (!c) continue;
+    for (let i = GRE.fusions.length - 1; i >= 0; i--) if (GRE.fusions[i].card === c) GRE.fusions.splice(i, 1);
+    GRE.fusions.push({ card: c, ...REC[n], key: REC[n].mats.map(m => m.label || m).join("|") }); GRE._matCache = null; }
+
+// ================================================================ ganchos em volta da cena
+const P = window.Scene_GREDuel.prototype, envolve = (n, f) => { const v = P[n]; P[n] = function(...a) { return f.call(this, v, ...a); }; };
+// efeito de monstro ativado na mão: Duodragão ganha ATK; se for Trovão, libera o Colosso e o Senhordragão
+function naMao(s, c) { if (TR(c)) s.trovMaoT = s.turn;
+    for (const y of faceUpField(s)) if (is(DUO)(y) && y.duoT !== s.turn && efx(y)) { y.duoT = s.turn; s.buff(y, { atk: 300, until: s.turn }); s.fx(N(y) + " +300 de ATK"); } }
+envolve("useAct", function(v, c, w) { const r = v.call(this, c, w); if (w === "hand" && mon(c) && c.proprio !== this.turn) naMao(this, c); return r; });
+envolve("fireTrap", function(v, c, ...a) { if (c.zone === "hand" && mon(c)) naMao(this, c); return v.call(this, c, ...a); });
+envolve("fusionPool", function(v, d, opt, spell) { if (!opt.from.includes("ban")) return v.call(this, d, opt, spell);
+    const l = v.call(this, d, { ...opt, from: opt.from.filter(k => k !== "ban") }, spell), b = d.ban.filter(c => c !== spell && mon(c) && c.faceUp), g = this.gyLocked() ? l.filter(c => c.zone !== "gy") : l; return (free(d) ? [...b, ...g] : [...g, ...b]).filter(c => !c.data.token); });
+// Colosso: o oponente dele não leva cartas do deck para a mão sem comprar
+envolve("take", function(v, d, c) { const y = c.zone === "deck" && this.p[1 - c.owner].monsters().find(x => up(x) && is(COLOSSO)(x) && efx(x)); if (!y) return v.call(this, d, c); this.fx(N(y) + " não deixa pegar cartas do deck"); return undefined; });
+// Cem Trovões: enquanto o monstro que ele trouxe estiver aberto, só Trovão entra por Invocação-Especial
+const soTrovao = (s, d) => d.monsters().some(x => x.soTrov && up(x));
+envolve("noSpec", function(v, d, c) { return v.call(this, d, c) || (!!c && !!c.data && c.data.race !== "Thunder" && soTrovao(this, d)); });
+envolve("fusionOptions", function(v, d, ...a) { const l = v.call(this, d, ...a); return soTrovao(this, d) ? l.filter(m => m.f.card.race === "Thunder") : l; });
+envolve("removeFromZone", function(v, c) { const m = c.zone === "mon"; v.call(this, c); if (m && c.soTrov) c.soTrov = false; });
+// Descarga: a ativação dos efeitos dos seus Trovões não pode ser negada
+envolve("resolveElo", function(v, c) { if (c && c.negated && TR(c) && spl(this.p[c.owner]).some(x => up(x) && is(DESCARGA)(x) && !x.neg)) c.negated = false; return v.call(this, c); });
+// ---- Colosso e Titã sem Polimerização
+const extra = n => GRE.data.byName[n], sai = (s, d, n) => { const x = extra(n); return !!x && s.temExtra(d, x) && !s.noSpec(d, { data: x, ex: 1, zone: "extra", owner: d.idx }); };
+const podeColosso = (s, d, c) => c.zone === "mon" && up(c) && TR(c) && !isFusion(c.data) && !c.data.token && /Effect/.test(c.data.type) && s.trovMaoT === s.turn && !noTrib(s) && sai(s, d, COLOSSO);
+const maoTita = d => paraBanir(GRE.scene, d, d.hand.filter(TR)), podeTita = (s, d, c) => c.zone === "mon" && up(c) && TR(c) && isFusion(c.data) && !is(TITA)(c) && maoTita(d).length > 0 && sai(s, d, TITA);
+function doExtra(s, d, n) { const x = s.fresh(d, extra(n)); x.proprio = s.turn; return entra(s, x, d); }
+const vaiColosso = (s, d, c) => { s.sendToGy(c); return doExtra(s, d, COLOSSO); };
+const vaiTita = (s, d, c) => s.choose(d, maoTita(d), "Titã: bana 1 monstro Trovão da mão", h => { s.banish(h); s.banish(c); return doExtra(s, d, TITA); });
+envolve("addFuseOption", function(v, c, opts) { v.call(this, c, opts); const d = this.p[c.owner]; if (c.owner !== 0 || this.cur !== 0 || this.over) return;
+    if (podeColosso(this, d, c)) opts.push({ label: "Oferecer: invocar o Colosso Dragão do Trovão", fn: () => this.fx(vaiColosso(this, d, c)) });
+    if (podeTita(this, d, c)) opts.push({ label: "Banir este e 1 Trovão da mão: invocar o Titã", fn: () => this.fx(vaiTita(this, d, c)) }); });
+envolve("aiStep", function(v) { const d = this.p[this.cur], o = this.p[1 - this.cur];
+    if (this._aiPhase === "set" && !this.over && this.bot(d)) { const meus = d.monsters(), maior = Math.max(0, ...o.monsters().filter(up).map(x => (x.pos === "atk" ? atkOf(x) : defOf(x)))), tem = meus.some(x => is(COLOSSO)(x) && up(x));
+        const t = meus.find(c => podeTita(this, d, c) && maior >= atkOf(c)), c = t ? null : weakFirst(meus.filter(x => podeColosso(this, d, x) && atkOf(x) < (tem ? 2000 : 2500)))[0];
+        if (t || c) { this.fx(t ? vaiTita(this, d, t) : vaiColosso(this, d, c)); this._queue.push(() => this.aiStep()); return 40; } }
+    return v.call(this); });
+
+// ================================================================ cartas com mais de uma arte
+const ARTES = { "chaos dragon levianeer": [55878038, 55878039] };
+const arteN = d => ((GRE.perfil && GRE.perfil.arte) || {})[d.name] || 0;
+GRE.artes = d => (d && d.name && !d.versao ? ARTES[d.name.toLowerCase()] : null) || null;
+GRE.arteId = d => { const a = GRE.artes(d); return a && a.includes(d.id) && GRE.data.byName[d.name.toLowerCase()] === d ? a[arteN(d) % a.length] : d.id; };
+GRE.trocaArte = d => { const a = GRE.artes(d), p = GRE.perfil; if (!a || !p) return; p.arte = p.arte || {}; p.arte[d.name] = (arteN(d) + 1) % a.length; GRE.savePerfil(); };
+envolve("setupDuel", function(v, ...a) { const r = v.apply(this, a); if (!this.p || this._retomado) return r;
+    for (const d of this.p) { const n = {}; for (const c of [...d.hand, ...d.deck]) { const l = GRE.artes(c.data); if (!l) continue; const k = c.data.name, base = d.idx === 0 ? arteN(c.data) : 0; n[k] = (n[k] || 0) + 1; const id = l[(base + n[k] - 1) % l.length]; if (id !== c.data.id) { c.data = { ...c.data, id }; GRE.cardBitmap(c.data); } } }
+    return r; });
+})();

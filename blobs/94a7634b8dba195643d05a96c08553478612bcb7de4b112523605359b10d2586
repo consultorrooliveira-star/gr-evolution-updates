@@ -1,0 +1,32 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Auto-repeat: emenda um duelo no outro contra o mesmo duelista
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js, depois do GRE_Completar.js (não ligar na lista de plugins).
+ *
+ * Pedido do Roger (31/12/2026): botão ao lado do Revanche no fim do duelo. Ligado, o próximo duelo começa sozinho depois de 5 s, até
+ * tocar nele de novo ou em Sair. Não aparece no puzzle nem no "Duelar até completar", que já tem a própria sequência.
+ * GRE._repetir só vale enquanto um duelo emenda no outro: sair da cena do duelo desliga.
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, D = Scene_GREDuel.prototype, ESPERA = 300;
+GRE._repetir = false;
+const pode = () => !GRE.cfg.puzzle && !(GRE.completarAtivo && GRE.completarAtivo());
+const _botoes = D.botoesFim;
+D.botoesFim = function() {
+    const [rev, sair, ...r] = _botoes.call(this); if (!pode()) return [rev, sair, ...r];
+    const seg = Math.ceil((this._repT || ESPERA) / 60), on = !!GRE._repetir;
+    return [{ ...rev, x: 375 }, { label: on ? "Auto-repeat: " + seg + " s" : "Auto-repeat", x: 545, w: 190, on, fn: () => { GRE._repetir = !on; this._repT = ESPERA; SoundManager.playOk(); this._dirty = true; } }, { ...sair, x: 745 }, ...r];
+};
+const _update = D.update;
+D.update = function() {
+    _update.call(this); if (!this.over || !GRE._repetir || !pode() || SceneManager.isSceneChanging()) return;
+    const t = this._repT || ESPERA; this._repT = t - 1;
+    if (this._repT <= 0) { SceneManager.goto(Scene_GREDuel); return; }
+    if (Math.ceil(t / 60) !== Math.ceil(this._repT / 60)) this._dirty = true;
+};
+const _term = D.terminate;
+D.terminate = function() { _term.call(this); if (!(SceneManager._nextScene instanceof Scene_GREDuel)) GRE._repetir = false; };
+})();

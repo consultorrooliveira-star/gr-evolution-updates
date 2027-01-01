@@ -1,0 +1,270 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Animação própria das cartas icônicas
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js (não ligar na lista de plugins).
+ * Pedido do Roger (01/01/2027): Raigeki, Mago do Tempo (moeda e depois o relógio) e o poder dos Olhos Azuis "para dar um tchan no jogo".
+ * Raigeki: um raio em cada espaço. Buraco Negro: suga as cartas. Mago do Tempo: moeda e relógio. Olhos Azuis, Supremo e Rajada de Destruição: o sopro de luz.
+ * Jarra de Captura de Dragão: puxa o espírito dos dragões (a carta fica e vai para a defesa, como no texto oficial). Círculo Mágico: gira embaixo do monstro preso enquanto durar.
+ * Caveira Invocada: sobe de um buraco escuro ao ser invocada e ataca com raio. Mago Negro, Maga Negra e Dragão Negro têm o golpe deles. Pote da Ganância e Cilindro Mágico.
+ * Força do Espelho, Espadas da Luz Reveladora, O Monstro que Renasce e Espanador da Harpia também.
+ * O duelo espera a animação (1 a 3 segundos; tocar na tela pula) e só DEPOIS o efeito acontece: nenhuma regra muda. Carta anulada não tem animação.
+ * Para incluir outra: uma classe com quadro(t) e DURA, e a ligação no fim do arquivo (magia, ato do monstro ou ataque).
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, D = Scene_GREDuel.prototype, K = GRE.K, { nm, SPELLS, EFX } = K, ADD = PIXI.BLEND_MODES.ADD, W = 1280, H = 720, PI = Math.PI;
+const cl = v => Math.max(0, Math.min(1, v)), sai = v => 1 - Math.pow(1 - cl(v), 3), ale = (a, b) => a + Math.random() * (b - a);
+const som = (n, v = 80, p = 100, pan = 0) => AudioManager.playSe({ name: n, volume: v, pitch: p, pan });
+const ponto = c => { const p = K.slotXY(c.owner, "mon", c.slot); return { x: p.x, y: p.y, c }; };
+// texturas desenhadas uma vez só
+const guard = {}, tex = (k, w, h, fn) => { if (!guard[k] || !guard[k].baseTexture) { const c = document.createElement("canvas"); c.width = w; c.height = h; fn(c.getContext("2d")); guard[k] = new PIXI.Texture(new PIXI.BaseTexture(c)); } return guard[k]; };
+const LUZ = () => tex("luz", 256, 256, d => { const g = d.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.3, "rgba(255,255,255,0.5)"); g.addColorStop(1, "rgba(255,255,255,0)"); d.fillStyle = g; d.fillRect(0, 0, 256, 256); });
+const ESPIRAL = () => tex("espiral", 512, 512, d => { d.translate(256, 256); for (let b = 0; b < 5; b++) { d.rotate(PI * 2 / 5); for (let i = 0; i < 90; i++) { const r = 40 + i * 2.35, a = i * 0.042; d.fillStyle = `rgba(${150 + i},${70 + i},255,${0.34 * (1 - i / 90)})`; d.beginPath(); d.arc(Math.cos(a) * r, Math.sin(a) * r, 24 - i * 0.14, 0, PI * 2); d.fill(); } } });
+const BURACO = () => tex("buraco", 256, 256, d => { const g = d.createRadialGradient(128, 128, 30, 128, 128, 128); g.addColorStop(0, "#000"); g.addColorStop(0.62, "#05000c"); g.addColorStop(0.72, "rgba(170,90,255,0.9)"); g.addColorStop(1, "rgba(90,20,190,0)"); d.fillStyle = g; d.fillRect(0, 0, 256, 256); });
+const RELOGIO = () => tex("relogio", 440, 440, d => {
+    d.translate(220, 220); const g = d.createRadialGradient(-50, -60, 20, 0, 0, 215); g.addColorStop(0, "#fff6d0"); g.addColorStop(0.7, "#f0d490"); g.addColorStop(1, "#b07a28"); d.beginPath(); d.arc(0, 0, 205, 0, PI * 2); d.fillStyle = g; d.fill();
+    const o = d.createLinearGradient(0, -215, 0, 215); o.addColorStop(0, "#fff2a8"); o.addColorStop(0.5, "#c98a1c"); o.addColorStop(1, "#6a3c04"); d.lineWidth = 20; d.strokeStyle = o; d.stroke(); d.lineWidth = 3; d.strokeStyle = "#5a3206"; for (const r of [194, 150]) { d.beginPath(); d.arc(0, 0, r, 0, PI * 2); d.stroke(); }
+    for (let i = 0; i < 60; i++) { d.save(); d.rotate(i * PI / 30); d.fillStyle = "#5a3206"; d.fillRect(-1, -192, i % 5 ? 2 : 5, i % 5 ? 6 : 11); d.restore(); }
+    d.fillStyle = "#3c1e04"; d.font = "bold 30px Georgia, serif"; d.textAlign = "center"; d.textBaseline = "middle"; "XII,I,II,III,IV,V,VI,VII,VIII,IX,X,XI".split(",").forEach((n, i) => { const a = i * PI / 6; d.fillText(n, Math.sin(a) * 167, -Math.cos(a) * 167); }); });
+const PONTEIRO = () => tex("ponteiro", 40, 170, d => { d.beginPath(); d.moveTo(20, 2); d.lineTo(34, 46); d.lineTo(24, 46); d.lineTo(25, 168); d.lineTo(15, 168); d.lineTo(16, 46); d.lineTo(6, 46); d.closePath(); d.fillStyle = "#2c1002"; d.fill(); d.lineWidth = 2; d.strokeStyle = "#e0a838"; d.stroke(); });
+const fotos = {}, foto = u => { let f = fotos[u]; if (!f) { f = fotos[u] = { t: null, im: new Image() }; f.im.onload = () => { f.t = new PIXI.Texture(new PIXI.BaseTexture(f.im)); }; f.im.src = u; } if (f.t && !f.t.baseTexture) f.t = new PIXI.Texture(new PIXI.BaseTexture(f.im)); return f.t; }; // a troca de cena destrói a textura de quem ainda está na tela: aqui ela é refeita
+const EXPL = "img/gre/booster/explosao.jpg", CARA = "img/gre/moeda_cara.png", COROA = "img/gre/moeda_coroa.png", JARRO = "img/gre/efeitos/jarro_dragao.png", TODAS = [EXPL, CARA, COROA, JARRO];
+
+// ================================================================ base
+class Cena extends PIXI.Container {
+    constructor(s) {
+        super(); this.s = s; this.t = 0; this.fim = false; this._pt = []; this._bm = []; this._some = [];
+        this.escuro = this.sp(PIXI.Texture.WHITE, W / 2, H / 2, { w: W + 80, h: H + 80, cor: 0x000000, a: 0, normal: true });
+        this.meio = new PIXI.Container(); this.addChild(this.meio); this.g = new PIXI.Graphics(); this.g.blendMode = ADD; this.addChild(this.g); this.po = new PIXI.Container(); this.addChild(this.po);
+        this.clarao = this.sp(PIXI.Texture.WHITE, W / 2, H / 2, { w: W + 80, h: H + 80, a: 0 });
+    }
+    sp(t, x, y, o = {}, pai = this) { const s = new PIXI.Sprite(t); s.anchor.set(0.5); s.position.set(x, y); if (!o.normal) s.blendMode = ADD; if (o.w) { s.width = o.w; s.height = o.h || o.w; } if (o.cor !== undefined) s.tint = o.cor; s.alpha = o.a === undefined ? 1 : o.a; pai.addChild(s); return s; }
+    pisca(a, cor = 0xffffff) { this.clarao.tint = cor; this.clarao.alpha = Math.max(this.clarao.alpha, a); }
+    treme(n) { this._tr = Math.max(this._tr || 0, n); }
+    faisca(x, y, n, cor, v = 7, g = 0.15) { for (let i = 0; i < n && this._pt.length < 110; i++) { const a = ale(0, PI * 2), q = v * ale(0.3, 1), s = this.sp(LUZ(), x, y, { w: ale(8, 26), cor: i % 3 ? cor : 0xffffff }, this.po); this._pt.push({ s, vx: Math.cos(a) * q, vy: Math.sin(a) * q, g, n: ale(18, 38), t: 0 }); } }
+    junta(x, y, cor, r = 150) { if (this._pt.length > 100) return; const a = ale(0, PI * 2), s = this.sp(LUZ(), x + Math.cos(a) * r, y + Math.sin(a) * r, { w: ale(10, 24), cor }, this.po); this._pt.push({ s, vx: -Math.cos(a) * r / 16, vy: -Math.sin(a) * r / 16, g: 0, n: 16, t: 0 }); }
+    explode(x, y, tam, cor) { const s = this.sp(foto(EXPL) || LUZ(), x, y, { w: tam, cor }, this.po); this._pt.push({ s, vx: 0, vy: 0, g: 0, n: 26, t: 0, cresce: tam }); }
+    linha(l, w, cor, a) { this.g.lineStyle({ width: w, color: cor, alpha: a, join: PIXI.LINE_JOIN.ROUND, cap: PIXI.LINE_CAP.ROUND }); l.forEach((p, i) => (i ? this.g.lineTo(p.x, p.y) : this.g.moveTo(p.x, p.y))); }
+    brilha(l, w, cor, a = 1) { this.linha(l, w * 2.6, cor, 0.16 * a); this.linha(l, w * 1.5, cor, 0.4 * a); this.linha(l, w * 0.6, 0xffffff, a); }
+    texto(t, y, cor) { const b = new Bitmap(1000, 80); b.fontFace = $gameSystem.mainFontFace(); b.fontBold = true; b.fontSize = 48; b.outlineWidth = 9; b.outlineColor = "rgba(0,0,0,0.92)"; b.textColor = cor; b.drawText(t, 0, 0, 1000, 80, "center"); this._bm.push(b); const s = new Sprite(b); s.anchor.set(0.5, 0.5); s.position.set(W / 2, y); this.addChild(s); return s; }
+    esconde(c) { const v = this.s._sprites.get(c.uid); if (!v || !v.visible || !v.texture) return null; const f = new PIXI.Sprite(v.texture); f.anchor.set(0.5); f.position.set(v.x, v.y); f.scale.set(v.scale.x, v.scale.y); f.rotation = v.rotation; v.visible = false; this._some.push(v); this.meio.addChild(f); return f; }
+    update() { // chamado uma vez por quadro, como filho da cena
+        if (this.fim) return; const t = ++this.t; this.g.clear(); this.clarao.alpha *= 0.84;
+        for (let i = this._pt.length - 1; i >= 0; i--) { const p = this._pt[i], q = ++p.t / p.n; p.s.x += p.vx; p.s.y += p.vy; p.vy += p.g; p.s.alpha = 1 - q * q; if (p.cresce) p.s.width = p.s.height = p.cresce * (0.5 + 0.8 * sai(q)); if (p.t >= p.n) { p.s.destroy(); this._pt.splice(i, 1); } }
+        this.quadro(t); const r = this._tr || 0; this.s.position.set(r > 0.4 ? ale(-r, r) : 0, r > 0.4 ? ale(-r, r) : 0); this._tr = r * 0.88;
+        if (t >= this.DURA) this.fim = true;
+    }
+    acabar() { if (this._morto) return; this._morto = true; this.s.position.set(0, 0); for (const v of this._some) v.visible = true; if (this.parent) this.parent.removeChild(this); this.destroy({ children: true }); for (const b of this._bm) b.destroy(); } // as texturas ficam guardadas para a próxima
+}
+
+// ================================================================ Raigeki: o céu escurece e cai um raio em cada um dos 5 espaços (Roger, 01/01/2027)
+class Raigeki extends Cena {
+    constructor(s, lado) { super(s); this.alvos = [0, 1, 2, 3, 4].map(i => { const p = K.slotXY(lado, "mon", i); return { x: p.x, y: p.y, i, c: s.p[lado].mon[i] }; }); this.passo = 8; this.DURA = 26 + 5 * this.passo + 30; som("Thunder1", 70, 70); }
+    raio(x, y) { const l = [{ x: x + ale(-70, 70), y: -20 }]; for (let i = 1; i < 9; i++) l.push({ x: x + ale(-38, 38) * (1 - i / 11), y: -20 + (y + 20) * i / 9 }); l.push({ x, y }); return l; }
+    quadro(t) {
+        this.escuro.alpha = 0.62 * cl(t / 14) * cl((this.DURA - t) / 16); if (t === 8 || t === 15) this.pisca(0.22, 0xa8c8ff);
+        this.alvos.forEach((p, i) => { const u = t - 24 - i * this.passo; if (u < 0 || u > 22) return;
+            if (u === 0) { som(i % 2 ? "Thunder9" : "Thunder4", 90, 95 + i * 4, (p.i - 2) * 14); this.pisca(p.c ? 0.5 : 0.3, 0xd8e8ff); this.treme(p.c ? 11 : 6); this.faisca(p.x, p.y, p.c ? 16 : 8, 0x8ac8ff, 9); if (p.c) this.explode(p.x, p.y, 210, 0x9ad0ff); }
+            if (u % 3 === 0 || !p.l) { p.l = this.raio(p.x, p.y); const m = p.l[3 + Math.floor(ale(0, 4))], k = ale(0, 1) < 0.5 ? -1 : 1; p.r = [m, { x: m.x + k * ale(30, 60), y: m.y + 40 }, { x: m.x + k * ale(60, 120), y: m.y + 95 }]; }
+            const a = 1 - u / 22; this.brilha(p.l, 17 * a + 4, 0x5aa8ff, a); this.brilha(p.r, 8 * a + 2, 0x5aa8ff, a * 0.8); });
+    }
+}
+
+// ================================================================ Buraco Negro: abre no meio do campo e suga as cartas
+class Buraco extends Cena {
+    constructor(s, alvos) { super(s); this.DURA = 112; this.x0 = K.slotXY(0, "mon", 2).x; this.y0 = (K.slotXY(0, "mon", 2).y + K.slotXY(1, "mon", 2).y) / 2;
+        this.giro = [0, 1].map(i => this.sp(ESPIRAL(), this.x0, this.y0, { a: 0, cor: i ? 0x8060ff : 0xffffff }, this.meio)); this.nucleo = this.sp(BURACO(), this.x0, this.y0, { w: 1, normal: true }, this.meio); this.cartas = alvos.map(c => this.esconde(c)).filter(Boolean).map((f, i) => ({ f, x: f.x, y: f.y, sx: f.scale.x, sy: f.scale.y, r: f.rotation, i })); som("Darkness5", 85, 70); som("Wind7", 70, 60); }
+    quadro(t) {
+        const ab = sai(t / 24), fe = cl((t - 88) / 14), k = ab * (1 - fe * fe); this.escuro.alpha = 0.66 * cl(t / 16) * cl((this.DURA - t) / 12);
+        this.giro.forEach((s, i) => { s.scale.set(k * (i ? 1.55 : 1.05)); s.rotation -= (i ? 0.05 : 0.09) + t * 0.0006; s.alpha = i ? 0.55 : 0.95; }); this.nucleo.width = this.nucleo.height = Math.max(1, 210 * k + Math.sin(t / 3) * 7 * k);
+        if (t < 84 && t % 2 === 0) this.junta(this.x0, this.y0, 0xb080ff, 330); if (t === 30) som("Absorb2", 80, 65);
+        for (const c of this.cartas) { const v = cl((t - 26 - c.i * 4) / 42), q = v * v * v, a = Math.atan2(c.y - this.y0, c.x - this.x0) - 2.6 * q, r = Math.hypot(c.x - this.x0, c.y - this.y0) * (1 - q), z = 1 - 0.95 * q; c.f.position.set(this.x0 + Math.cos(a) * r, this.y0 + Math.sin(a) * r); c.f.scale.set(c.sx * z, c.sy * z); c.f.rotation = c.r - 7 * q; c.f.visible = v < 1; }
+        if (t > 40 && t < 88) this.treme(2.5); if (t === 100) { som("Explosion2", 85, 70); this.pisca(0.8, 0xc8a0ff); this.treme(14); this.faisca(this.x0, this.y0, 40, 0xb080ff, 15, 0); }
+    }
+}
+
+// ================================================================ Mago do Tempo: joga a moeda e depois o relógio gira (para a frente se acertou, para trás se errou)
+class Tempo extends Cena {
+    constructor(s, ok) { super(s); this.ok = ok; this.DURA = 172; this.moeda = this.sp(foto(CARA) || LUZ(), W / 2, 420, { normal: true }); this.moeda.scale.set(0);
+        this.rel = new PIXI.Container(); this.rel.position.set(W / 2, 330); this.rel.visible = false; this.addChild(this.rel); this.sp(LUZ(), 0, 0, { w: 760, cor: 0xffd060, a: 0.55 }, this.rel); this.sp(RELOGIO(), 0, 0, { normal: true }, this.rel);
+        this.hora = this.sp(PONTEIRO(), 0, 0, { normal: true }, this.rel); this.hora.anchor.set(0.5, 0.94); this.hora.scale.set(1.15, 0.62); this.min = this.sp(PONTEIRO(), 0, 0, { normal: true }, this.rel); this.min.anchor.set(0.5, 0.94); this.min.scale.set(0.85, 0.9); this.sp(LUZ(), 0, 0, { w: 46, cor: 0xffc040 }, this.rel); this.addChild(this.clarao); som("Jump1", 85, 110); }
+    quadro(t) {
+        this.escuro.alpha = 0.68 * cl(t / 12) * cl((this.DURA - t) / 14); const m = this.moeda;
+        if (t <= 64) { // a moeda sobe girando, cai e mostra o lado
+            const v = cl(t / 42), giro = v < 1 ? Math.cos(v * PI * 9) : 1, lado = v < 1 ? (giro > 0 ? 0 : 1) : this.ok ? 0 : 1; m.texture = foto(lado ? COROA : CARA) || LUZ();
+            m.y = 400 - Math.sin(v * PI) * 270; const z = 190 / m.texture.width * cl(t / 6) * (t > 54 ? cl((65 - t) / 10) : 1); m.scale.set(z, z * Math.max(0.06, Math.abs(giro))); if (t === 42) { som("Coin", 90, 100); this.faisca(W / 2, 400, 20, 0xffd860, 8); this.pisca(0.25, 0xffe0a0); } return;
+        }
+        m.visible = false; this.rel.visible = true; const u = t - 64; if (u === 1) { som("Bell3", 80, 80); this.pisca(0.4, 0xffe0a0); }
+        const v = cl(u / 66), volta = (this.ok ? 1 : -1) * PI * 2 * 7 * v * v * (3 - 2 * v); this.min.rotation = volta; this.hora.rotation = volta / 7; this.rel.scale.set(sai(u / 12) * (1 + 0.03 * Math.sin(u / 2) * v));
+        if (u < 66 && u % Math.max(3, Math.round(10 - 7 * Math.sin(v * PI))) === 0) som("Cursor1", 75, this.ok ? 80 + 60 * v : 120 - 50 * v);
+        if (u === 66) { const c = this.ok ? 0xffe070 : 0xff3020; this.pisca(0.85, c); this.treme(this.ok ? 7 : 15); this.faisca(W / 2, 330, 46, c, 14, 0.1); som(this.ok ? "Saint5" : "Break", 90, this.ok ? 100 : 70); som(this.ok ? "Bell1" : "Explosion1", 80, this.ok ? 100 : 80); this.fala = this.texto(this.ok ? "O tempo acelerou!" : "O tempo se quebrou!", 610, this.ok ? "#ffe27a" : "#ff8a70"); }
+        if (u > 66) { const z = 1 + 0.7 * (1 - sai((u - 66) / 10)); this.fala.scale.set(z, z); this.fala.opacity = 255 * cl((this.DURA - t) / 12); this.rel.alpha = cl((this.DURA - t) / 12); if (!this.ok) { this.rel.rotation = 0.16 * sai((u - 66) / 14); if (!this.fenda) this.racha(); } }
+    }
+    racha() { // rachaduras do centro até a borda
+        const f = this.fenda = new PIXI.Graphics(); this.rel.addChild(f); for (let i = 0; i < 6; i++) { let a = i * PI / 3 + ale(0, 0.6), l = [{ x: 0, y: 0 }]; for (let j = 1; j < 6; j++) { const r = j * 39; a += ale(-0.22, 0.22); l.push({ x: Math.cos(a) * r, y: Math.sin(a) * r }); } for (const [w, c] of [[9, 0xc02808], [4, 0x160400]]) { f.lineStyle(w, c, 1); l.forEach((p, j) => (j ? f.lineTo(p.x, p.y) : f.moveTo(p.x, p.y))); } }
+    }
+}
+
+// ================================================================ Olhos Azuis: junta a luz e solta o sopro. O Supremo solta três, que viram um só
+class Sopro extends Cena {
+    constructor(s, de, alvos, bocas = 1, f = {}) { super(s); this.de = de; this.alvos = alvos; this.b = bocas; this.cl = f.claro || 0x8ad0ff; this.raio = !!f.raio; this.sai = f.som || "Laser2"; this.carga = bocas > 1 ? 34 : 24; this.DURA = this.carga + (bocas > 1 ? 50 : 36); this.cor = f.cor || 0x4aa0ff;
+        this.orbes = Array.from({ length: bocas }, (_, i) => this.sp(LUZ(), de.x + (i - (bocas - 1) / 2) * 64, de.y - (bocas > 1 && i === 1 ? 26 : 0) * (de.y > H / 2 ? 1 : -1), { w: 1, cor: this.cl })); som("Up4", 75, bocas > 1 ? 70 : 90); if (bocas > 1) som("Monster5", 80, 80); }
+    quadro(t) {
+        const u = t - this.carga, C = this.carga; this.escuro.alpha = (this.b > 1 ? 0.6 : 0.42) * cl(t / 12) * cl((this.DURA - t) / 12);
+        this.orbes.forEach((o, i) => { const v = cl(t / C), z = u < 0 ? 30 + 130 * v * v + Math.sin(t) * 8 : 170 * cl((this.DURA - t) / 20); o.width = o.height = Math.max(1, z); if (u < 0 && (t + i) % 2 === 0) this.junta(o.x, o.y, this.cl); }); if (u < 0) return;
+        if (u === 0) { som(this.sai, 95, this.b > 1 ? 65 : 85); som("Breath", 75, 80); this.pisca(this.b > 1 ? 0.8 : 0.5, 0xd0e8ff); }
+        const F = this.DURA - C, a = cl((F - u) / 12), w = (this.b > 1 ? 74 : 46) * (0.85 + 0.15 * Math.sin(u * 1.7)) * sai(u / 5) * a, v = sai(u / 7); if (u < F - 10) this.treme(this.b > 1 ? 7 : 4);
+        for (const p of this.alvos) {
+            if (this.b === 1) { const o = this.orbes[0]; this.brilha(this.raio ? this.zig(o, p, v) : [{ x: o.x, y: o.y }, { x: o.x + (p.x - o.x) * v, y: o.y + (p.y - o.y) * v }], this.raio ? w * 0.45 : this.alvos.length > 1 ? w * 0.65 : w, this.cor, a); }
+            else { const m = { x: this.de.x + (p.x - this.de.x) * 0.42, y: this.de.y + (p.y - this.de.y) * 0.42 }, q = cl(v * 2), z = cl(v * 2 - 1); for (const o of this.orbes) this.brilha([{ x: o.x, y: o.y }, { x: o.x + (m.x - o.x) * q, y: o.y + (m.y - o.y) * q }], w * 0.45, this.cor, a); if (z > 0) this.brilha([m, { x: m.x + (p.x - m.x) * z, y: m.y + (p.y - m.y) * z }], w, this.cor, a); }
+            if (u === 7) { this.explode(p.x, p.y, this.b > 1 ? 520 : 320, this.cl); this.faisca(p.x, p.y, this.b > 1 ? 50 : 24, this.cl, 12); } if (u > 7 && u < F - 8 && u % 3 === 0) this.faisca(p.x, p.y, 3, this.cl, 10);
+        }
+        if (u === 7) { som("Explosion2", 90, this.b > 1 ? 75 : 95); this.treme(this.b > 1 ? 18 : 10); this.pisca(0.35, 0xd0e8ff); }
+    }
+    zig(o, p, v) { const l = []; for (let i = 0; i <= 8; i++) { const q = i / 8 * v, z = i && i < 8 ? 34 : 0; l.push({ x: o.x + (p.x - o.x) * q + ale(-z, z), y: o.y + (p.y - o.y) * q + ale(-z, z) }); } return l; }
+}
+// ================================================================ Jarra de Captura de Dragão: puxa o espírito dos dragões
+const JARRA = () => tex("jarra", 260, 330, d => {
+    const c = d.createLinearGradient(30, 0, 230, 0); c.addColorStop(0, "#3c2412"); c.addColorStop(0.35, "#c08a50"); c.addColorStop(0.6, "#8a5a2c"); c.addColorStop(1, "#2a1608"); d.fillStyle = c; d.strokeStyle = "#1c0e04"; d.lineWidth = 5;
+    d.beginPath(); d.moveTo(84, 50); d.bezierCurveTo(84, 92, 18, 100, 22, 178); d.bezierCurveTo(26, 258, 76, 282, 84, 318); d.lineTo(176, 318); d.bezierCurveTo(184, 282, 234, 258, 238, 178); d.bezierCurveTo(242, 100, 176, 92, 176, 50); d.closePath(); d.fill(); d.stroke();
+    d.fillRect(70, 30, 120, 24); d.strokeRect(70, 30, 120, 24); d.fillStyle = "#080210"; d.beginPath(); d.ellipse(130, 31, 54, 11, 0, 0, PI * 2); d.fill(); d.stroke();
+    d.lineWidth = 9; d.strokeStyle = "#5a3214"; for (const k of [-1, 1]) { d.beginPath(); d.arc(130 + k * 92, 92, 30, k < 0 ? 1.2 : -1.9, k < 0 ? 5 : 1.9); d.stroke(); }
+    d.strokeStyle = "#e8c25a"; d.lineWidth = 4; for (const y of [124, 236]) { d.beginPath(); d.ellipse(130, y, y === 124 ? 88 : 86, 12, 0, 0.1, PI - 0.1); d.stroke(); } // e uma cabeça de dragão no meio
+    d.fillStyle = "#e8c25a"; d.beginPath(); [[130, 226], [112, 206], [96, 184], [84, 150], [106, 168], [118, 160], [130, 168], [142, 160], [154, 168], [176, 150], [164, 184], [148, 206]].forEach((p, i) => (i ? d.lineTo(...p) : d.moveTo(...p))); d.fill(); d.fillStyle = "#b01010"; for (const k of [-1, 1]) { d.beginPath(); d.ellipse(130 + k * 15, 184, 7, 4, k * 0.5, 0, PI * 2); d.fill(); } });
+class Jarra extends Cena { // a boca do jarro vira para cada dragão, um de cada vez, e puxa o espírito dele (Roger, 01/01/2027)
+    constructor(s, alvos) { super(s); this.PASSO = alvos.length > 2 ? 26 : 34; this.ini = 20; this.fimS = this.ini + alvos.length * this.PASSO; this.DURA = this.fimS + 30; this.x0 = W / 2; this.y0 = K.slotXY(0, "mon", 2).y / 2 + K.slotXY(1, "mon", 2).y / 2;
+        this.esp = alvos.map(c => { const v = s._sprites.get(c.uid), p = ponto(c); if (!v || !v.texture) return null; const f = new PIXI.Sprite(v.texture); f.anchor.set(0.5); f.blendMode = ADD; f.tint = 0xffa060; f.alpha = 0; this.meio.addChild(f); return { f, x: p.x, y: p.y, sx: v.scale.x, sy: v.scale.y, r: v.rotation, a: Math.atan2(p.x - this.x0, this.y0 - p.y) }; }).filter(Boolean);
+        this.halo = this.sp(LUZ(), this.x0, this.y0, { w: 1, cor: 0xff8040 }); const t = foto(JARRO) || JARRA(); this.alt = 250; this.k = this.alt / t.height; this.jar = this.sp(t, this.x0, this.y0, { normal: true }); this.jar.scale.set(0); this.giro = 0; this.addChild(this.po); som("Chest1", 85, 70); som("Monster3", 70, 75); }
+    boca() { const r = this.alt * 0.47; return { x: this.x0 + Math.sin(this.jar.rotation) * r, y: this.y0 - Math.cos(this.jar.rotation) * r }; }
+    quadro(t) {
+        const s = cl((this.DURA - t) / 12), u = t - this.ini, n = this.esp.length, i = Math.floor(u / this.PASSO), e = u >= 0 && i < n ? this.esp[i] : null, v = e ? (u % this.PASSO) / this.PASSO : 0; this.escuro.alpha = 0.6 * cl(t / 14) * s;
+        const alvo = e ? e.a : 0, dif = Math.atan2(Math.sin(alvo - this.giro), Math.cos(alvo - this.giro)); this.giro += dif * 0.3; this.jar.rotation = this.giro + (e && v > 0.3 ? 0.03 * Math.sin(t * 1.7) : 0);
+        const z = this.k * sai(t / 16) * (1 + (e && v > 0.3 ? 0.03 * Math.sin(t * 1.3) : 0)); this.jar.scale.set(z); this.jar.alpha = s; const b = this.boca(), h = e ? cl((v - 0.15) / 0.2) : 0; this.halo.position.set(b.x, b.y); this.halo.width = this.halo.height = Math.max(1, 230 * h);
+        this.esp.forEach((q, k) => { if (k !== i || !e) q.f.alpha = 0; }); if (e) {
+            const w = cl((v - 0.25) / 0.75), q = w * w, k = 1 - 0.9 * q; e.f.alpha = w > 0 && w < 1 ? 0.9 : 0; e.f.position.set(e.x + (b.x - e.x) * q + Math.sin(w * PI * 3) * 26 * (1 - w), e.y + (b.y - e.y) * q); e.f.scale.set(e.sx * k, e.sy * k); e.f.rotation = e.r + 3 * q;
+            if (h > 0) { const px = Math.cos(this.giro), py = Math.sin(this.giro); this.g.lineStyle(0); this.g.beginFill(0xff9050, 0.2 * h); this.g.drawPolygon([b.x - px * 34, b.y - py * 34, b.x + px * 34, b.y + py * 34, e.x + px * 62, e.y + py * 62, e.x - px * 62, e.y - py * 62]); this.g.endFill(); if (t % 2 === 0) { const d = ale(0.3, 1), l = this.sp(LUZ(), b.x + (e.x - b.x) * d + ale(-34, 34), b.y + (e.y - b.y) * d + ale(-34, 34), { w: ale(10, 24), cor: 0xffb070 }, this.po); this._pt.push({ s: l, vx: (b.x - l.x) / 14, vy: (b.y - l.y) / 14, g: 0, n: 14, t: 0 }); } }
+            if (u % this.PASSO === 8) som("Absorb1", 85, 75 + i * 6); if (u % this.PASSO === this.PASSO - 1) { this.faisca(b.x, b.y, 14, 0xffb070, 7); this.treme(4); } }
+        if (t === this.fimS + 8) { som("Close2", 90, 75); this.treme(8); this.pisca(0.3, 0xffc090); this.faisca(this.x0, this.y0 - this.alt / 2, 24, 0xffb070, 9); }
+    }
+}
+// ================================================================ Força do Espelho: a barreira devolve o golpe
+class Espelho extends Cena {
+    constructor(s, dono, alvos) { super(s); this.alvos = alvos.map(ponto); this.DURA = 84; this.yb = K.slotXY(dono, "mon", 2).y + (dono ? 74 : -74); som("Barrier", 90, 85); }
+    quadro(t) {
+        const a = cl(t / 12) * cl((this.DURA - t) / 14), x0 = K.slotXY(0, "mon", 2).x; this.escuro.alpha = 0.5 * a; const L = 420 * sai(t / 16); this.g.lineStyle(0);
+        for (let i = -6; i <= 6; i++) { const x = x0 + i * 66; if (Math.abs(i * 66) > L) continue; const q = 0.35 + 0.35 * Math.sin(t / 4 + i), l = [0, 1, 2, 3, 4, 5, 6].map(j => ({ x: x + Math.cos(j * PI / 3) * 38, y: this.yb + Math.sin(j * PI / 3) * 30 })); this.g.beginFill(0xbfe8ff, 0.16 + 0.22 * q * a); this.g.drawPolygon(l.slice(0, 6).flatMap(p => [p.x, p.y])); this.g.endFill(); this.linha(l, 3, 0xe8f8ff, 0.85 * a); this.g.lineStyle(0); }
+        if (t === 30) { som("Reflection", 95, 90); this.pisca(0.7, 0xe0f4ff); this.treme(9); } const u = t - 30; if (u < 0) return;
+        const v = sai(u / 9), f = cl((38 - u) / 12); this.alvos.forEach((p, i) => { const de = { x: x0 + (p.x - x0) * 0.5, y: this.yb }; if (f > 0) this.brilha([de, { x: de.x + (p.x - de.x) * v, y: de.y + (p.y - de.y) * v }], 22 * f, 0x9ad8ff, f); if (u === 9) { this.explode(p.x, p.y, 240, 0xd0f0ff); this.faisca(p.x, p.y, 16, 0xd0f0ff, 9); } }); if (u === 9) { som("Crash", 90, 110); this.treme(12); }
+    }
+}
+// ================================================================ Espadas da Luz Reveladora: caem sobre o campo do oponente
+const ESPADA = () => tex("espada", 90, 330, d => { const g = d.createLinearGradient(25, 0, 65, 0); g.addColorStop(0, "#9affc8"); g.addColorStop(0.5, "#ffffff"); g.addColorStop(1, "#ffe890"); d.shadowColor = "#c8ffb0"; d.shadowBlur = 16; d.fillStyle = g; d.beginPath(); d.moveTo(45, 318); d.lineTo(31, 280); d.lineTo(31, 90); d.lineTo(59, 90); d.lineTo(59, 280); d.closePath(); d.fill(); d.fillStyle = "#ffe27a"; d.fillRect(12, 78, 66, 13); d.fillRect(39, 24, 12, 56); d.beginPath(); d.arc(45, 20, 11, 0, PI * 2); d.fill(); });
+class Espadas extends Cena {
+    constructor(s, lado) { super(s); this.DURA = 104; this.l = [0, 2, 4, 1, 3].map((i, n) => { const p = K.slotXY(lado, "mon", i), e = this.sp(ESPADA(), p.x, -260, { a: 0 }); e.scale.set(0.7); return { e, p, n }; }); som("Saint3", 80, 100); }
+    quadro(t) { const s = cl((this.DURA - t) / 18); this.escuro.alpha = 0.55 * cl(t / 14) * s;
+        for (const { e, p, n } of this.l) { const u = t - 14 - n * 8, v = cl(u / 8); if (u < 0) continue; e.alpha = s; e.y = -260 + (p.y - 60 + 260) * v * v; if (u === 8) { som("Sword5", 80, 90 + n * 6, (p.x - W / 2) / 16); this.treme(6); this.faisca(p.x, p.y + 30, 14, 0xd8ffb0, 8); this.pisca(0.18, 0xe8ffc8); } if (v === 1) { const h = 0.5 + 0.3 * Math.sin(u / 4); this.g.lineStyle(0); this.g.beginFill(0xd8ffb0, 0.2 * h * s); this.g.drawRect(p.x - 42, 0, 84, p.y + 50); this.g.endFill(); } } }
+}
+// ================================================================ O Monstro que Renasce: a cruz ansata acende
+const ANKH = () => tex("ankh", 260, 360, d => { d.lineJoin = d.lineCap = "round"; for (const [w, c] of [[46, "#6a3c04"], [36, "#ffd24a"], [14, "#fff6c0"]]) { d.lineWidth = w; d.strokeStyle = c; d.beginPath(); d.moveTo(130, 166); d.bezierCurveTo(50, 100, 70, 30, 130, 30); d.bezierCurveTo(190, 30, 210, 100, 130, 166); d.lineTo(130, 330); d.moveTo(46, 182); d.lineTo(214, 182); d.stroke(); } });
+class Renasce extends Cena {
+    constructor(s) { super(s); this.DURA = 86; this.luz = this.sp(LUZ(), W / 2, 350, { w: 1, cor: 0xffd860 }); this.a = this.sp(ANKH(), W / 2, 500, { normal: true, a: 0 }); this.addChild(this.po); som("Saint6", 85, 85); }
+    quadro(t) { const s = cl((this.DURA - t) / 14), v = sai(t / 34); this.escuro.alpha = 0.62 * cl(t / 14) * s; this.a.alpha = cl(t / 14) * s; this.a.y = 500 - 160 * v; this.a.scale.set(0.95 + 0.05 * Math.sin(t / 6)); this.luz.width = this.luz.height = Math.max(1, (620 + 40 * Math.sin(t / 5)) * v * s); this.g.lineStyle(0); for (const [w, a] of [[190, 0.1], [110, 0.14], [46, 0.2]]) { this.g.beginFill(0xffe080, a * v * s); this.g.drawRect(W / 2 - w / 2, 0, w, H); this.g.endFill(); }
+        if (t % 2 === 0 && t < 70) this._pt.length < 90 && this._pt.push({ s: this.sp(LUZ(), W / 2 + ale(-120, 120), 640, { w: ale(8, 22), cor: 0xffe080 }, this.po), vx: 0, vy: ale(-11, -5), g: 0, n: 46, t: 0 }); if (t === 46) { som("Raise2", 85, 100); this.pisca(0.6, 0xfff0b0); this.faisca(W / 2, 330, 34, 0xffe080, 11, 0.05); } }
+}
+// ================================================================ Espanador da Harpia: o vento de penas varre as magias e armadilhas
+const PENA = () => tex("pena", 120, 40, d => { const g = d.createLinearGradient(0, 0, 120, 0); g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#c070e0"); d.fillStyle = g; d.beginPath(); d.moveTo(4, 20); d.quadraticCurveTo(46, -8, 116, 16); d.quadraticCurveTo(60, 48, 4, 20); d.fill(); d.strokeStyle = "#7a3aa0"; d.lineWidth = 2; d.beginPath(); d.moveTo(2, 20); d.lineTo(112, 17); d.stroke(); });
+class Penas extends Cena {
+    constructor(s, lado) { super(s); this.DURA = 74; this.y0 = K.slotXY(lado, "spl", 2).y; this.sen = K.slotXY(lado, "spl", 0).x < K.slotXY(lado, "spl", 4).x ? 1 : -1; this.l = Array.from({ length: 46 }, () => { const e = this.sp(PENA(), -200, 0, { normal: true }); e.scale.set(ale(0.5, 1.1)); return { e, d: ale(0, 30), y: this.y0 + ale(-75, 75), v: ale(38, 52), f: ale(0, 6) }; }); som("Wind1", 90, 100); }
+    quadro(t) { const a = cl(t / 10) * cl((this.DURA - t) / 12); this.escuro.alpha = 0.4 * a; for (const q of this.l) { const u = t - q.d, x = -120 + u * q.v; q.e.visible = u > 0; q.e.position.set(x, q.y + Math.sin(u / 5 + q.f) * 22); q.e.rotation = Math.sin(u / 4 + q.f) * 0.7; } for (let i = 0; i < 6; i++) { const x = ((t * 46 + i * 300) % 1700) - 300, y = this.y0 - 70 + i * 28; this.linha([{ x, y }, { x: x + 110, y: y + Math.sin(t / 3 + i) * 10 }, { x: x + 240, y }], 3, 0xe8d0ff, 0.4 * a); } if (t === 20 || t === 36) { som("Wind7", 80, 120); this.treme(6); } }
+}
+// ================================================================ Círculo Mágico: aparece embaixo do monstro preso e continua girando enquanto ele estiver preso
+const CIRCULO = () => tex("circulo", 320, 320, d => { d.translate(160, 160); d.shadowColor = "#ff50d0"; d.shadowBlur = 12; d.strokeStyle = "#ffd0ff"; for (const [r, w] of [[148, 5], [118, 3], [60, 3]]) { d.lineWidth = w; d.beginPath(); d.arc(0, 0, r, 0, PI * 2); d.stroke(); } d.lineWidth = 4; for (const k of [0, PI]) { d.beginPath(); for (let i = 0; i < 4; i++) { const a = k - PI / 2 + i * PI * 2 / 3; d.lineTo(Math.cos(a) * 118, Math.sin(a) * 118); } d.stroke(); } d.font = "bold 24px serif"; d.fillStyle = "#ffe8ff"; d.textAlign = "center"; d.textBaseline = "middle"; for (let i = 0; i < 12; i++) { d.save(); d.rotate(i * PI / 6); d.fillText("ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃ"[i], 0, -133); d.restore(); } });
+function circulos(s) {
+    const M = s._circ = s._circ || new Map(); let n = null;
+    for (const d of s.p) for (const x of d.spl) if (x && x.faceUp && x.eq && x.eq.zone === "mon" && nm(x) === "spellbinding circle") (n = n || new Map()).set(x.uid, x.eq);
+    for (const [u, c] of M) if (!n || !n.has(u)) { if (c.parent) c.parent.removeChild(c); c.destroy(); M.delete(u); }
+    if (n) for (const [u, t] of n) { const v = s._sprites.get(t.uid); if (!v || !v.parent) continue; let c = M.get(u); if (!c) { c = new PIXI.Sprite(CIRCULO()); c.anchor.set(0.5); c._n = 0; M.set(u, c); som("Magic3", 85, 80); som("Chain", 70, 90); } if (c.parent !== v.parent) v.parent.addChildAt(c, 0); // embaixo de todas as cartas
+        const k = ++c._n, z = 2.4 - 1.4 * sai(k / 22); c.position.set(v.x, v.y); c.rotation += k < 30 ? 0.16 : 0.018; c.width = c.height = 205 * z; c.alpha = cl(k / 12) * (0.82 + 0.15 * Math.sin(k / 14)); }
+}
+// ================================================================ Caveira Invocada: sobe inteira de um buraco escuro, com raios, e vai para o lugar dela
+class Abismo extends Cena {
+    constructor(s, c) { super(s); this.c = c; this.DURA = 128; this.yb = 560; this.b1 = this.sp(ESPIRAL(), W / 2, this.yb, { a: 0, cor: 0xff5070 }, this.meio); this.b2 = this.sp(BURACO(), W / 2, this.yb, { w: 1, normal: true }, this.meio);
+        this.carta = new Sprite(GRE.cardBitmap(c.data)); this.carta.anchor.set(0.5, 0.5); this.meio.addChild(this.carta); this.masc = new PIXI.Graphics(); this.masc.beginFill(0xffffff); this.masc.drawRect(-60, -60, W + 120, this.yb + 60); this.masc.endFill(); this.addChild(this.masc); this.carta.mask = this.masc; som("Darkness6", 90, 65); som("Earth2", 75, 70); }
+    quadro(t) {
+        const v = this.s._sprites.get(this.c.uid); if (v && v.visible && !this._some.includes(v)) { v.visible = false; this._some.push(v); } if (v) { v.x = v.tx; v.y = v.ty; }
+        const ab = sai(t / 22), fe = 1 - cl((t - 92) / 14), k = ab * fe, sm = cl((this.DURA - t) / 14); this.escuro.alpha = 0.7 * cl(t / 14) * sm;
+        this.b1.width = 760 * k; this.b1.height = 200 * k; this.b1.alpha = 0.9 * k; this.b2.width = Math.max(1, 440 * k); this.b2.height = Math.max(1, 116 * k); this.b1.skew.x = Math.sin(t / 9) * 0.12;
+        const bm = this.carta.bitmap, h = bm && bm.height > 1 ? bm.height : 0, sobe = sai((t - 20) / 50), p = ponto(this.c), d = cl((t - 98) / 20), e = d * d * (3 - 2 * d); this.carta.visible = h > 0 && t > 18;
+        if (h) { const alt = 400 + (122 - 400) * e; this.carta.scale.set(alt / h); this.carta.position.set(W / 2 + (p.x - W / 2) * e, (this.yb + 215) - 440 * sobe + (p.y - (this.yb - 225)) * e + (t < 72 ? Math.sin(t * 2) * 2 : 0)); } if (t === 96) { this.carta.mask = null; this.masc.visible = false; }
+        if (t > 20 && t < 92 && t % 3 === 0) this._pt.length < 90 && this._pt.push({ s: this.sp(LUZ(), W / 2 + ale(-170, 170), this.yb, { w: ale(10, 34), cor: Math.random() < 0.6 ? 0xff3050 : 0x9040ff }, this.po), vx: ale(-1, 1), vy: ale(-9, -3), g: 0, n: 34, t: 0 }); if (t > 20 && t < 70) this.treme(3);
+        if (t === 66 || t === 78) { this.rs = [-1, 1].map(z => { const x = W / 2 + z * ale(170, 260), l = []; for (let i = 0; i < 9; i++) l.push({ x: x + ale(-40, 40), y: -10 + i * (this.yb + 10) / 8 }); return l; }); this.rt = t; som("Thunder9", 90, 80); this.pisca(0.6, 0xffd0e0); this.treme(13); if (t === 66) som("Monster7", 85, 70); }
+        if (this.rs && t - this.rt < 11) for (const l of this.rs) this.brilha(l, 16 * (1 - (t - this.rt) / 11) + 2, 0xff5080, 1 - (t - this.rt) / 11); if (t === 118) { som("Earth4", 80, 90); this.treme(9); this.faisca(p.x, p.y, 22, 0xff5070, 8); }
+    }
+}
+// ================================================================ Pote da Ganância: o pote ri e solta duas cartas
+const POTE = () => tex("pote", 260, 260, d => { const g = d.createRadialGradient(95, 90, 20, 130, 140, 130); g.addColorStop(0, "#8ff0a0"); g.addColorStop(0.5, "#2c9a50"); g.addColorStop(1, "#0c3a20"); d.fillStyle = g; d.strokeStyle = "#062010"; d.lineWidth = 5; d.beginPath(); d.ellipse(130, 148, 112, 98, 0, 0, PI * 2); d.fill(); d.stroke(); d.fillRect(72, 30, 116, 30); d.strokeRect(72, 30, 116, 30); d.fillStyle = "#031008"; d.beginPath(); d.ellipse(130, 32, 54, 10, 0, 0, PI * 2); d.fill();
+    for (const k of [-1, 1]) { d.fillStyle = "#fff6c0"; d.beginPath(); d.moveTo(130 + k * 20, 128); d.lineTo(130 + k * 70, 100); d.lineTo(130 + k * 62, 138); d.closePath(); d.fill(); d.stroke(); d.fillStyle = "#c01010"; d.beginPath(); d.arc(130 + k * 50, 122, 7, 0, PI * 2); d.fill(); } d.fillStyle = "#200404"; d.beginPath(); d.moveTo(54, 158); d.quadraticCurveTo(130, 190, 206, 158); d.quadraticCurveTo(180, 226, 130, 226); d.quadraticCurveTo(80, 226, 54, 158); d.fill(); d.stroke(); d.fillStyle = "#fffbe8"; for (let i = 0; i < 8; i++) { const x = 68 + i * 16, y = 166 + 9 * Math.sin((i + 0.5) / 8 * PI); d.fillRect(x, y, 13, 17); } });
+class Pote extends Cena {
+    constructor(s, dono) { super(s); this.dono = dono; this.DURA = 84; this.cs = [-1, 1].map(k => { const c = new Sprite(GRE.backBitmap(dono)); c.anchor.set(0.5, 0.5); c.visible = false; this.meio.addChild(c); return { c, k }; }); this.p = this.sp(POTE(), W / 2, 400, { normal: true }); this.p.scale.set(0); this.addChild(this.po); som("Chest2", 85, 90); }
+    quadro(t) { const s = cl((this.DURA - t) / 12); this.escuro.alpha = 0.55 * cl(t / 12) * s; const r = t > 18 && t < 44 ? Math.abs(Math.sin(t * 0.7)) : 0; this.p.scale.set(sai(t / 14) * (1 + 0.05 * r), sai(t / 14) * (1 - 0.08 * r)); this.p.alpha = s; if (t === 18) som("Laugh", 75, 80); if (t === 42) { som("Magic2", 85, 110); this.pisca(0.35, 0xa0ffb8); this.faisca(W / 2, 290, 30, 0x90ffa8, 10); }
+        for (const { c, k } of this.cs) { const v = cl((t - 42) / 32), h = c.bitmap && c.bitmap.height > 1 ? c.bitmap.height : 0; c.visible = h > 0 && v > 0; if (!h) continue; const z = 170 / h * (0.3 + 0.7 * sai(v * 2)); c.scale.set(z); c.position.set(W / 2 + k * 130 * sai(v * 1.6), 300 - 190 * sai(v * 1.8) + (this.dono ? -260 : 560) * v * v * v); c.rotation = k * 0.3 * sai(v * 2); c.opacity = 255 * s; } }
+}
+// ================================================================ Cilindro Mágico: o golpe entra por um cilindro e volta pelo outro
+const TUBO = () => tex("tubo", 110, 230, d => { const g = d.createLinearGradient(0, 0, 110, 0); g.addColorStop(0, "#4a0c40"); g.addColorStop(0.35, "#f070d0"); g.addColorStop(1, "#3a0830"); d.fillStyle = g; d.fillRect(8, 20, 94, 190); d.fillStyle = "#ffd860"; for (const y of [20, 110, 192]) d.fillRect(4, y, 102, 16); d.fillStyle = "#12020e"; d.strokeStyle = "#ffe890"; d.lineWidth = 5; for (const y of [20, 210]) { d.beginPath(); d.ellipse(55, y, 47, 14, 0, 0, PI * 2); d.fill(); d.stroke(); } });
+class Cilindro extends Cena {
+    constructor(s, dono, alvo) { super(s); this.a = ponto(alvo); this.DURA = 88; const y = H / 2 + (dono ? -40 : 40); this.t = 0; this.tb = [-1, 1].map(k => { const e = this.sp(TUBO(), W / 2 + k * 130, y, { normal: true }); e.scale.set(0); return e; }); this.bo = dono ? 1 : -1; this.addChild(this.g); this.addChild(this.po); som("Magic5", 85, 100); }
+    quadro(t) { const s = cl((this.DURA - t) / 12), B = e => ({ x: e.x, y: e.y - (this.bo < 0 ? 1 : -1) * 98 }); this.escuro.alpha = 0.55 * cl(t / 12) * s; for (const [i, e] of this.tb.entries()) { e.scale.set(sai((t - i * 5) / 14)); e.alpha = s; e.rotation = 0.05 * Math.sin(t / 3 + i); }
+        const e1 = B(this.tb[0]), e2 = B(this.tb[1]), u = t - 24, v = t - 44; if (u >= 0 && u < 20) { const q = sai(u / 8); this.brilha([this.a, { x: this.a.x + (e1.x - this.a.x) * q, y: this.a.y + (e1.y - this.a.y) * q }], 24 * cl((20 - u) / 8), 0xff9040, 1); } if (u === 0) som("Shot1", 85, 90); if (u === 8) { this.treme(6); this.faisca(e1.x, e1.y, 14, 0xffb060, 8); }
+        if (v === 0) { som("Laser1", 95, 80); this.pisca(0.4, 0xffc0f0); } if (v >= 0 && v < 30) { const q = sai(v / 8); this.brilha([e2, { x: e2.x + (this.a.x - e2.x) * q, y: e2.y + (this.a.y - e2.y) * q }], 34 * cl((30 - v) / 12), 0xff50d0, 1); } if (v === 8) { som("Explosion1", 90, 95); this.explode(this.a.x, this.a.y, 300, 0xffb0f0); this.faisca(this.a.x, this.a.y, 26, 0xff90e0, 11); this.treme(13); } }
+}
+GRE.iconicas = { Abismo, Pote, Cilindro, Cena, Raigeki, Buraco, Tempo, Sopro, Jarra, Espelho, Espadas, Renasce, Penas };
+
+// ================================================================ ligação com o duelo
+const podeIr = s => s instanceof Scene_GREDuel && !s.over && !s._icone && !s._entrada && !!s._sprites;
+const entra = (s, e) => { s._icone = e; s.addChild(e); };
+const fecha = s => { const e = s._icone; s._icone = null; if (e) e.acabar(); };
+// magia: primeiro a animação, depois o efeito de verdade com o mesmo fim do activate (mensagem e cemitério)
+function magia(k, faz, T = SPELLS) {
+    const sp = T[k]; if (!sp || !sp.run) return; const run = sp.run;
+    const novo = function(s, d, o, c, ...a) {
+        const e = c && nm(c) === k && c.zone === "spl" && c.faceUp && podeIr(s) ? faz(s, d, o, c, ...a) : null; if (!e) return run.call(this, s, d, o, c, ...a);
+        entra(s, e); s._queue.unshift(() => { s._src = c; const r = run.call(this, s, d, o, c, ...a) || {}; if (r.msg) s.toast(r.msg); if (!r.keep) s._queue.unshift(() => { if (c.zone === "spl") s.sendToGy(c); return 10; }); return 50; }); return { keep: true };
+    };
+    T[k] = { ...sp, run: Object.assign(novo, run) }; // leva junto o run.prep (custo e alvo na ativação)
+}
+magia("raigeki", (s, d, o) => (o.monsters().length ? new Raigeki(s, o.idx) : null));
+magia("dark hole", s => { const l = K.onField(s); return l.length ? new Buraco(s, l) : null; });
+magia("burst stream of destruction", (s, d, o) => { const b = d.monsters().find(c => c.faceUp && nm(c) === "blue-eyes white dragon"); return b && o.monsters().length ? new Sopro(s, ponto(b), o.monsters().map(ponto)) : null; });
+magia("harpie's feather duster", (s, d, o) => (o.spl.some(Boolean) ? new Penas(s, o.idx) : null));
+magia("swords of revealing light", (s, d, o) => new Espadas(s, o.idx));
+magia("monster reborn", s => new Renasce(s));
+magia("dragon capture jar", s => { const l = K.faceUpField(s).filter(c => c.zone === "mon" && GRE.K.h.race("Dragon")(c)); return l.length ? new Jarra(s, l) : null; }, K.TRAPS);
+magia("mirror force", (s, d, o) => { const l = o.monsters().filter(c => c.pos === "atk"); return l.length ? new Espelho(s, d.idx, l) : null; }, K.TRAPS);
+magia("pot of greed", (s, d) => new Pote(s, d.idx));
+magia("magic cylinder", (s, d, o, c, x) => (x && x.c && x.c.zone === "mon" ? new Cilindro(s, d.idx, x.c) : null), K.TRAPS);
+// Mago do Tempo: a moeda é jogada aqui e o efeito usa o mesmo resultado (c.roleta)
+{ const e = EFX["time wizard"], act = e && e.act; if (act) EFX["time wizard"] = { ...e, act: { ...act, run(s, c, d, o) {
+    if (!podeIr(s)) return act.run(s, c, d, o); c.roleta = K.coin(); entra(s, new Tempo(s, c.roleta)); s._queue.unshift(() => { s._src = c; try { s.fx(act.run(s, c, d, o)); } finally { delete c.roleta; } return 10; }); return null; } } }; }
+// ataque: começa quando a carta avança (a essa altura o ataque já não pode ser anulado)
+const AZUL = { b: 1 }, GOLPES = { "blue-eyes white dragon": AZUL, "blue-eyes shining dragon": AZUL, "blue-eyes ultimate dragon": { b: 3 }, "red-eyes black dragon": { b: 1, cor: 0xff5010, claro: 0xffb050, som: "Fire3" },
+    "dark magician": { b: 1, cor: 0x8030ff, claro: 0x60ffb0, som: "Magic6" }, "dark magician girl": { b: 1, cor: 0xff50b0, claro: 0xffd0f0, som: "Magic6" }, "summoned skull": { b: 1, cor: 0xffc030, claro: 0xfff0a0, som: "Thunder9", raio: true } };
+const _summoned = D.summoned;
+D.summoned = function(c, flip, ...a) { const r = _summoned.call(this, c, flip, ...a); if (!flip && c.faceUp && c.zone === "mon" && nm(c) === "summoned skull" && podeIr(this)) entra(this, new Abismo(this, c)); return r; };
+const _update = D.update;
+D.update = function() {
+    const e = this._icone;
+    if (!e) { const r = _update.call(this); if (!this.p || !this.p[0] || !this.p[1] || !this._sprites) return r; circulos(this); if (!podeIr(this)) return r;
+        for (const d of this.p) for (const c of d.mon) if (c && c.lunge && c.faceUp && GOLPES[nm(c)]) { if (this._soproL !== c.lunge) { this._soproL = c.lunge; entra(this, new Sopro(this, ponto(c), [{ x: c.lunge.x, y: c.lunge.y }], GOLPES[nm(c)].b, GOLPES[nm(c)])); } return r; }
+        return r; }
+    if (this.children[this.children.length - 1] !== e) this.addChild(e);
+    Scene_Base.prototype.update.call(this); if (this._icone !== e) return;
+    if (e.t > 8 && (TouchInput.isTriggered() || Input.isTriggered("ok") || Input.isTriggered("cancel"))) e.fim = true;
+    if (e.fim) { const ataque = e instanceof Sopro && this.p.some(d => d.mon.some(c => c && c.lunge)); fecha(this); if (!ataque) this._wait = 0; TouchInput.clear(); Input.clear(); }
+};
+const _terminate = D.terminate;
+D.terminate = function() { fecha(this); if (this._circ) { for (const c of this._circ.values()) { if (c.parent) c.parent.removeChild(c); c.destroy(); } this._circ = null; } return _terminate.call(this); };
+const _start = D.start;
+D.start = function() { TODAS.forEach(foto); return _start.call(this); };
+})();
