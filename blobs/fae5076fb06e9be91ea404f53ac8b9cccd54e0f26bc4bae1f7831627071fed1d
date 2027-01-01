@@ -1,0 +1,222 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Boosters: embalagem de cada personagem e animação de abertura
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js (não ligar na lista de plugins).
+ * Pedido do Roger (27/12/2026): cada personagem com o booster dele, de uma cor, e abertura bonita como no Duel Links:
+ *  bronze abre normal; prata pisca; ouro escurece tudo, o pacote vira ouro e a carta aparece no centro com a explosão.
+ * Arte (ChatGPT): img/gre/booster/pacote.png (embalagem prateada, tingida aqui), fundo.jpg e explosao.jpg (somada à cena).
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, BW = 480, BH = 772, CORTE = 68; // tamanho da embalagem e altura do rasgo
+const JAN = { x: 66, y: 134, w: 335, h: 496 }; // janela da ilustração dentro da moldura
+const cl = v => Math.max(0, Math.min(1, v)), sai = v => 1 - Math.pow(1 - cl(v), 3), vai = v => { v = cl(v); return v < 0.5 ? 2 * v * v : 1 - Math.pow(-2 * v + 2, 2) / 2; };
+const pula = v => { v = cl(v) - 1; return 1 + 2.2 * v * v * v + 1.2 * v * v; }, mix = (a, b, v) => a + (b - a) * v;
+const tela = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+
+// ---------------------------------------------------------------- imagens
+const imgs = {};
+const img = u => { let e = imgs[u]; if (!e) { e = imgs[u] = { im: new Image(), ok: false, erro: false }; e.im.onload = () => { e.ok = true; }; e.im.onerror = () => { e.erro = true; }; e.im.src = u; } return e; };
+const carrega = u => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = u; });
+const P = "img/gre/booster/";
+GRE.boosterFundo = () => { const e = img(P + "fundo.jpg"); return e.ok ? e.im : null; };
+GRE.boosterCarregar = () => { img(P + "pacote.png"); img(P + "fundo.jpg"); img(P + "explosao.jpg"); };
+const urlCarta = d => "img/gre/cartas/" + (d.fm ? "FM" + d.fm : d.id) + ".jpg";
+
+// ---------------------------------------------------------------- cores: [matiz, saturação, quanto escurece]
+const COR = {
+    jaden_yuki: [0, 85, 0.1], zane_truesdale: [215, 65, 0.5], syrus_truesdale: [195, 70, 0], chazz_princeton: [260, 12, 0.75], alexis_rhodes: [200, 35, 0], bastion_misawa: [48, 90, 0.1], vellian_crowler: [285, 65, 0.2], tyranno_hassleberry: [85, 50, 0.35], chumley_huffington: [28, 80, 0.1], atticus_rhodes: [180, 55, 0.5],
+    aster_phoenix: [225, 28, 0.05], jesse_anderson: [172, 80, 0], axel_brodie: [14, 90, 0.2], jim_crocodile_cook: [32, 55, 0.4], adrian_gecko: [130, 55, 0.3], thelonious_viper: [265, 70, 0.5], kagemaru: [44, 60, 0.55], camula: [345, 85, 0.5], tania: [24, 90, 0.05], titan: [8, 65, 0.6],
+    yugi_anime: [270, 80, 0.2], yami_yugi: [280, 85, 0.55], rex_raptor: [110, 60, 0.2], seto_kaiba: [212, 92, 0.15], joey_wheeler: [2, 92, 0.25], mai_valentine: [305, 65, 0.1], weevil_underwood: [78, 80, 0.1], bandit_keith: [215, 15, 0.35], mako_tsunami: [190, 85, 0.15], yami_bakura: [250, 22, 0.7], yami_marik: [46, 75, 0.55], odion: [130, 30, 0.55], ishizu_ishtar: [42, 55, 0.05],
+    espa_roba: [150, 70, 0.1], mokuba_kaiba: [205, 60, 0], tea_gardner: [335, 75, 0], bonz: [95, 20, 0.6], arkana: [355, 75, 0.5], lumis: [55, 18, 0], umbra: [0, 0, 0.7], strings: [320, 40, 0.5], duke_devlin: [160, 60, 0.3], rebecca_hawkins: [12, 75, 0], noah_kaiba: [170, 60, 0.15], gozaburo_kaiba: [0, 60, 0.65], dartz: [172, 70, 0.5], rafael: [30, 75, 0.4], alister: [10, 80, 0.4], valon: [200, 30, 0.4], zigfried_von_schroeder: [330, 65, 0.3], leon_wilson: [60, 60, 0.05], solomon_muto: [36, 65, 0.2],
+    lyman_banner: [75, 40, 0.4], sartorius_kumar: [240, 12, 0], blair_flannigan: [315, 75, 0.05], serena: [265, 50, 0.1], trueman: [230, 20, 0.8], yubel: [290, 65, 0.6], marcel_bonaparte: [205, 45, 0.6], abidos_the_third: [44, 95, 0.2], belowski: [58, 60, 0], dimitri: [145, 45, 0.1], harrington_rosewood: [22, 40, 0.4], rei_supremo: [350, 70, 0.8], paradox: [255, 65, 0.7], pegasus: [340, 75, 0.3], tristan_taylor: [62, 35, 0.4], ryou_bakura: [195, 22, 0], marik_ishtar: [285, 32, 0.3], panik: [300, 25, 0.75], kemo: [220, 8, 0.6], gansley: [195, 60, 0.5], crump: [200, 18, 0.2], johnson: [28, 45, 0.5], nezbitt: [18, 28, 0.5], leichter: [230, 45, 0.5],
+    egito_floresta: [120, 60, 0.4], egito_deserto: [40, 60, 0], egito_pradaria: [90, 60, 0.1], egito_mar: [205, 85, 0.25], egito_montanha: [25, 30, 0.4], egito_teana: [325, 55, 0.05], egito_jono: [15, 85, 0.1], egito_simon: [50, 55, 0.05], egito_aldeao1: [100, 35, 0.1], egito_aldeao2: [185, 45, 0.1], egito_aldeao3: [5, 45, 0.2], egito_sebek: [160, 50, 0.5], egito_neku: [48, 30, 0.6], egito_irmaos: [275, 40, 0.5], egito_seto: [218, 80, 0.4], egito_nitemare: [300, 70, 0.7], egito_heishin: [355, 88, 0.6], egito_soldado: [30, 20, 0.3], egito_secmeton: [195, 80, 0.5], egito_anubisius: [265, 32, 0.7], egito_atenza: [60, 80, 0.15], egito_martis: [175, 45, 0.4], egito_kepura: [45, 78, 0.2], egito_labirinto: [240, 30, 0.5], egito_darknite: [250, 70, 0.75], egito_shadi: [45, 28, 0.1],
+    fm_rex_raptor: [125, 60, 0.5], fm_weevil_underwood: [68, 70, 0.35], fm_mai_valentine: [290, 60, 0.2], fm_bandit_keith: [0, 30, 0.5], fm_yami_bakura: [225, 32, 0.75], fm_pegasus: [345, 60, 0.05], fm_isis: [52, 65, 0.1], fm_seto_kaiba: [205, 90, 0.45],
+    fogo: [10, 95, 0.1], agua: [205, 90, 0.1], vento: [140, 70, 0], feras: [30, 70, 0.3], insetos: [90, 70, 0.3], pedra: [28, 35, 0.45], guerreiros: [0, 70, 0.4], magos: [275, 75, 0.35], maquinas: [210, 18, 0.35], luz: [52, 60, 0], trevas: [280, 45, 0.75], dragoes: [350, 85, 0.45], magias: [165, 75, 0.2], equipar: [35, 65, 0.25], armadilhas: [315, 75, 0.3], fusoes1: [285, 60, 0], fusoes2: [270, 85, 0.5], rituais: [220, 85, 0.45], n1: [24, 65, 0.3], n2: [215, 12, 0], n3: [46, 95, 0.1], n4: [195, 60, 0.3], n5: [355, 60, 0.05], e1: [20, 75, 0.35], e2: [230, 70, 0.3], atual: [185, 90, 0.3]
+};
+const corDe = pk => COR[pk.key || pk.id] || (/^f:/.test(pk.id) ? [44 + (pk.cap % 4) * 6, 90, 0.15 + (pk.cap % 3) * 0.15] : [(GRE.pacotesLoja().indexOf(pk) * 137.5) % 360, 60, 0.2]);
+
+// carta que vai na embalagem: a marcante do personagem (prêmio das 200 vitórias) ou a carta do tema
+const cartaDe = pk => {
+    const nome = n => n && GRE.data.byName[n.toLowerCase()]; let c = nome(pk.arte);
+    if (!c && pk.key) { const k = { yami_yugi: "yugi_anime", fm_isis: "ishizu_ishtar" }[pk.key] || pk.key.replace(/^fm_/, ""), m = (GRE.PERSONAGENS || []).find(x => x.opp === k && x.v === 200); c = nome(m && m.r); }
+    return c || [...pk.L].sort((a, z) => GRE.raridade(z) - GRE.raridade(a) || (z.atk || 0) - (a.atk || 0))[0];
+};
+
+// ---------------------------------------------------------------- montar a embalagem
+function montar(foil, arte, busto, pk, cor) {
+    const cv = tela(BW, BH), c = cv.getContext("2d"), [h, s, esc] = cor, J = JAN; c.imageSmoothingQuality = "high";
+    c.drawImage(foil, 0, 0, BW, BH);
+    const g = c.createLinearGradient(0, 0, BW, BH); g.addColorStop(0, `hsl(${h + 14},${s}%,58%)`); g.addColorStop(0.5, `hsl(${h},${s}%,50%)`); g.addColorStop(1, `hsl(${h - 16},${s}%,42%)`);
+    c.globalCompositeOperation = "color"; c.fillStyle = g; c.fillRect(0, 0, BW, BH);
+    c.globalCompositeOperation = "overlay"; c.globalAlpha = 0.55; c.fillRect(0, 0, BW, BH);
+    if (esc) { c.globalCompositeOperation = "multiply"; c.globalAlpha = esc; c.fillStyle = `hsl(${h},${s}%,22%)`; c.fillRect(0, 0, BW, BH); }
+    c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
+    if (arte || busto) { // ilustração impressa: a carta atrás e o personagem na frente
+        const a = tela(J.w, J.h), d = a.getContext("2d"); d.imageSmoothingQuality = "high"; d.fillStyle = `hsl(${h},${s}%,14%)`; d.fillRect(0, 0, J.w, J.h);
+        if (arte) { const sx = arte.width * 0.125, sw = arte.width * 0.75, sy = arte.height * 0.187, sh = arte.height * 0.508, k = Math.max(J.w / sw, J.h / sh); d.drawImage(arte, sx, sy, sw, sh, (J.w - sw * k) / 2, busto ? (J.h - sh * k) * 0.2 : (J.h - sh * k) / 2, sw * k, sh * k); }
+        if (busto) {
+            const e = d.createRadialGradient(J.w / 2, J.h * 0.62, 30, J.w / 2, J.h * 0.62, J.w * 0.85); e.addColorStop(0, `hsla(${h},${s}%,${esc > 0.4 ? 40 : 60}%,0.75)`); e.addColorStop(1, `hsla(${h},${s}%,12%,0.35)`); d.fillStyle = e; d.fillRect(0, 0, J.w, J.h);
+            const k = J.h * 0.86 / busto.height; d.save(); d.shadowColor = "rgba(0,0,0,0.8)"; d.shadowBlur = 16; d.drawImage(busto, (J.w - busto.width * k) / 2, J.h - busto.height * k, busto.width * k, busto.height * k); d.restore();
+        }
+        const f = d.createLinearGradient(0, J.h - 130, 0, J.h); f.addColorStop(0, "rgba(0,0,0,0)"); f.addColorStop(1, "rgba(0,0,0,0.85)"); d.fillStyle = f; d.fillRect(0, J.h - 130, J.w, 130);
+        const m = tela(J.w, J.h), n = m.getContext("2d"); n.filter = "blur(5px)"; n.fillRect(9, 9, J.w - 18, J.h - 18); d.globalCompositeOperation = "destination-in"; d.drawImage(m, 0, 0); // borda macia
+        c.drawImage(a, J.x, J.y);
+        c.save(); c.beginPath(); c.rect(J.x + 4, J.y + 4, J.w - 8, J.h - 8); c.clip(); c.globalCompositeOperation = "hard-light"; c.globalAlpha = 0.3; c.drawImage(foil, 0, 0, BW, BH); c.restore(); // reflexos do plástico por cima da estampa
+    }
+    const nome = GRE.tr(pk.nome); c.textAlign = "center"; c.lineJoin = "round"; let t = 46; const fonte = () => { c.font = "bold " + t + "px rmmz-mainfont, sans-serif"; };
+    fonte(); while (t > 20 && c.measureText(nome).width > J.w - 26) { t -= 2; fonte(); }
+    const y = J.y + J.h - 26, o = c.createLinearGradient(0, y - t, 0, y); o.addColorStop(0, "#fff8d8"); o.addColorStop(0.55, "#ffd45a"); o.addColorStop(1, "#b87908");
+    c.lineWidth = 8; c.strokeStyle = "#160824"; c.strokeText(nome, J.x + J.w / 2, y); c.fillStyle = o; c.fillText(nome, J.x + J.w / 2, y);
+    c.globalCompositeOperation = "destination-in"; c.drawImage(foil, 0, 0, BW, BH); return cv; // só o recorte da embalagem
+}
+async function preparar(pk, cor) {
+    const c = cartaDe(pk), r = pk.key && GRE.rosto && GRE.rosto(pk.key);
+    const [foil, arte, busto] = await Promise.all([carrega(P + "pacote.png"), c ? carrega(urlCarta(c)) : null, r && r.f ? carrega("img/gre/bustos/" + r.f + ".png") : null]);
+    return foil && montar(foil, arte, busto, pk, cor || corDe(pk));
+}
+// Miniaturas da loja: uma de cada vez, para o celular não engasgar. Devolve null enquanto não fica pronta.
+const minis = new Map(), fila = []; let fazendo = false; GRE.boosterVer = 0;
+GRE.boosterMini = pk => {
+    const id = pk.id + "|" + GRE.tr(pk.nome); let e = minis.get(id); if (e) return e.cv;
+    minis.set(id, e = { cv: null }); fila.push([pk, e]); roda(); return null;
+};
+async function roda() {
+    if (fazendo) return; fazendo = true;
+    while (fila.length) { const [pk, e] = fila.pop(); try { const g = await preparar(pk); if (g) { const m = tela(200, 322), c = m.getContext("2d"); c.imageSmoothingQuality = "high"; c.drawImage(g, 0, 0, 200, 322); e.cv = m; GRE.boosterVer++; } } catch (x) { console.warn("booster", pk.id, x); } }
+    fazendo = false;
+}
+
+// ================================================================ animação de abertura (sprites: leve no celular)
+const som = (n, v = 80, p = 100) => AudioManager.playSe({ name: n, volume: v, pitch: p, pan: 0 });
+const CX = 640, CY = 318, ESC = 0.61, CARTA = { w: 190, h: 276, y: 180 }, slotX = i => 124 + i * 210 + 95;
+const ENTRA = 34, CARGA = [44, 44, 92, 168], RASGO = 46, SOBE = 30, LEQUE = 34, VIRA = [13, 13, 42, 112]; // quadros de cada parte; bronze, bronze+, prata, ouro
+
+class AberturaBooster extends PIXI.Container {
+    constructor(pk, out, vel = 1) {
+        super(); this.pk = pk; this.out = out; this.vel = vel; this.t = 0; this.fim = false; this._pronto = false; this._espera = 0; this._tex = []; this._pt = []; this._feito = new Set();
+        this.nivel = Math.max(...out.map(o => GRE.raridade(o.c)));
+        this.T1 = ENTRA + CARGA[this.nivel]; this.T2 = this.T1 + RASGO; this.T3 = this.T2 + SOBE; this.T4 = this.T3 + LEQUE;
+        let t = this.T4 + 4; this.vira = out.map(o => { const v = t; t += VIRA[GRE.raridade(o.c)]; return v; }); this.total = t + 14;
+        GRE.boosterCarregar(); this.montar();
+    }
+    tx(cv) { const t = new PIXI.Texture(new PIXI.BaseTexture(cv)); this._tex.push(t); return t; }
+    sp(t, x, y, pai = this) { const s = new PIXI.Sprite(t); s.anchor.set(0.5); s.position.set(x, y); pai.addChild(s); return s; }
+    async montar() {
+        const ouro = this.nivel === 3;
+        const [pac, pacOuro, fundo, expl, costas, ...cartas] = await Promise.all([preparar(this.pk), ouro ? preparar(this.pk, [38, 100, 0]) : null, carrega(P + "fundo.jpg"), carrega(P + "explosao.jpg"), carrega("img/gre/verso.png"), ...this.out.map(o => carrega(urlCarta(o.c)))]);
+        if (this._morto) return; if (!pac) { this.fim = true; return; }
+        const copia = im => { const c = tela(im.width, im.height); c.getContext("2d").drawImage(im, 0, 0); return c; };
+        const luz = (() => { const c = tela(256, 256), d = c.getContext("2d"), g = d.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.35, "rgba(255,255,255,0.45)"); g.addColorStop(1, "rgba(255,255,255,0)"); d.fillStyle = g; d.fillRect(0, 0, 256, 256); return this.tx(c); })();
+        const faisca = (() => { const c = tela(64, 64), d = c.getContext("2d"), g = d.createRadialGradient(32, 32, 0, 32, 32, 30); g.addColorStop(0, "#fff"); g.addColorStop(0.2, "rgba(255,255,255,0.7)"); g.addColorStop(1, "rgba(255,255,255,0)"); d.fillStyle = g; for (const [w, h] of [[64, 5], [5, 64], [22, 22]]) d.fillRect(32 - w / 2, 32 - h / 2, w, h); return this.tx(c); })();
+        this._faisca = faisca; const soma = s => { s.blendMode = PIXI.BLEND_MODES.ADD; return s; };
+        if (fundo) { const s = this.sp(this.tx(copia(fundo)), 640, 360); s.width = 1300; s.height = 731; this.fundo = s; }
+        this.escuro = this.sp(PIXI.Texture.WHITE, 640, 360); this.escuro.width = 1300; this.escuro.height = 740; this.escuro.tint = 0x04010c; this.escuro.alpha = 0;
+        this.aura = soma(this.sp(luz, CX, CY)); this.aura.alpha = 0;
+        this.texExpl = expl ? this.tx(copia(expl)) : luz; this.raios = soma(this.sp(this.texExpl, CX, CY)); this.raios.alpha = 0;
+        // cartas (atrás da embalagem: sobem de dentro dela)
+        const verso = tela(280, 407), vd = verso.getContext("2d"); vd.imageSmoothingQuality = "high";
+        if (costas) vd.drawImage(costas, 0, 0, 280, 407); else { vd.fillStyle = "#5a2a14"; vd.fillRect(0, 0, 280, 407); }
+        const tv = this.tx(verso); this.mao = new PIXI.Container(); this.addChild(this.mao);
+        this.cartas = this.out.map((o, i) => {
+            const q = GRE.raridade(o.c), f = tela(280, 407), d = f.getContext("2d"); d.imageSmoothingQuality = "high"; if (cartas[i]) d.drawImage(cartas[i], 0, 0, 280, 407); GRE.selo({ context: d }, 256, 24, 26, q);
+            const k = new PIXI.Container(); this.mao.addChild(k); k.halo = soma(this.sp(luz, 0, 0, k)); k.halo.tint = q === 3 ? 0xffc030 : 0xa8d4ff; k.halo.width = 460; k.halo.height = 600; k.halo.alpha = 0;
+            k.verso = this.sp(tv, 0, 0, k); k.frente = this.sp(this.tx(f), 0, 0, k); for (const s of [k.verso, k.frente]) { s.width = CARTA.w; s.height = CARTA.h; } k.frente.visible = false; k.visible = false; k.q = q; return k;
+        });
+        // embalagem: corpo, versão dourada e a tira de cima, que enrola enquanto rasga
+        this.pac = new PIXI.Container(); this.pac.scale.set(ESC); this.addChild(this.pac);
+        const dente = []; for (let x = 0; x <= BW; x += 8) dente.push([x, CORTE + (Math.random() * 7 - 3.5)]);
+        const parte = (im, cima) => { const h = cima ? CORTE + 6 : BH, c = tela(BW, h), d = c.getContext("2d"); d.beginPath(); d.moveTo(0, cima ? 0 : BH); for (const [x, y] of dente) d.lineTo(x, y); d.lineTo(BW, cima ? 0 : BH); d.closePath(); d.save(); d.clip(); d.drawImage(im, 0, 0); d.restore(); d.beginPath(); dente.forEach(([x, y], i) => i ? d.lineTo(x, y) : d.moveTo(x, y)); d.globalCompositeOperation = "source-atop"; d.lineWidth = 5; d.strokeStyle = "rgba(255,255,255,0.8)"; d.stroke(); return this.tx(c); };
+        const inteiro = this.tx(pac); this.fechado = this.sp(inteiro, 0, 0, this.pac); this.corpo = this.sp(parte(pac, false), 0, 0, this.pac); this.corpo.visible = false;
+        const tira = im => { const pts = Array.from({ length: 28 }, (_, i) => new PIXI.Point(i * BW / 27 - BW / 2, 0)), r = new PIXI.SimpleRope(parte(im, true), pts); r.pts = pts; r.visible = false; this.pac.addChild(r); return r; };
+        this.tira = tira(pac);
+        if (pacOuro) { this.ouroF = this.sp(this.tx(pacOuro), 0, 0, this.pac); this.ouroF.alpha = 0; this.ouroC = this.sp(parte(pacOuro, false), 0, 0, this.pac); this.ouroC.visible = false; this.tiraO = tira(pacOuro); }
+        const faixa = tela(120, 16), fd = faixa.getContext("2d"), fg = fd.createLinearGradient(0, 0, 120, 0); fg.addColorStop(0, "rgba(255,255,255,0)"); fg.addColorStop(0.5, "rgba(255,255,255,0.95)"); fg.addColorStop(1, "rgba(255,255,255,0)"); fd.fillStyle = fg; fd.fillRect(0, 0, 120, 16);
+        const mk = new PIXI.Graphics(); mk.beginFill(0xffffff).drawRect(-BW / 2 + 22, -BH / 2 + 12, BW - 44, BH - 24).endFill(); this.pac.addChild(mk); this.reflexo = soma(this.sp(this.tx(faixa), 0, 0, this.pac)); this.reflexo.height = 1200; this.reflexo.rotation = 0.35; this.reflexo.mask = mk; this.reflexo.alpha = 0;
+        this.fenda = soma(this.sp(luz, 0, 0, this.pac)); this.fenda.alpha = 0; this.feixe = soma(this.sp(luz, CX, 0)); this.feixe.alpha = 0;
+        this.topo = new PIXI.Container(); this.addChild(this.topo); // carta em destaque passa para a frente de tudo
+        this.po = new PIXI.Container(); this.addChild(this.po);
+        this.clarao = this.sp(PIXI.Texture.WHITE, 640, 360); this.clarao.width = 1300; this.clarao.height = 740; this.clarao.alpha = 0;
+        const txt = (s, y, tam, cor) => { const b = new Bitmap(1100, 50); b.fontFace = $gameSystem ? $gameSystem.mainFontFace() : "rm-main"; b.fontSize = tam; b.textColor = cor; b.outlineWidth = 5; b.outlineColor = "rgba(0,0,0,0.85)"; b.drawText(s, 0, 0, 1100, 50, "center"); const p = new Sprite(b); p.move(90, y); this.addChild(p); return p; };
+        this.dica = txt("Toque para pular", 664, 17, "#cfd8ff"); this._pronto = true; this.passo();
+    }
+    uma(id, fn) { if (!this._feito.has(id)) { this._feito.add(id); fn(); } }
+    piscar(cor, a) { this.clarao.tint = cor; this.clarao.alpha = Math.max(this.clarao.alpha, a); }
+    particulas(n, x, y, cor, v = 7, dentro) {
+        for (let i = 0; i < n && this._pt.length < 160; i++) {
+            const a = Math.random() * Math.PI * 2, r = dentro ? 260 + Math.random() * 180 : 0, s = this.sp(this._faisca, x + Math.cos(a) * r, y + Math.sin(a) * r, this.po); s.blendMode = PIXI.BLEND_MODES.ADD; s.tint = Array.isArray(cor) ? cor[i % cor.length] : cor; const k = 0.25 + Math.random() * 0.6; s.scale.set(k);
+            const q = dentro ? -r / 34 : v * (0.3 + Math.random()); this._pt.push({ s, vx: Math.cos(a) * q, vy: Math.sin(a) * q, g: dentro ? 0 : 0.09, n: dentro ? 34 : 40 + Math.random() * 35, t: 0, k });
+        }
+    }
+    update() { // chamado pela cena a cada quadro
+        if (this.fim) return; if (!this._pronto) { if (++this._espera > 600) this.fim = true; return; }
+        this.t += this.vel; this.passo(); if (this.t >= this.total) this.fim = true;
+    }
+    pular() { if (this._pronto && this.t > 12) this.fim = true; }
+    passo() {
+        const t = this.t, n = this.nivel, { T1, T2, T3, T4 } = this, ta = t - ENTRA, cg = cl(ta / CARGA[n]);
+        this.clarao.alpha *= 0.86; this.dica.opacity = 150 + 80 * Math.sin(t / 14); this.raios.rotation += 0.006;
+        for (let i = this._pt.length - 1; i >= 0; i--) { const p = this._pt[i], s = p.s; s.x += p.vx; s.y += p.vy; p.vy += p.g; s.rotation += 0.06; s.alpha = Math.sin(Math.PI * cl(0.15 + 0.85 * ++p.t / p.n)); if (p.t >= p.n) { s.destroy(); this._pt.splice(i, 1); } }
+        // ---- entrada: cai girando de leve e fica flutuando sobre o pedestal
+        const e = pula(t / ENTRA), pac = this.pac; let px = CX, py = mix(-330, CY, e) + Math.sin(t / 17) * 5, rot = (1 - cl(t / ENTRA)) * 0.35, esc = ESC * (n === 3 ? 1 + 0.12 * sai((ta - 78) / 60) : 1); this.uma("entra", () => som("Evasion1", 70, 90)); if (t >= ENTRA - 8) this.uma("pousa", () => { som("Equip1", 70, 80); this.particulas(14, CX, CY + 220, 0xb070ff, 4); });
+        // ---- suspense: quanto melhor a carta de dentro, mais forte o sinal
+        if (t >= ENTRA && t < T1 + 30) {
+            const lim = (id, q, fn) => { if (ta >= q) this.uma(id, fn); };
+            const ref = (q, d = 24) => { const v = (ta - q) / d; if (v > 0 && v < 1) { this.reflexo.alpha = 0.75; this.reflexo.x = mix(-420, 420, v); } };
+            this.reflexo.alpha = 0; ref(6);
+            if (n < 2) { this.aura.tint = 0x9060ff; this.aura.alpha = 0.35 * cg; this.aura.width = 520; this.aura.height = 640; }
+            if (n >= 2) { // prata: pisca duas vezes
+                const pisca = q => { ref(q, 18); lim("p" + q, q, () => { som("Flash1", 75, 110); this.piscar(0xcfe6ff, 0.55); this.particulas(22, CX, CY, [0xffffff, 0xa8d4ff], 8); }); };
+                pisca(34); pisca(60); const pul = 0.45 + 0.35 * Math.sin(ta / 5); this.aura.tint = 0x9ccfff; this.aura.alpha = cl((ta - 30) / 20) * pul; this.aura.width = 700; this.aura.height = 820;
+            }
+            if (n === 3) { // ouro: escurece, o pacote treme e vira ouro
+                const o = cl((ta - 78) / 60); this.escuro.alpha = 0.72 * cl((ta - 70) / 30); lim("escuro", 72, () => som("Darkness4", 70, 80)); lim("sobe", 90, () => som("Up4", 80, 70));
+                if (ta > 80 && ta < 142 && Math.floor(ta / this.vel) % 3 === 0) this.particulas(3, CX, CY, [0xffd860, 0xffffff, 0xff9ad8, 0x8ae0ff], 0, true);
+                px += Math.sin(ta * 2.1) * 7 * o; py += Math.cos(ta * 1.7) * 4 * o; this.ouroF.alpha = cl((ta - 96) / 40);
+                if (ta > 78) { this.aura.tint = 0xffc840; this.aura.alpha = 0.4 + 0.55 * o; this.aura.width = 760 + 160 * o; this.aura.height = 860 + 160 * o; this.raios.alpha = 0.75 * o; this.raios.scale.set(0.35 + 0.75 * sai(o)); }
+                lim("estoura", 144, () => { som("Thunder9", 85, 110); som("Saint5", 85, 100); this.piscar(0xfff4c8, 0.85); this.particulas(70, CX, CY, [0xffd860, 0xffffff, 0xffb030, 0xff9ad8, 0x8ae0ff], 13); });
+            } else { const w = cl((cg - 0.7) / 0.3); px += Math.sin(ta * 1.9) * 3 * w; }
+        }
+        // ---- rasgo: a tira enrola da esquerda para a direita, com luz saindo da abertura
+        const abriu = t >= T1, ouro = n === 3, corL = ouro ? 0xffd860 : n === 2 ? 0xbfe2ff : 0xd8b8ff;
+        this.fechado.visible = !abriu; this.corpo.visible = abriu && !ouro; this.tira.visible = abriu && !ouro && t < T2 + 26; if (ouro) { this.ouroF.visible = !abriu; this.ouroC.visible = abriu; this.tiraO.visible = abriu && t < T2 + 26; if (abriu) this.fechado.visible = false; }
+        if (abriu) {
+            this.uma("rasga", () => { som("Slash1", 60, 70); som("Sand", 75, 140); }); const r = ouro ? this.tiraO : this.tira, v = vai((t - T1) / RASGO), xf = mix(-BW / 2, BW / 2 + 30, v), R = 74, y0 = -BH / 2 + (CORTE + 6) / 2;
+            r.pts.forEach((p, i) => { const x = i * BW / 27 - BW / 2, s = xf - x; if (s <= 0) { p.x = x; p.y = y0; } else { const am = Math.min(s / R, 2.5), sobra = Math.max(0, s - R * 2.5); p.x = xf - R * Math.sin(am) - sobra * Math.cos(2.5); p.y = y0 - R * (1 - Math.cos(am)) - sobra * Math.sin(2.5); } });
+            const voa = cl((t - T2) / 26); r.x = 260 * voa; r.y = -260 * sai(voa) + 330 * voa * voa; r.rotation = voa * 1.4; r.alpha = 1 - voa;
+            this.fenda.tint = corL; this.fenda.alpha = 0.95 * (1 - cl((t - T2) / 40)); this.fenda.x = mix(-BW / 2, Math.min(xf, 0), v); this.fenda.y = -BH / 2 + CORTE; this.fenda.width = 160 + BW * 1.3 * v; this.fenda.height = 120 + 130 * v * (n + 1) / 2;
+            if (t < T2 && Math.floor(t / this.vel) % 2 === 0) this.particulas(2, px + Math.min(xf, BW / 2) * esc, py + (CORTE - BH / 2) * esc, [0xffffff, corL], 5);
+            const f = cl((t - T1 - 24) / 30) * (1 - cl((t - T3) / 26)); this.feixe.tint = corL; this.feixe.alpha = f * (0.45 + 0.18 * n); this.feixe.position.set(CX, py - BH / 2 * esc - 150); this.feixe.width = 330 + 90 * n; this.feixe.height = 760;
+        }
+        // ---- cartas sobem juntas e a embalagem cai
+        const cai = cl((t - T3 + 6) / 34); if (cai > 0) { py += 520 * cai * cai; rot += cai * 0.22; pac.alpha = 1 - cl((cai - 0.45) / 0.55); this.aura.alpha *= 1 - cai; if (!ouro || cai >= 1) this.raios.alpha *= 0.9; }
+        pac.position.set(px, py); pac.rotation = rot; pac.scale.set(esc); pac.visible = cai < 1; this.aura.position.set(px, Math.min(py, CY)); if (!pac.visible) this.aura.alpha = 0;
+        const sb = sai((t - T2 + 4) / SOBE); if (t >= T2 - 4) this.uma("sobe5", () => som("Launch", 65, 120)); if (t >= T3) this.uma("leque", () => som("Book1", 80, 90));
+        let foco = 0;
+        this.cartas.forEach((k, i) => {
+            k.visible = t >= T2 - 4; if (!k.visible) return; const a = vai((t - T3 - i * 2) / (LEQUE - 8)), x0 = CX + (i - 2) * 5, y0 = mix(CY + 20, CY - 95, sb); let x = mix(x0, slotX(i), a), y = mix(y0, CARTA.y + CARTA.h / 2, a) - Math.sin(a * Math.PI) * 60, s = mix(0.86, 1, a), giro = (i - 2) * 0.03 * (1 - a) + Math.sin(a * Math.PI) * (i - 2) * 0.09;
+            const u = t - this.vira[i], q = k.q, D = VIRA[q]; let f = 0;
+            if (u >= 0) {
+                if (q < 2) { f = cl(u / 14); s *= 1 + 0.08 * Math.sin(Math.PI * cl(u / 16)); if (u >= 6) this.uma("v" + i, () => som("Book2", 75, 100 + i * 8)); }
+                else if (q === 2) { // prata: levanta, clarão e anel
+                    const l = Math.sin(Math.PI * cl(u / D)); s *= 1 + 0.2 * l; y -= 18 * l; f = cl((u - 10) / 14); k.halo.alpha = Math.max(0.55 * cl((u - 6) / 10), 0); this.trazer(k);
+                    if (u >= 16) this.uma("v" + i, () => { som("Flash2", 80, 100); som("Chime2", 70, 110); this.piscar(0xd4e8ff, 0.45); this.particulas(30, x, y, [0xffffff, 0xa8d4ff], 8); this.anel = { x, y, t: 0, cor: 0xa8d4ff, k: 0.75 }; });
+                } else { // ouro: vai para o centro, cresce, gira e explode em luz
+                    const ida = vai(u / 24), volta = vai((u - 92) / 20), z = ida * (1 - volta); foco = Math.max(foco, z); x = mix(x, 640, z); y = mix(y, 335, z); s = mix(s, 1.5, z); this.trazer(k); this.uma("g" + i, () => som("Up6", 80, 80));
+                    if (u > 24 && u < 48) { x += Math.sin(u * 2.3) * 5; giro += Math.sin(u * 1.9) * 0.03; } f = cl((u - 44) / 12); k.halo.alpha = 0.9 * cl((u - 20) / 26);
+                    if (u > 14 && u < 46 && Math.floor(u / this.vel) % 3 === 0) this.particulas(3, 640, 335, [0xffd860, 0xffffff], 0, true);
+                    if (u >= 50) this.uma("v" + i, () => { som("Saint9", 90, 100); som("Explosion2", 55, 140); this.piscar(0xfff2c0, 0.85); this.particulas(90, 640, 335, [0xffd860, 0xffffff, 0xffb030, 0xff9ad8, 0x8ae0ff], 14); this.anel = { x: 640, y: 335, t: 0, cor: 0xffffff, k: 1.5 }; });
+                }
+            }
+            const sx = Math.abs(Math.cos(f * Math.PI)); k.frente.visible = f >= 0.5; k.verso.visible = f < 0.5; k.position.set(x, y); k.rotation = giro; k.scale.set(Math.max(0.02, s * sx), s);
+        });
+        if (t >= T4) this.escuro.alpha = mix(this.escuro.alpha, foco > 0 ? 0.78 * foco : 0, 0.3); else if (t >= T3) this.escuro.alpha *= 0.92;
+        if (this.anel) { const a = this.anel, v = ++a.t / 40; this.raios.position.set(a.x, a.y); this.raios.tint = a.cor; this.raios.scale.set(a.k * (0.25 + 0.85 * sai(v))); this.raios.alpha = 0.95 * (1 - cl((v - 0.35) / 0.65)); if (v >= 1) { this.anel = null; this.raios.alpha = 0; } }
+    }
+    trazer(k) { if (k.parent !== this.topo) this.topo.addChild(k); }
+    acabar() { if (this._morto) return; this._morto = true; if (this.parent) this.parent.removeChild(this); for (const s of [this.dica]) if (s && s.bitmap) s.bitmap.destroy(); this.destroy({ children: true }); for (const t of this._tex) t.destroy(true); }
+}
+GRE.AberturaBooster = AberturaBooster; GRE.boosterMontar = preparar; GRE.boosterCarta = cartaDe;
+})();

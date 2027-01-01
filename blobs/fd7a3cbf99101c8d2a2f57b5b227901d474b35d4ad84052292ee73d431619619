@@ -1,0 +1,131 @@
+{
+ "personagem": "Rei Supremo",
+ "era": "GX",
+ "fonte": "Yugipedia - The Supreme King (anime)",
+ "decks": {
+  "Evil HERO Deck": {
+   "monstros": [
+    "Evil HERO Malicious Edge",
+    "Evil HERO Malicious Edge",
+    "Evil HERO Malicious Edge",
+    "Evil HERO Infernal Gainer",
+    "Evil HERO Infernal Gainer",
+    "Evil HERO Infernal Prodigy",
+    "Evil HERO Infernal Prodigy",
+    "Elemental HERO Avian",
+    "Elemental HERO Avian",
+    "Elemental HERO Burstinatrix",
+    "Elemental HERO Burstinatrix",
+    "Elemental HERO Clayman",
+    "Elemental HERO Clayman",
+    "Elemental HERO Sparkman",
+    "Elemental HERO Sparkman",
+    "Elemental HERO Wildheart",
+    "Elemental HERO Stratos",
+    "Summoned Skull",
+    "Archfiend Soldier",
+    "Fossil Tusker",
+    "Armageddon Knight",
+    "Necro Gardna",
+    "Sangan"
+   ],
+   "magias": [
+    "Dark Fusion",
+    "Dark Fusion",
+    "Dark Fusion",
+    "Dark Calling",
+    "Dark Calling",
+    "Super Polymerization",
+    "E - Emergency Call",
+    "Foolish Burial",
+    "Allure of Darkness",
+    "Pot of Greed",
+    "Dark Hole",
+    "Mystical Space Typhoon",
+    "Monster Reborn"
+   ],
+   "armadilhas": [
+    "Mirror Force",
+    "Torrential Tribute",
+    "Call of the Haunted",
+    "Bottomless Trap Hole"
+   ],
+   "extra": [
+    "Evil HERO Inferno Wing",
+    "Evil HERO Inferno Wing",
+    "Evil HERO Lightning Golem",
+    "Evil HERO Lightning Golem",
+    "Evil HERO Infernal Sniper",
+    "Evil HERO Wild Cyclone",
+    "Evil HERO Dark Gaia",
+    "Evil HERO Dark Gaia",
+    "Evil HERO Malicious Fiend",
+    "Evil HERO Malicious Fiend"
+   ],
+   "rituais": [],
+   "faltando": [],
+   "fiel": {
+    "monstros": [
+     "Evil HERO Malicious Edge",
+     "Evil HERO Malicious Edge",
+     "Evil HERO Malicious Edge",
+     "Evil HERO Infernal Gainer",
+     "Evil HERO Infernal Gainer",
+     "Evil HERO Infernal Prodigy",
+     "Evil HERO Infernal Prodigy",
+     "Elemental HERO Avian",
+     "Elemental HERO Avian",
+     "Elemental HERO Burstinatrix",
+     "Elemental HERO Burstinatrix",
+     "Elemental HERO Clayman",
+     "Elemental HERO Clayman",
+     "Elemental HERO Sparkman",
+     "Elemental HERO Sparkman",
+     "Elemental HERO Wildheart",
+     "Elemental HERO Stratos",
+     "Summoned Skull",
+     "Archfiend Soldier",
+     "Fossil Tusker",
+     "Armageddon Knight",
+     "Necro Gardna",
+     "Sangan"
+    ],
+    "magias": [
+     "Dark Fusion",
+     "Dark Fusion",
+     "Dark Fusion",
+     "Dark Calling",
+     "Dark Calling",
+     "Super Polymerization",
+     "E - Emergency Call",
+     "Foolish Burial",
+     "Allure of Darkness",
+     "Pot of Greed",
+     "Dark Hole",
+     "Mystical Space Typhoon",
+     "Monster Reborn"
+    ],
+    "armadilhas": [
+     "Mirror Force",
+     "Torrential Tribute",
+     "Call of the Haunted",
+     "Bottomless Trap Hole"
+    ],
+    "extra": [
+     "Evil HERO Inferno Wing",
+     "Evil HERO Inferno Wing",
+     "Evil HERO Lightning Golem",
+     "Evil HERO Lightning Golem",
+     "Evil HERO Infernal Sniper",
+     "Evil HERO Wild Cyclone",
+     "Evil HERO Dark Gaia",
+     "Evil HERO Dark Gaia",
+     "Evil HERO Malicious Fiend",
+     "Evil HERO Malicious Fiend"
+    ],
+    "rituais": [],
+    "fonte": "Cartas do Rei Supremo (Haou) no anime GX"
+   }
+  }
+ }
+}

@@ -1,0 +1,151 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Depois do Final: Torneio das Eras, Rituais Esquecidos e A Máscara
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js, depois do GRE_Missoes.js (não ligar na lista de plugins).
+ * Três capítulos que abrem por level (25, 35 e 45) depois de vencer o Jaden, o Herói Final. Falas: ROTEIRO_DEPOIS_DO_FINAL.md
+ * (GR_EVOLUTION\gerar_cenas.py). Cada capítulo é uma tela de ambiente aberta em cima da Praça ($gameSystem._greExtra = 0, 1 ou 2).
+ * Vitórias: perfil.historia.venceu["extra|<id>"]. Os deuses e os rituais usam as missões que já existiam (GRE_Missoes.js).
+ * O level 50 só abre depois de vencer o Paradox na Máscara; quem já estava no 50 continua no 50.
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, W = () => Graphics.width;
+const PRACA = () => $dataSystem.startMapId;
+// d: id, duelista, nome, deck; missao = rituais/deuses que valem aqui; lv = level que abre
+const CAPS = [
+    { id: "torneio", nome: "O Torneio das Eras", lv: 25, chegada: "chegada_torneio", arte: "cidade_torre_da_kaiba_corp", filtro: "saturate(1.25) brightness(1.08)", d: [
+        { id: "obelisco", k: "seto_kaiba", nome: "Seto Kaiba", deck: "Deck 2", missao: ["Obelisk the Tormentor"], deus: true },
+        { id: "slifer", k: "strings", nome: "Strings", deck: "Deck", missao: ["Slifer the Sky Dragon"], deus: true },
+        { id: "ra", k: "yami_marik", nome: "Yami Marik", deck: "Anime Deck", missao: ["The Winged Dragon of Ra"], deus: true }] },
+    { id: "rituais", nome: "Os Rituais Esquecidos", lv: 35, chegada: "chegada_rituais", arte: "ruinas_templo_de_ra", filtro: "brightness(0.55) saturate(0.7) hue-rotate(185deg)", d: [
+        { id: "pegasus", k: "pegasus", nome: "Pegasus", deck: "Thousand-Eyed Evil God", missao: ["Relinquished"] },
+        { id: "alexis", k: "alexis_rhodes", nome: "Alexis Rhodes", deck: "Cyber Angel", missao: ["Cyber Angel Benten", "Cyber Angel Dakini"] },
+        { id: "seto", k: "egito_seto", nome: "Sacerdote Seto", deck: "Deck do Grande Sacerdote", depois: ["pegasus", "alexis"] }] },
+    { id: "mascara", nome: "A Máscara", lv: 45, chegada: "chegada_mascara", arte: "sombria_trono_de_paradox", filtro: "grayscale(0.85) brightness(0.75)", d: [
+        { id: "l_pegasus", k: "pegasus", nome: "Pegasus", deck: "Return to Toon World" },
+        { id: "l_heishin", k: "egito_heishin", nome: "Heishin", deck: "Deck do Alto Sacerdote", depois: ["l_pegasus"] },
+        { id: "l_marik", k: "yami_marik", nome: "Yami Marik", deck: "God Phoenix", depois: ["l_heishin"] },
+        { id: "l_dartz", k: "dartz", nome: "Dartz", deck: "Power of Orichalcos", depois: ["l_marik"] },
+        { id: "l_kagemaru", k: "kagemaru", nome: "Kagemaru", deck: "The Lord of Phantasms", depois: ["l_dartz"] },
+        { id: "paradox", k: "paradox", nome: "Paradox", deck: "Malefic Deck", depois: ["l_kagemaru"] }] }
+];
+const VIRTUAL = { id: "extra", nome: "Depois do Final", era: "Todas as eras", duelistas: [], mapa: -1,
+    lugares: CAPS.map(c => ({ nome: c.nome, arte: c.arte, filtro: c.filtro, chefe: false, duelistas: c.d.map(d => ({ k: "extra|" + d.id, nome: d.nome })) })) };
+GRE.EXTRAS = CAPS;
+const duelista = id => { for (const c of CAPS) { const d = c.d.find(x => x.id === id); if (d) return d; } return null; };
+const hist = () => (GRE.perfil && GRE.perfil.historia) || null;
+const level = () => (GRE.perfil ? GRE.perfil.level : 1);
+const venceu = id => { const h = hist(); return !!(h && h.venceu && h.venceu["extra|" + id]); };
+const vista = id => { const h = hist(); return !!(h && h.cenas && h.cenas[id]); };
+const cena = id => GRE.cenas.find(c => c.id === id) || null;
+
+// ---------------------------------------------------------------- o que está aberto
+GRE.extraLiberado = () => { const h = hist(); return !!(h && h.venceu && h.venceu["rei_supremo|Evil HERO Deck"]); };
+const aberto = i => GRE.extraLiberado() && level() >= CAPS[i].lv;
+const completo = i => CAPS[i].d.every(d => venceu(d.id));
+GRE.extraAberto = aberto;
+const lugar = () => { const i = $gameSystem && $gameSystem._greExtra; return typeof i === "number" && CAPS[i] && $gameMap && $gameMap.mapId() === PRACA() ? i : -1; };
+GRE.extraLugar = lugar;
+GRE.extraIr = i => { $gameSystem._greExtra = i >= 0 ? i : null; };
+// Do mapa-múndi: abre o último capítulo que ainda tem duelos (ou o primeiro)
+GRE.extraViajar = () => {
+    let i = 0; for (let n = 0; n < CAPS.length; n++) if (aberto(n) && (n === 0 || !completo(n) || completo(i))) { i = n; if (!completo(n)) break; }
+    AudioManager.playSe({ name: "Teleport", volume: 80, pitch: 100, pan: 0 });
+    if ($gameMap.mapId() !== PRACA()) $gamePlayer.reserveTransfer(PRACA(), 15, 11, 2, 2);
+    GRE.extraIr(i);
+};
+const _transf = Game_Player.prototype.reserveTransfer; // sair para qualquer lugar fecha a tela do capítulo
+Game_Player.prototype.reserveTransfer = function(...a) { if ($gameSystem) $gameSystem._greExtra = null; _transf.apply(this, a); };
+const _fx = GRE.cenaFx; GRE.cenaFx = f => (f.startsWith("extra:") ? GRE.extraIr(+f.slice(6)) : _fx(f));
+
+// Cena que começa sozinha na Praça ou num capítulo extra (chamado pelo GRE_Cenas.js)
+GRE.cenaExtra = () => {
+    if (!GRE.extraLiberado()) return null; const i = lugar();
+    const d = GRE.cenas.find(c => c.quando === "depois" && c.k.every(k => k.startsWith("extra|") && hist().venceu[k]) && !vista(c.id)); if (d) return d;
+    if (venceu("paradox") && !vista("mascara_volta")) return cena("mascara_volta");
+    if (i >= 0) return vista(CAPS[i].chegada) ? null : cena(CAPS[i].chegada);
+    for (let n = 0; n < CAPS.length; n++) if (aberto(n) && !vista(CAPS[n].chegada)) return cena(CAPS[n].chegada);
+    return null;
+};
+// Fala do Solomon na Praça depois da campanha: devolve as linhas, ou null
+GRE.extraGuia = () => {
+    if (!GRE.extraLiberado()) return null;
+    for (let n = 0; n < CAPS.length; n++) if (!completo(n)) return aberto(n) ? ["O capítulo " + CAPS[n].nome + " está aberto!", "Toque no Portal e escolha Depois do Final."] : ["O próximo capítulo é: " + CAPS[n].nome + ".", "Ele abre no level " + CAPS[n].lv + ". Você está no level " + level() + "."];
+    return null;
+};
+// Level 50 só depois do Paradox (Roger, 27/12). Quem já chegou lá não perde nada.
+GRE.tetoLevel = () => (level() >= GRE.MAX_LEVEL || venceu("paradox") ? GRE.MAX_LEVEL : GRE.MAX_LEVEL - 1);
+
+// ---------------------------------------------------------------- missões ligadas aos duelos
+const missoes = d => (d.missao || []).map(r => GRE.MISSOES.find(m => m.r === r));
+const missaoDe = d => { // deus: sempre a missão; ritual: a primeira aberta que falta, senão qualquer aberta (ou nenhuma)
+    const l = missoes(d); if (d.deus) return l[0]; const a = l.filter(m => !GRE.missaoFechada(m)); return a.find(m => !GRE.perfil.missoes[m.r]) || a[0] || null; };
+const fechado = d => (d.deus ? GRE.missaoFechada(missaoDe(d)) : null);
+const visivel = d => (d.depois || []).every(venceu);
+const marca = id => { const h = hist(); if (h && !h.venceu["extra|" + id]) { h.venceu["extra|" + id] = 1; GRE.savePerfil(); } };
+const _finish = Scene_GREDuel.prototype.finish;
+Scene_GREDuel.prototype.finish = function(winner, reason) {
+    const first = !this.over, m = GRE.cfg.missao, n = m && GRE.perfil && GRE.perfil.missoes ? GRE.perfil.missoes[m.r] || 0 : 0;
+    _finish.call(this, winner, reason);
+    if (!first || !m || !GRE.perfil || !hist()) return;
+    CAPS.forEach(c => c.d.forEach(d => { if (!(d.missao || []).includes(m.r)) return;
+        const cumpriu = (GRE.perfil.missoes[m.r] || 0) > n, aqui = GRE.cfg.extra === d.id; // o deus exige a condição; no ritual basta vencer
+        if (d.deus ? cumpriu && vista(c.chegada) : winner === 0 && aqui) marca(d.id); }));
+};
+const _term = Scene_GREDuel.prototype.terminate;
+Scene_GREDuel.prototype.terminate = function() { _term.call(this); if (!(SceneManager._nextScene instanceof Scene_GREDuel)) GRE.cfg.extra = null; };
+const _fase = GRE.faseDeck; GRE.faseDeck = (k, d) => (GRE.cfg.extra && !GRE.cfg.missao ? 3 : _fase(k, d)); // as lembranças usam sempre o deck mais forte
+const TAB = { egito_heishin: "egito", egito_seto: "egito", kagemaru: "moderno", paradox: "moderno", alexis_rhodes: "moderno" };
+GRE.extraDuelo = (interp, id) => {
+    const d = duelista(id), m = missaoDe(d);
+    if (!m) { GRE.eventoDuelo(interp, d.k, d.deck, TAB[d.k] || "neutro", undefined, id); return; }
+    GRE.ganhou = null; GRE.primeiraVez = GRE.primeiraVitoria = false;
+    const erro = GRE.iniciarMissao(m); if (erro) { $gameMessage.add(GRE.tr(erro)); interp.setWaitMode("message"); return; }
+    GRE.cfg.extra = id; GRE.waitingDuel = true; interp.setWaitMode("gre");
+};
+
+// ---------------------------------------------------------------- conversa ao tocar num rosto
+const cmd = (code, indent, ...parameters) => ({ code, indent, parameters });
+function conversa(d) {
+    const f = fechado(d), K = JSON.stringify("extra|" + d.id), fala = t => [cmd(101, 0, "", 0, 0, 2, ""), cmd(401, 0, t)];
+    if (f) return [...fala(/^Level/.test(f) ? "Este duelo abre no level " + missaoDe(d).lv + "." : f + "."), cmd(0, 0)];
+    const m = missaoDe(d), deck = m ? m.deck : d.deck; const verC = GRE.ehEla(d.k) ? "Ver as cartas dela" : "Ver as cartas dele";
+    return [cmd(355, 0, "GRE.cenaAntes(this," + K + ");"), ...fala(m ? "Condição: " + GRE.missaoCondicao(m) : d.nome + " espera o seu duelo."),
+        cmd(102, 0, ["Duelar", verC, "Agora não"], 2, 0, 2, 0),
+        cmd(402, 0, 0, "Duelar"), cmd(355, 1, "GRE.extraDuelo(this," + JSON.stringify(d.id) + ");"), cmd(111, 1, 12, "GRE.ganhou === false"), cmd(101, 2, "", 0, 0, 2, ""), cmd(401, 2, "Não foi desta vez. Tente de novo quando quiser."), cmd(0, 2), cmd(412, 1), cmd(0, 1),
+        cmd(402, 0, 1, verC), cmd(355, 1, "GRE.verDuelista(" + JSON.stringify(d.k) + "," + JSON.stringify(deck) + ");"), cmd(0, 1),
+        cmd(402, 0, 2, "Agora não"), cmd(0, 1), cmd(404, 0), cmd(0, 0)];
+}
+
+// ---------------------------------------------------------------- tela do capítulo (em cima da GRE_Ambiente.js)
+const _amb = GRE.ambienteDe;
+GRE.ambienteDe = () => { const i = lugar(); return i >= 0 ? { k: -1, c: VIRTUAL, i, l: VIRTUAL.lugares[i], extra: true } : _amb(); };
+const _lig = GRE.ligacoesLugares;
+GRE.ligacoesLugares = (id, n) => (id !== "extra" ? _lig(id, n) : CAPS.map((c, i) => { const o = {}; if (i > 0) o.esquerda = i - 1; if (i + 1 < CAPS.length && aberto(i + 1)) o.direita = i + 1; return o; }));
+const _ir = GRE.irAmbiente; GRE.irAmbiente = (id, i) => (id === "extra" ? GRE.extraIr(i) : _ir(id, i));
+const _rosto = GRE.rosto; GRE.rosto = q => { const m = /^extra\|(.+)$/.exec(q || ""), d = m && duelista(m[1]); return _rosto(d ? d.k : q); };
+const S = Sprite_GREAmbiente.prototype, _rostos = S.rostos, _botoes = S.botoes, _falar = S.falar;
+S.rostos = function() {
+    const L = _rostos.call(this); if (!this._amb.extra) return L;
+    L.forEach(q => { const d = duelista(q.d.k.slice(6)), f = fechado(d); q.vis = visivel(d); q.ok = venceu(d.id); q.tag = q.vis && f ? f : null; });
+    return L;
+};
+S.botoes = function() {
+    const B = _botoes.call(this); if (!this._amb.extra) return B;
+    B.push({ id: "sair", r: { x: W() - 264, y: 126, w: 250, h: 46 }, txt: "Praça dos Duelistas", fn: () => { SoundManager.playCancel(); GRE.extraIr(-1); } });
+    if (this._amb.i === 1) B.push({ id: "pistas", r: { x: W() - 264, y: 180, w: 250, h: 46 }, txt: "Pistas dos rituais", fn: () => { SoundManager.playOk(); SceneManager.push(Scene_GREMissoes); } });
+    return B;
+};
+S.falar = function(q) {
+    if (!this._amb.extra) return _falar.call(this, q);
+    SoundManager.playOk(); $gameMap._interpreter.setup(conversa(duelista(q.d.k.slice(6))), 0); this._dirty = true;
+};
+GRE.extraConversa = id => $gameMap._interpreter.setup(conversa(duelista(id)), 0); // usado nos testes
+
+// ---------------------------------------------------------------- pistas dos rituais azuis (feitas por gerar_cenas.py)
+let pistas = {};
+(() => { const x = new XMLHttpRequest(); x.open("GET", "data/gre/pistas_rituais.json"); x.overrideMimeType("application/json"); x.onload = () => { if (x.status < 400) pistas = JSON.parse(x.responseText); }; x.send(); })();
+GRE.pistaRitual = r => (vista("chegada_rituais") ? { loja: "Pista: booster Rituais Antigos, na Loja.", quem: pistas[r] || [] } : null);
+})();
