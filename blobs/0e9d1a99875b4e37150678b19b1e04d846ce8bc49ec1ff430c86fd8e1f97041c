@@ -1,0 +1,287 @@
+{
+ "personagem": "Yugi Muto",
+ "era": "DM",
+ "fonte": "Yugipedia - Yugi Muto's Decks (anime)",
+ "decks": {
+  "The Final Duel": {
+   "monstros": [
+    "Alpha The Magnet Warrior",
+    "Alpha The Magnet Warrior",
+    "Beta The Magnet Warrior",
+    "Beta The Magnet Warrior",
+    "Curse of Dragon",
+    "Gamma the Magnet Warrior",
+    "Gamma the Magnet Warrior",
+    "Summoned Skull",
+    "Block Golem",
+    "Buster Blader",
+    "Gandora the Dragon of Destruction",
+    "Green Gadget",
+    "Marshmallon",
+    "Red Gadget",
+    "Silent Magician LV4",
+    "Silent Magician LV4",
+    "Silent Magician LV4",
+    "Silent Magician LV8",
+    "Silent Swordsman LV3",
+    "Silent Swordsman LV5",
+    "Silent Swordsman LV7",
+    "Valkyrion the Magna Warrior",
+    "Watapon",
+    "Witch of the Black Forest",
+    "Yellow Gadget"
+   ],
+   "magias": [
+    "Catapult Zone",
+    "Gold Sarcophagus",
+    "Graceful Charity",
+    "Level Up!",
+    "Level Up!",
+    "Monster Reborn",
+    "Pot of Greed",
+    "Pot of Greed",
+    "Soul Charge",
+    "Swords of Revealing Light",
+    "Swords of Revealing Light",
+    "Swords of Revealing Light"
+   ],
+   "armadilhas": [
+    "Magician's Circle",
+    "Mirror Force",
+    "Stronghold the Moving Fortress"
+   ],
+   "extra": [],
+   "rituais": [],
+   "lv": 50
+  },
+  "Rise of Skull Servants (Legacy of the Duelist)": {
+   "monstros": [
+    "Skull Servant",
+    "Skull Servant",
+    "Skull Servant",
+    "King of the Skull Servants",
+    "King of the Skull Servants",
+    "King of the Skull Servants",
+    "Mezuki",
+    "Mezuki",
+    "Ryko, Lightsworn Hunter",
+    "Ryko, Lightsworn Hunter",
+    "Ryko, Lightsworn Hunter",
+    "The Lady in Wight",
+    "The Lady in Wight",
+    "The Lady in Wight",
+    "Wightmare",
+    "Wightmare",
+    "Wightmare",
+    "Wightprince",
+    "Wightprince",
+    "Wightprince",
+    "Zombie Master",
+    "Zombie Master"
+   ],
+   "magias": [
+    "Allure of Darkness",
+    "Book of Life",
+    "Book of Life",
+    "Burial from a Different Dimension",
+    "Dark Hole",
+    "Dragon's Mirror",
+    "Dragon's Mirror",
+    "Dragon's Mirror",
+    "Foolish Burial",
+    "Mystical Space Typhoon",
+    "Mystical Space Typhoon",
+    "One for One",
+    "Pot of Duality"
+   ],
+   "armadilhas": [
+    "Fiendish Chain",
+    "Fiendish Chain",
+    "Mirror Force",
+    "Needlebug Nest",
+    "Torrential Tribute"
+   ],
+   "extra": [
+    "Dragonecro Nethersoul Dragon",
+    "Dragonecro Nethersoul Dragon",
+    "Dragonecro Nethersoul Dragon"
+   ],
+   "rituais": [],
+   "historia": {
+    "ordem": 1,
+    "lv": 8,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Rise of Skull Servants (Legacy of the Duelist)"
+   }
+  },
+  "My Mechanical Army Corps": {
+   "monstros": [
+    "Boot-Up Soldier - Dread Dynamo",
+    "Boot-Up Soldier - Dread Dynamo",
+    "Green Gadget",
+    "Green Gadget",
+    "Green Gadget",
+    "Red Gadget",
+    "Red Gadget",
+    "Red Gadget",
+    "Toy Magician",
+    "Toy Magician",
+    "Yellow Gadget",
+    "Yellow Gadget",
+    "Yellow Gadget"
+   ],
+   "magias": [
+    "Card Trader",
+    "Card Trader",
+    "Fissure",
+    "Fissure",
+    "Gold Sarcophagus",
+    "Monster Reborn",
+    "Monster Reincarnation",
+    "Monster Reincarnation",
+    "Pot of Avarice",
+    "Shield Crush",
+    "Shield Crush",
+    "Smashing Ground",
+    "Smashing Ground",
+    "Swords of Revealing Light",
+    "Swords of Revealing Light"
+   ],
+   "armadilhas": [
+    "Bottomless Trap Hole",
+    "Bottomless Trap Hole",
+    "Magic Cylinder",
+    "Magic Cylinder",
+    "Mirror Force",
+    "Mirror Force",
+    "Stronghold the Moving Fortress",
+    "Stronghold the Moving Fortress",
+    "Trap Hole",
+    "Trap Hole",
+    "Traptrix Trap Hole Nightmare",
+    "Traptrix Trap Hole Nightmare"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 2,
+    "lv": 19,
+    "jogo": "Tag Force",
+    "nome": "My Mechanical Army Corps"
+   }
+  },
+  "My Warriors": {
+   "monstros": [
+    "Alpha The Magnet Warrior",
+    "Alpha The Magnet Warrior",
+    "Alpha The Magnet Warrior",
+    "Beta The Magnet Warrior",
+    "Beta The Magnet Warrior",
+    "Beta The Magnet Warrior",
+    "Gamma the Magnet Warrior",
+    "Gamma the Magnet Warrior",
+    "Gamma the Magnet Warrior",
+    "Giant Soldier of Stone",
+    "Giant Soldier of Stone",
+    "Big Shield Gardna",
+    "Big Shield Gardna",
+    "Block Golem",
+    "Block Golem",
+    "Valkyrion the Magna Warrior",
+    "Valkyrion the Magna Warrior"
+   ],
+   "magias": [
+    "Attack the Moon!",
+    "Attack the Moon!",
+    "Card Trader",
+    "Card Trader",
+    "Catapult Zone",
+    "Dark Factory of Mass Production",
+    "Dark Factory of Mass Production",
+    "Gaia Power",
+    "Gaia Power",
+    "Gold Sarcophagus",
+    "Makiu, the Magical Mist",
+    "Monster Reborn",
+    "Monster Reincarnation",
+    "Monster Reincarnation",
+    "Swords of Revealing Light"
+   ],
+   "armadilhas": [
+    "Shattered Axe",
+    "Shattered Axe",
+    "Soul Rope",
+    "Soul Rope",
+    "Stronghold the Moving Fortress",
+    "Stronghold the Moving Fortress",
+    "Xing Zhen Hu",
+    "Xing Zhen Hu"
+   ],
+   "extra": [],
+   "rituais": [],
+   "historia": {
+    "ordem": 3,
+    "lv": 35,
+    "jogo": "Tag Force",
+    "nome": "My Warriors"
+   }
+  },
+  "Reflection Mirror (Legacy of the Duelist)": {
+   "monstros": [
+    "Beaver Warrior",
+    "Celtic Guardian",
+    "Celtic Guardian",
+    "Curse of Dragon",
+    "Curse of Dragon",
+    "Curse of Dragon",
+    "Dark Magician",
+    "Gaia The Fierce Knight",
+    "Gaia The Fierce Knight",
+    "Gaia The Fierce Knight",
+    "Giant Soldier of Stone",
+    "Griffore",
+    "Koumori Dragon",
+    "Koumori Dragon",
+    "Koumori Dragon",
+    "Mammoth Graveyard",
+    "Mystical Elf",
+    "Silver Fang",
+    "Summoned Skull",
+    "Summoned Skull",
+    "Winged Dragon, Guardian of the Fortress #1"
+   ],
+   "magias": [
+    "Ancient Rules",
+    "Ancient Rules",
+    "Ancient Rules",
+    "Horn of the Unicorn",
+    "Makiu, the Magical Mist",
+    "Monster Reborn",
+    "Mystic Box",
+    "Pot of Greed",
+    "Swords of Revealing Light"
+   ],
+   "armadilhas": [
+    "Fairy's Hand Mirror",
+    "Fairy's Hand Mirror",
+    "Fairy's Hand Mirror",
+    "Magical Hats",
+    "Mirror Force",
+    "Mirror Force",
+    "Spellbinding Circle"
+   ],
+   "extra": [
+    "Gaia the Dragon Champion",
+    "Gaia the Dragon Champion",
+    "Gaia the Dragon Champion"
+   ],
+   "rituais": [],
+   "historia": {
+    "ordem": 4,
+    "lv": 41,
+    "jogo": "Legacy of the Duelist",
+    "nome": "Reflection Mirror (Legacy of the Duelist)"
+   }
+  }
+ }
+}
