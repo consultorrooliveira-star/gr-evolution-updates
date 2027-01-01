@@ -1,0 +1,43 @@
+/*:
+ * @target MZ
+ * @plugindesc GR Evolution - tochas acesas no tabuleiro do Egito (carregado pelo GRE_Duelo, não precisa ligar na lista)
+ * @author Roger e Gustavo
+ *
+ *  Pedido do Roger (31/12/2026): as tochas da era do Atem pegando fogo de verdade, com faísca e a luz tremendo na parede.
+ *  A folha img/gre/efeitos/tocha.png (16 quadros) e o tabuleiro sem a chama pintada são feitos por gerar_tochas.py.
+ */
+(() => {
+"use strict";
+const D = Scene_GREDuel.prototype, S = 1280 / 1672, LW = 96, LH = 136, N = 16;
+const LUGAR = [[78, 148, 0], [1593, 148, 5], [78, 636, 9], [1593, 636, 13]]; // base da chama no desenho de 1672x941 e em que quadro cada uma começa
+const redonda = (n, cores) => { const b = new Bitmap(n, n), c = b.context, g = c.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); cores.forEach((k, i) => g.addColorStop(i / (cores.length - 1), k)); c.fillStyle = g; c.fillRect(0, 0, n, n); b.baseTexture.update(); return b; };
+const _create = D.create;
+D.create = function() {
+    _create.call(this); this._tochas = null; if (GRE.cfg.board !== "egito") return;
+    const cam = new Sprite(), folha = ImageManager.loadBitmap("img/gre/efeitos/", "tocha"); this.addChildAt(cam, this.children.indexOf(this._tint)); // por cima do tabuleiro e do terreno, por baixo das cartas
+    this._tochaLuz = redonda(256, ["rgba(255,170,60,0.55)", "rgba(255,110,20,0.20)", "rgba(255,80,0,0)"]); this._tochaFaisca = redonda(12, ["#fff6c0", "rgba(255,170,40,0.9)", "rgba(255,90,0,0)"]);
+    this._tochas = LUGAR.map(([x, y, q], i) => {
+        const luz = new Sprite(this._tochaLuz), s = new Sprite(folha); luz.anchor.set(0.5, 0.5); luz.blendMode = PIXI.BLEND_MODES.ADD; luz.x = x * S; luz.y = (y - 45) * S;
+        s.anchor.set(0.5, (LH - 6) / LH); s.x = x * S; s.y = y * S; s.scale.set(i % 2 ? -S : S, S); s.setFrame(0, 0, LW, LH); cam.addChild(luz, s);
+        const fa = [0, 1, 2].map(k => { const f = new Sprite(this._tochaFaisca); f.anchor.set(0.5, 0.5); f.blendMode = PIXI.BLEND_MODES.ADD; f._t = -Math.random() * 120 - k * 30; f.visible = false; cam.addChild(f); return f; });
+        return { x: x * S, y: y * S, s, luz, fa, q, t: Math.random() * 99 };
+    });
+};
+const _update = D.update;
+D.update = function() {
+    _update.call(this); if (!this._tochas) return;
+    const f = Graphics.frameCount;
+    for (const o of this._tochas) {
+        o.s.setFrame((Math.floor(f / 4) + o.q) % N * LW, 0, LW, LH);
+        const k = 0.5 + 0.25 * Math.sin(f * 0.19 + o.t) + 0.25 * Math.sin(f * 0.43 + o.t * 2); o.luz.opacity = 130 + 90 * k; o.luz.scale.set(0.82 + 0.10 * k);
+        for (const p of o.fa) { // faíscas que sobem
+            if (++p._t < 0) continue;
+            if (p._t === 0) { p._x = o.x + Math.random() * 20 - 10; p._v = 0.7 + Math.random() * 0.7; p._n = 45 + Math.random() * 30; p._k = 0.35 + Math.random() * 0.45; p._f = Math.random() * 6; p.visible = true; }
+            p.x = p._x + Math.sin(p._t * 0.11 + p._f) * 5; p.y = o.y - 34 - p._t * p._v; p.scale.set(p._k); p.opacity = 255 * (1 - p._t / p._n);
+            if (p._t >= p._n) { p.visible = false; p._t = -20 - Math.random() * 110; }
+        }
+    }
+};
+const _terminate = D.terminate;
+D.terminate = function() { _terminate.call(this); for (const b of [this._tochaLuz, this._tochaFaisca]) if (b) b.destroy(); this._tochas = this._tochaLuz = this._tochaFaisca = null; };
+})();
