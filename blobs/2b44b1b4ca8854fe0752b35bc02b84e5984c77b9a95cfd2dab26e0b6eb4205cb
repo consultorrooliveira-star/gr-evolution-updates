@@ -1,0 +1,419 @@
+/*:
+ * @target MZ
+ * @plugindesc GR Evolution - cartas novas, lista A (Alienígenas, Vermes, Seis Samurais, Bestas Gladiadoras, Baterias, Máquinas). Carregado pelo GRE_Duelo, não precisa ligar na lista
+ * @author Roger e Gustavo
+ *
+ * Marcadores A ficam em c.mods como { aCnt: n } (o mesmo do Alien Warrior, no GRE_Reais_M1, que já tira os 300 na batalha).
+ * Campos novos nas cartas, todos simples (cabem no duelo salvo):
+ *  vinC / vinK / vinD   carta que segura este monstro · "volta" ou "mata" quando ela sair · quem manda
+ *  fimMata / fimDano    destruído na fase final deste turno · e o dono leva o ATK dele
+ *  gladS / gladN        turno e nome da Besta Gladiadora que trouxe este monstro
+ *  wdn / vis            estava virado para baixo / já foi visto no campo (Worm Gulse e Worm Illidan)
+ */
+(() => {
+"use strict";
+if (window.GRE.novas_A) return; window.GRE.novas_A = 1; // carrega uma vez só
+const GRE = window.GRE, K = GRE.K, H = K.h, P = Scene_GREDuel.prototype;
+const { EFX, SPELLS, TRAPS, isRitualMon, isFusion, isSpell, isTrap, atkOf, defOf, bestAtk, sumAtk, onField, faceUpField, nm, uniq, byAtk, coin, live, shuffle, efx } = K;
+const { N, has, is, race, attr, mon, lvl, all, revivable, sorted, free, dice, weakFirst, noTrib, cnt, spellUp, tgt, call, cost, equip, st, keepOn } = H;
+const up = c => c.faceUp, own = (s, c) => s.p[c.owner], foe = (s, c) => s.p[1 - c.owner];
+const spl = d => d.spl.filter(Boolean), cards = d => [...d.monsters(), ...spl(d)];
+const field = (s, d, l, title, fn) => (l.length ? s.choose(d, l, title, fn, "field") : null);
+const pick = (s, d, l, title, fn) => (l.length ? s.choose(d, uniq(sorted(l)), title, fn) : null);
+const say = (s, t, d) => { const n = N(t); return s.kill(t, d.idx) ? n + " foi destruído" : null; };
+const killOne = (s, d, l, title) => field(s, d, l, title || "Escolha o que destruir", t => say(s, t, d));
+const hurt = (s, o, n, txt) => { s.damage(o.idx, n); return (txt ? txt + ": " : "") + n + " de dano em " + o.name; };
+const canSp = x => mon(x) && !isRitualMon(x.data) && !isFusion(x.data) && !(EFX[nm(x)] && EFX[nm(x)].noNormal); // pode vir por efeito da mão ou do deck
+const enter = (s, d, x, o = {}, msg) => { const dk = x.zone === "deck", go = pos => { if (!s.bring(d, x, { pos })) return null; if (dk) shuffle(d.deck); return (o.then && o.then(x)) || msg || N(x) + " entrou em campo"; };
+    if (o.pos) return go(o.pos); if (s.bot(d)) return go((x.data.atk || 0) >= 1500 || (x.data.atk || 0) >= (x.data.def || 0) ? "atk" : "def");
+    return s.option(d, "Posição de " + N(x), [{ label: "Ataque", run: () => go("atk") }, { label: "Defesa", run: () => go("def") }]); };
+const pode = (s, d, pred) => x => canSp(x) && pred(x) && !s.noSpec(d, x);
+const fromDeck = (s, d, pred, title, o) => (free(d) ? pick(s, d, d.deck.filter(pode(s, d, pred)), title || "Escolha o monstro do deck", x => enter(s, d, x, o)) : null);
+const fromHand = (s, d, pred, title, o) => (free(d) ? pick(s, d, d.hand.filter(pode(s, d, pred)), title || "Escolha o monstro da mão", x => enter(s, d, x, o)) : null);
+const gyL = (s, d, pred) => (s.gyLocked() ? [] : d.gy.filter(x => revivable(x) && pred(x) && !s.noSpec(d, x)));
+const toHandFrom = (s, d, l, title) => pick(s, d, l, title || "Escolha a carta", x => { const k = x.zone === "deck"; s.take(d, x); if (k) shuffle(d.deck); return N(x) + " foi para a mão"; });
+const setDown = c => { c.pos = "def"; c.faceUp = false; c.posChanged = true; };
+const nextOwn = (s, d) => s.turn + (s.cur === d.idx ? 2 : 1);
+const virou = (s, c) => c.flipS === s.turn; // invocação-virada neste turno
+const byBattle = fn => ({ destroyed: (s, c, d, o, k) => (k.battle && c.zone === "gy" ? fn(s, c, d, o, k) : null) });
+const floats = (pred, title, o) => byBattle((s, c, d) => fromDeck(s, d, pred, title, o));
+const onNormal = fn => ({ summon: (s, c, d, o) => (!c.special && !virou(s, c) ? fn(s, c, d, o) : null) });
+const ss = (label, can, pay, o = {}) => ({ ...(o.no ? { noNormal: o.no } : {}), hand: { label, ai: o.ai || (() => true),
+    can: (s, c, d, op) => (o.frees || free(d)) && !s.noSpec(d, c) && can(s, c, d, op),
+    run: (s, c, d, op) => { const go = () => { if (!s.bring(d, c, { pos: o.pos })) return null; c.proper = true; return N(c) + " foi invocado!"; }; return pay ? pay(s, c, d, op, go) : go(); } } });
+const byBan = (n, pred, txt) => ({ ...ss("Banir " + txt + " do cemitério", (s, c, d) => !s.gyLocked() && d.gy.filter(pred).length >= n, (s, c, d, op, go) => s.pickN(d, weakFirst(d.gy.filter(pred)), n, "Escolha o que banir", l => { for (const x of l) s.banish(x); return go(); }), { no: "Só banindo " + txt + " do cemitério" }), soCom: {} });
+const fimB = fn => ({ tick: (s, c, d, o) => (s.phase === "main2" ? fn(s, c, d, s.p[1 - d.idx]) : null), anyEnd: (s, c, d) => fn(s, c, d, s.p[1 - d.idx]) }); // fim da batalha
+const antes = pred => ({ before: (s, c, t, d, o, isA) => { if (!pred(s, c, t, isA)) return null; const n = N(t); if (!s.kill(t, d.idx)) return null; s.fx(N(c) + " destruiu " + n); return "end"; } });
+// ---------------------------------------------------------------- armadilhas
+const isA = ctx => !!ctx && "t" in ctx && !!ctx.c; // o momento é um ataque
+const threat = ctx => { const t = ctx.t; return !t || atkOf(ctx.c) >= (t.pos === "atk" ? atkOf(t) : defOf(t)); };
+const stop = (s, ctx, end) => { ctx.cancel = true; if (end) s.p[s.cur].noAtk = s.turn; };
+const mudouLado = (ctx, ...l) => { if (isA(ctx) && l.some(x => x === ctx.c || x === ctx.t)) ctx.cancel = true; }; // quem lutava trocou de dono: o ataque para
+const go = (s, m, keep) => { s.fx(m); return { keep }; };
+const alheia = (op, ctx) => !!ctx && !!ctx.c && !("t" in ctx) && ctx.c.owner === op.idx && !ctx.c.negated;
+const mandaGy = (s, c, by) => { const d = s.p[c.owner]; s.removeFromZone(c); if (s.exiled(c)) return s.banish(c); c.zone = "gy"; c.faceUp = true; c.gyTurn = s.turn; d.gy.push(c); s.wentToGy(c, "hand", by, d.idx); };
+// vira um monstro para cima por efeito: o efeito de virar também acontece
+const revela = (s, t) => { if (t.faceUp) return; t.faceUp = true; t.wasDown = false; t.flipT = s.turn; t.flipped = true; const e = efx(t); if (e && e.flip) s.fx(e.flip(s, t, own(s, t), foe(s, t))); };
+const prende = (t, c, k, d) => { t.vinC = c; t.vinK = k; t.vinD = d.idx; };
+
+// ================================================================ Alienígenas: marcadores A
+const alien = c => mon(c) && /\balien\b/i.test(c.data.name);
+const soma = c => (c && c.mods ? c.mods.reduce((n, m) => n + (m.aCnt || 0), 0) : 0);
+const aN = c => (c.zone === "mon" && c.faceUp ? soma(c) : 0); // marcadores A da carta
+const aTinha = c => (c.lastMods || []).reduce((n, m) => n + (m.aCnt || 0), 0) > 0; // tinha marcador A quando saiu do campo
+const aPut = (s, c, n = 1) => { s.buff(c, { aCnt: n }); s._dirty = true; };
+const aTira = (s, c, n = 1) => { let k = n; for (const m of c.mods || []) { const q = Math.min(k, m.aCnt || 0); if (q) { m.aCnt -= q; k -= q; } } if (c.mods) c.mods = c.mods.filter(m => !("aCnt" in m) || m.aCnt > 0); s._dirty = true;
+    if (k < n) for (const { x } of live(s)) if (nm(x) === "\"a\" cell incubator") { x.cnt = cnt(x) + 1; s.fx(N(x) + ": " + x.cnt + " marcador(es) A"); } };
+const menosA = l => [...l].sort((a, b) => aN(a) - aN(b) || atkOf(b) - atkOf(a));
+const porA = (s, d, o, title) => field(s, d, menosA(o.monsters().filter(up)), title || "Escolha quem recebe o marcador A", t => { aPut(s, t); return N(t) + " recebeu 1 marcador A"; });
+// distribui n marcadores, um de cada vez
+const espalha = (s, d, n, lista) => { let k = 0; const step = () => { const l = lista(); if (k >= n || !l.length) return k + " marcador(es) A colocado(s)"; return field(s, d, menosA(l), "Marcador A " + (k + 1) + " de " + n + ": escolha o monstro", t => { aPut(s, t); k++; return step(); }); }; return step(); };
+const comA = o => byAtk(o.monsters().filter(x => aN(x) > 0));
+// fim do turno de quem controla: tira 1 marcador A de cada monstro preso
+const gastaA = (s, d, t) => { aTira(s, t, 1); return aN(t); };
+const coluna = (o, i) => !o.mon[i] && !o.spl[i];
+const venom = has("Venom"), vN = c => (c.mods || []).reduce((n, m) => n + (m.venom || 0), 0);
+const verme = c => mon(c) && race("Reptile")(c) && /^worm /i.test(c.data.name);
+// soma exata de níveis, para a IA
+const somaN = (l, n) => { const r = Array(n + 1).fill(null); r[0] = []; for (const x of l) { const v = lvl(x); if (v > 0) for (let k = n; k >= v; k--) if (!r[k] && r[k - v]) r[k] = [...r[k - v], x]; } return r[n]; };
+const melhorAlien = (s, d) => { let b = null; for (const x of uniq(sorted(d.deck.filter(y => alien(y) && canSp(y) && !s.noSpec(d, y))))) { const l = somaN(weakFirst(d.monsters()), lvl(x)); if (l && l.length) { const v = (x.data.atk || 0) - Math.max(...l.map(atkOf)) - 300 * (l.length - 1); if (!b || v > b.v) b = { x, l, v }; } } return b; };
+const nivelT = l => l.reduce((n, x) => n + lvl(x), 0);
+
+const M1 = {
+"alien grey": { flip: (s, c, d, o) => porA(s, d, o), ...byBattle((s, c, d, o, k) => (c.flipped || k.down ? (s.drawN(d, 1) ? N(c) + ": comprou 1 carta" : null) : null)) },
+"alien hunter": { kills: (s, c, d, o, v) => { if (!aTinha(v) || s._lastAtk !== c || c.hunT === s.turn || c.zone !== "mon") return null; c.hunT = s.turn; c.attacked = false; return N(c) + " pode atacar mais uma vez"; } },
+"alien hypno": (H.gemeo || (e => e))({ act: { label: "Controlar 1 monstro com marcador A", many: true, can: (s, c, d, o) => free(d) && comA(o).length > 0, ai: () => true,
+    run: (s, c, d, o) => field(s, d, comA(o), "Escolha quem controlar", t => { if (!s.steal(t, d)) return null; prende(t, c, "volta", d); return N(t) + " mudou de lado"; }) },
+    endPhase: (s, c, d) => { for (const t of d.monsters()) if (t.vinC === c && !gastaA(s, d, t)) s.fx(say(s, t, d)); return null; } }),
+"alien infiltrator": { direct: (s, c) => (coluna(foe(s, c), c.slot) ? 1 : 0), act: { label: "Mudar para o espaço ao lado", can: (s, c, d) => vagas(c, d).length > 0, ai: (s, c, d, o) => o.monsters().length > 0 && !coluna(o, c.slot) && vagas(c, d).some(i => coluna(o, i)),
+    run: (s, c, d, o) => { const l = vagas(c, d).sort((a, b) => coluna(o, b) - coluna(o, a)), vai = i => { d.mon[c.slot] = null; c.slot = i; d.mon[i] = c; s._dirty = true; return N(c) + " mudou de espaço"; }; return s.option(d, N(c), l.map(i => ({ label: i < c.slot ? "Esquerda" : "Direita", run: () => vai(i) }))); } } },
+"alien mars": { mute: (s, y, c) => c !== y && aN(c) > 0 && nm(c) !== "alien mars" },
+"alien mother": { kills: (s, c, d, o, v) => { if (!aTinha(v) || v.zone !== "gy" || c.zone !== "mon") return null; if (c.maeT !== s.turn) { c.maeT = s.turn; c.maeL = []; } c.maeL.push(v); return null; },
+    ...fimB((s, c, d) => { if (c.maeT !== s.turn || !c.maeL || !c.maeL.length) return null; const l = c.maeL; c.maeL = []; for (const x of l) if (x.zone === "gy" && revivable(x) && free(d) && !s.gyLocked() && s.bring(d, x)) { prende(x, c, "mata", d); s.fx(N(x) + " veio para o seu campo"); } return null; }), nota: "o monstro destruído volta quando a batalha acaba." },
+"alien psychic": { summon: (s, c) => { if (c.special && !virou(s, c)) return null; c.pos = "def"; return N(c) + " foi para a defesa"; }, lock: (s, y, c) => aN(c) > 0 },
+"alien skull": { hand: { label: "Invocar no campo do oponente", can: (s, c, d, o) => !d.normalDone && !noTrib(s) && !s.noSpec(d, c) && o.monsters().some(t => up(t) && lvl(t) <= 3), ai: (s, c, d, o) => d.monsters().some(x => alien(x) && up(x) && atkOf(x) >= 1500 && s.canAttack(x)) && !d.hand.some(x => x !== c && s.canNormal(d, x)),
+    run: (s, c, d, o) => field(s, d, byAtk(o.monsters().filter(t => up(t) && lvl(t) <= 3)), "Escolha quem oferecer", t => { s.sendToGy(t); d.normalDone = true; if (!s.bring(o, c)) return null; c.proper = true; aPut(s, c); return N(c) + " foi para o campo de " + o.name + " com 1 marcador A"; }) } },
+"alien telepath": { act: { label: "Tirar 1 marcador A: destruir 1 magia ou armadilha", can: (s, c, d, o) => comA(o).length > 0 && spl(o).length + spl(d).length > 0, ai: (s, c, d, o) => spl(o).length > 0,
+    run: (s, c, d, o) => s.choose(d, comA(o).reverse(), "Escolha de quem tirar o marcador A", t => { aTira(s, t); return killOne(s, d, [...spl(o), ...spl(d)], "Escolha a magia ou armadilha"); }) } },
+"aztekipede, the worm warrior": { ...byBan(1, all(mon, race("Insect")), "1 Inseto"), hit: (s, c, d, o) => { const x = o.deck[o.deck.length - 1]; if (!x) return null; s.mill(o, x, d.idx); return N(x) + " foi do deck ao cemitério"; } },
+"cosmic horror gangi'el": { aceita: (s, c, x) => x.owner === c.owner && x.home != null && x.home !== c.owner, act: { label: "Colocar 1 marcador A", can: (s, c, d, o) => o.monsters().some(up), ai: () => true, run: (s, c, d, o) => porA(s, d, o) } },
+"flying saucer muusik'i": { standby: (s, c, d) => { const l = () => d.deck.filter(has("Alien")); if (d.skipDraw || s.turn === 1 || !l().length) return null; d.skipDraw = 1;
+    return s.option(d, N(c), [{ label: "Pegar 1 carta Alien do deck", run: () => toHandFrom(s, d, l(), "Escolha a carta Alien") }, { label: "Comprar normalmente", run: () => (s.drawN(d, 1) ? d.name + " comprou 1 carta" : null) }]); }, nota: "a escolha é feita antes da compra do turno." },
+"razor lizard": antes((s, c, t, a) => a && t.pos === "def" && t.wasDown && own(s, c).monsters().some(x => x !== c && up(x) && race("Reptile")(x))),
+"worm apocalypse": { flip: (s, c, d, o) => killOne(s, d, [...spl(o), ...spl(d)], "Escolha a magia ou armadilha") },
+"worm barses": onNormal((s, c, d, o) => field(s, d, [...byAtk(o.monsters().filter(t => t.pos === "def")).reverse(), ...d.monsters().filter(t => t.pos === "def")], "Escolha quem vai para o ataque", t => { t.pos = "atk"; revela(s, t); return N(t) + " foi para o ataque"; })),
+"worm falco": { flip: (s, c, d) => { let n = 0; for (const x of d.monsters()) if (x !== c && up(x) && verme(x)) { setDown(x); n++; } return n ? n + " monstro(s) virado(s) para baixo" : null; } },
+"worm gulse": { atk: (s, c) => 300 * cnt(c) }, // os marcadores entram em espreita()
+"worm hope": { flip: (s, c, d) => (c.wasDown && !virou(s, c) && s.drawN(d, 1) ? N(c) + ": comprou 1 carta" : null), toGy: (s, c, d, o, i) => (i.from === "mon" && d.hand.length ? s.choose(d, weakFirst(d.hand), "Escolha a carta da mão para enviar", x => { mandaGy(s, x, d.idx); return N(x) + " foi para o cemitério"; }) : null) },
+"worm illidan": { act: { label: "Tirar 2 marcadores: destruir 1 carta dele", many: true, can: (s, c, d, o) => cnt(c) >= 2 && cards(o).length > 0, ai: () => true, run: (s, c, d, o) => { c.cnt = cnt(c) - 2; return killOne(s, d, [...byAtk(o.monsters()), ...spl(o)]); } } }, // idem
+"worm jetelikpse": { flip: (s, c, d) => { if (c.zone === "gy" && c.killed && c.killed.turn === s.turn) return s.bring(d, c, { pos: "def" }) ? N(c) + " voltou ao campo" : null; c.jetT = s.turn; return null; }, destroyed: (s, c, d) => { if (c.zone !== "gy" || c.jetT !== s.turn) return null; c.jetT = 0; return s.bring(d, c, { pos: "def" }) ? N(c) + " voltou ao campo" : null; } }
+};
+function vagas(c, d) { return [c.slot - 1, c.slot + 1].filter(i => i >= 0 && i < d.mon.length && !d.mon[i] && !(GRE.travada && GRE.travada(d, "mon", i))); }
+
+const S1 = {
+"\"a\" cell breeding device": keepOn("O oponente vai receber marcadores A", { standby: (s, x, d) => { s._src = x; return porA(s, d, s.p[1 - d.idx]); }, ai: (s, d) => !d.spl.some(x => x && up(x) && nm(x) === "\"a\" cell breeding device") }),
+"\"a\" cell incubator": keepOn("A Incubadora guarda os marcadores A usados", { ai: (s, d) => cards(d).some(x => /alien telepath|alien hypno|brainwashing beam/.test(nm(x))), leave: (s, c, d, o) => { const n = c.lastCnt || 0; return c.killed && c.killed.turn === s.turn && n ? espalha(s, d, n, () => { const l = o.monsters().filter(up); return l.length ? (s.bot(d) ? l : [...l, ...d.monsters().filter(up)]) : d.monsters().filter(up); }) : null; } }),
+"\"a\" cell scatter burst": { on: ["attack"], can: (s, d, op, c, ctx) => d.monsters().some(x => up(x) && alien(x)) && op.monsters().some(up), ai: (s, d, op, c, ctx) => (isA(ctx) ? !!ctx.t && up(ctx.t) && alien(ctx.t) && threat(ctx) : d.monsters().filter(x => up(x) && alien(x)).length > 1 && bestAtk(op) >= bestAtk(d)),
+    run: (s, d, op, c, ctx) => { const l = weakFirst(d.monsters().filter(x => up(x) && alien(x))); if (isA(ctx) && l.includes(ctx.t)) l.sort((a, b) => (b === ctx.t) - (a === ctx.t));
+        return go(s, field(s, d, l, "Escolha o Alien para destruir", t => { const n = lvl(t); return say(s, t, d) ? espalha(s, d, n, () => op.monsters().filter(up)) : null; })); } },
+"corruption cell \"a\"": tgt({ side: "opp", up: true, title: "Escolha quem recebe o marcador A", ai: (s, d, op) => op.monsters().some(t => up(t) && !aN(t)), fn: (s, t) => { aPut(s, t); return N(t) + " recebeu 1 marcador A"; } }),
+"otherworld - the \"a\" zone": keepOn("Os Aliens estão em casa", { ai: (s, d) => !spellUp(s, "otherworld - the \"a\" zone") && [...d.monsters(), ...d.hand].some(alien),
+    battle: (s, x, me, other, a) => { if (!other) return 0; if (me.owner !== x.owner) return other.owner === x.owner && alien(other) ? -300 : 0; return a && alien(me) && other.owner !== x.owner && other.pos === "def" ? 300 : 0; } }), // −300 de DEF do defensor = +300 para quem ataca
+"ultra evolution pill": { can: (s, d) => !noTrib(s) && d.monsters().some(x => up(x) && race("Reptile")(x)) && d.hand.some(pode(s, d, race("Dinosaur"))), ai: (s, d) => Math.max(...d.hand.filter(pode(s, d, race("Dinosaur"))).map(x => x.data.atk || 0)) > Math.min(...d.monsters().filter(x => up(x) && race("Reptile")(x)).map(atkOf)),
+    run: (s, d) => go(s, field(s, d, weakFirst(d.monsters().filter(x => up(x) && race("Reptile")(x))), "Escolha quem oferecer", x => { s.sendToGy(x); return fromHand(s, d, race("Dinosaur"), "Escolha o Dinossauro da mão"); })) }
+};
+
+const T1 = {
+"ambush fangs": { on: ["attack"], can: (s, d, op, c, ctx) => isA(ctx) && !!ctx.t && up(ctx.t) && venom(ctx.t), ai: () => true, run: (s, d, op, c, ctx) => { stop(s, ctx, true); s.buff(ctx.c, { atk: spellUp(s, "venom swamp") ? -500 : 0, venom: 1 }); return { msg: N(ctx.c) + " foi envenenado e a batalha acabou" }; } },
+"brainwashing beam": { free: true, on: ["attack", "standby"], keep: true, can: (s, d, op) => free(d) && comA(op).length > 0, ai: () => true, run: (s, d, op, c, ctx) => go(s, field(s, d, comA(op), "Escolha quem controlar", t => { if (!s.steal(t, d)) return null; prende(t, c, "volta", d); c.eq = t; mudouLado(ctx, t); return N(t) + " mudou de lado"; }), true),
+    endPhase: (s, x, d, mine) => { if (!x.eq) { s.sendToGy(x); return null; } if (!mine || gastaA(s, d, x.eq)) return null; s.sendToGy(x); return "O Raio perdeu a força"; } },
+"cell explosion virus": { on: ["attack"], can: (s, d, op, c, ctx) => isA(ctx) && aN(ctx.c) > 0, ai: () => true, run: (s, d, op) => { let n = 0; for (const t of op.monsters()) if (t.pos === "atk" && !s.immune(t, d.idx) && s.kill(t, d.idx)) n++; return { msg: n + " monstro(s) destruído(s)" }; } },
+"crop circles": { free: true, on: ["attack"], can: (s, d) => d.monsters().length > 0, ai: (s, d) => { const b = melhorAlien(s, d); return !!b && b.v >= 300; },
+    run: (s, d, op, c) => { const fim = l => { const n = nivelT(l); for (const x of l) s.sendToGy(x); const r = d.deck.filter(pode(s, d, x => alien(x) && lvl(x) === n)); if (r.length && free(d)) return pick(s, d, r, "Escolha o Alien do deck", x => enter(s, d, x)); return hurt(s, d, 2000, "Nenhum Alien de nível " + n); };
+        if (s.bot(d)) { const b = melhorAlien(s, d); return go(s, fim(b ? b.l : [d.monsters()[0]])); }
+        const got = [], step = () => { const r = d.monsters().filter(x => !got.includes(x)), pega = r.map(x => ({ label: N(x) + " (nível " + lvl(x) + ")", run: () => { got.push(x); return step(); } })); if (!got.length) return s.option(d, "Escolha os monstros para enviar", pega); if (!r.length) return fim(got); return s.option(d, "Soma dos níveis: " + nivelT(got), [{ label: "Pronto", run: () => fim(got) }, ...pega]); };
+        return go(s, step()); } },
+"detonator circle \"a\"": { free: true, on: ["attack", "standby"], can: s => onField(s).some(x => aN(x) > 0), ai: (s, d, op) => comA(op).length > 0 && (d.lp > 1500 || op.lp <= 1000 && d.lp > 1000), run: (s, d, op) => go(s, field(s, d, [...comA(op), ...comA(d)], "Escolha o que destruir", t => { const m = say(s, t, d); if (!m) return null; s.damage(op.idx, 1000); s.damage(d.idx, 1000); return m + ": 1000 de dano em cada um"; })) },
+"interdimensional warp": { free: true, on: ["attack"], can: (s, d, op) => d.monsters().length > 0 && comA(op).length > 0, ai: (s, d, op) => atkOf(comA(op)[0]) > Math.min(...d.monsters().map(atkOf)) + 300, run: (s, d, op, c, ctx) => go(s, field(s, d, weakFirst(d.monsters()), "Escolha o seu monstro para trocar", a => field(s, d, comA(op), "Escolha o monstro dele", b => { s.swapControl(a, b); mudouLado(ctx, a, b); return N(a) + " e " + N(b) + " trocaram de lado"; }))) },
+"mass hypnosis": { free: true, on: ["attack"], keep: true, can: (s, d, op) => free(d) && d.monsters().some(x => up(x) && alien(x)) && comA(op).length > 0, ai: (s, d, op, c, ctx) => !isA(ctx) || threat(ctx),
+    run: (s, d, op, c, ctx) => { let k = 0; c.hipT = s.turn; const step = () => { const l = comA(op); if (k >= 3 || !l.length || !free(d)) return k + " monstro(s) mudaram de lado"; const pega = t => { k++; if (s.steal(t, d)) { prende(t, c, "volta", d); mudouLado(ctx, t); } return step(); }; return !k || s.bot(d) ? field(s, d, l, "Escolha quem controlar", pega) : s.option(d, N(c), [...l.map(t => ({ label: N(t), run: () => pega(t) })), { label: "Pronto", run: () => { k = 3; return step(); } }]); }; return go(s, step(), true); },
+    endPhase: (s, x) => { if (x.hipT !== s.turn) return null; s.sendToGy(x); return N(x) + " acabou"; } },
+"orbital bombardment": { free: true, on: ["attack"], can: (s, d, op, c) => d.monsters().some(x => up(x) && alien(x)) && [...spl(op), ...spl(d)].some(x => x !== c), ai: (s, d, op, c, ctx) => spl(op).length > 0 && (isA(ctx) ? !!ctx.t && up(ctx.t) && alien(ctx.t) && threat(ctx) : spl(op).length > 1 && d.monsters().some(x => up(x) && alien(x) && atkOf(x) <= 1000)),
+    run: (s, d, op, c, ctx) => { const l = weakFirst(d.monsters().filter(x => up(x) && alien(x))); if (isA(ctx) && l.includes(ctx.t)) l.sort((a, b) => (b === ctx.t) - (a === ctx.t)); return go(s, field(s, d, l, "Escolha o Alien para enviar", x => { s.sendToGy(x); return killOne(s, d, [...spl(op), ...spl(d).filter(y => y !== c)], "Escolha a magia ou armadilha"); })); } },
+"venom burn": { free: true, on: ["attack", "standby"], can: s => faceUpField(s).some(x => vN(x) > 0), ai: () => true, run: (s, d, op) => go(s, field(s, d, [...onField(s)].filter(x => up(x) && vN(x) > 0).sort((a, b) => vN(b) - vN(a)), "Escolha quem tem marcadores Venom", t => { const n = vN(t); t.mods = t.mods.filter(m => !m.venom); return hurt(s, op, 700 * n, n + " marcador(es) Venom"); })) }
+};
+
+// ================================================================ Seis Samurais
+const seis = c => mon(c) && has("Six Samurai")(c), SHIEN = "great shogun shien";
+const outroS = (s, c) => own(s, c).monsters().some(x => x !== c && up(x) && seis(x) && nm(x) !== nm(c));
+// no lugar dele cai outro Samurai: o jogador escolhe (perguntaTroca, GRE_Alvos); o computador troca pelo mais fraco
+const noLugar = (s, c, por) => { if (typeof por === "number" && s._src && /destroy (all|every|as many)/i.test(s._src.data.desc || "")) return false; // os dois caem ao mesmo tempo: não dá para trocar
+    if (!s.bot(own(s, c))) return s.perguntaTroca(c, por, () => weakFirst(own(s, c).monsters().filter(y => y !== c && up(y) && seis(y))), x => { x.killed = { turn: s.turn, by: c.owner, battle: false }; s.sendToGy(x); return N(x) + " caiu no lugar de " + N(c); });
+    const x = weakFirst(own(s, c).monsters().filter(y => y !== c && up(y) && seis(y) && y.fimMata !== s.turn && atkOf(y) < atkOf(c)))[0]; if (!x) return false;
+    x.killed = { turn: s.turn, by: c.owner, battle: false }; s.sendToGy(x); s.fx(N(x) + " caiu no lugar de " + N(c)); return true; };
+const troca = more => ({ noKill: noLugar, noBattleKill: noLugar, ...more });
+const semAtacar = (label, alvo, title) => ({ label, can: (s, c, d, o) => !c.attacked && c.atkTurn !== s.turn && outroS(s, c) && [...spl(o), ...spl(d)].some(alvo), ai: (s, c, d, o) => spl(o).some(alvo) && !(o.lp <= atkOf(c) && !o.monsters().length),
+    run: (s, c, d, o) => { c.stunned = s.turn + 1; return killOne(s, d, [...spl(o), ...spl(d)].filter(alvo), title); } });
+const fimTurno = (s, x, d, dano) => { x.fimMata = s.turn; x.fimDano = dano ? 1 : 0; x.fimDono = d.idx; };
+const revive1 = (s, d, x, pos) => s.bring(d, x, { pos });
+
+const M2 = {
+"armed samurai - ben kei": { attacks: (s, c) => 1 + s.p.reduce((n, d) => n + spl(d).filter(x => up(x) && x.eq === c && !!(K.magOf(x) || {}).eq).length, 0) },
+"enishi, shien's chancellor": { ...byBan(2, seis, "2 Seis Samurais"), act: { label: "Destruir 1 monstro (não ataca neste turno)", can: (s, c) => !c.attacked && c.atkTurn !== s.turn && faceUpField(s).length > 0, ai: (s, c, d, o) => o.monsters().some(t => up(t) && (atkOf(t) >= atkOf(c) || defOf(t) >= atkOf(c) && t.pos === "def")),
+    run: (s, c, d, o) => { c.stunned = s.turn + 1; return killOne(s, d, [...byAtk(o.monsters().filter(up)), ...weakFirst(d.monsters().filter(up)).sort((a, b) => (a === c) - (b === c))]); } } },
+"future samurai": (H.gemeo || (e => e))({ act: { label: "Banir 1 do cemitério: destruir 1 monstro", can: (s, c, d) => !s.gyLocked() && d.gy.some(mon) && faceUpField(s).length > 0, ai: (s, c, d, o) => o.monsters().some(up), run: (s, c, d, o) => s.choose(d, weakFirst(d.gy.filter(mon)), "Escolha o que banir", x => { s.banish(x); return killOne(s, d, [...byAtk(o.monsters().filter(up)), ...weakFirst(d.monsters().filter(up)).sort((a, b) => (a === c) - (b === c))]); }) } }),
+"grandmaster of the six samurai": { unico: true, ...ss("Invocar (você tem um Seis Samurais)", (s, c, d) => d.monsters().some(x => up(x) && seis(x))), destroyed: (s, c, d, o, k) => (!k.battle && k.by !== d.idx && c.zone === "gy" && !s.gyLocked() ? toHandFrom(s, d, d.gy.filter(seis), "Escolha o Seis Samurais") : null) },
+[SHIEN]: troca({ ...ss("Invocar (2 Seis Samurais no campo)", (s, c, d) => d.monsters().filter(x => up(x) && seis(x)).length >= 2), noActivate: (s, y, d, c) => d.idx !== y.owner && jaAtivou(s, d), noTraps: (s, y, c) => c.owner !== y.owner && jaAtivou(s, s.p[c.owner]) }),
+"sasuke samurai #2": { act: { label: "Pagar 800 LP: ninguém ativa magias nem armadilhas", can: (s, c, d) => d.lp > 800 && s.semMT !== s.turn, ai: (s, c, d, o) => d.lp > 3000 && spl(o).some(x => !up(x)) && d.monsters().some(x => x !== c && s.canAttack(x) && atkOf(x) >= 1500), run: (s, c, d) => { s.pay(d, 800); s.semMT = s.turn; return "Neste turno ninguém ativa magias nem armadilhas"; } } },
+"sasuke samurai #3": { hit: (s, c, d, o) => { const n = s.drawN(o, Math.max(0, 7 - o.hand.length)); return n ? o.name + " comprou " + n + " carta(s)" : null; } },
+"sasuke samurai #4": { before: (s, c, t, d) => { if (!coin()) { s.fx(N(c) + ": errou a moeda"); return null; } const n = N(t); s.fx(N(c) + ": acertou a moeda"); if (!s.kill(t, d.idx)) return null; s.fx(n + " foi destruído"); return "end"; } },
+"shien's footsoldier": floats(x => seis(x) && lvl(x) <= 3, "Escolha o Seis Samurais do deck"),
+"spirit of the six samurai": uniao(seis, { atk: 500, def: 500, kills: (s, by, d) => (s.drawN(d, 1) ? "Espírito dos Seis Samurais: comprou 1 carta" : null) }),
+"tenkabito shien": { unaff: (s, c, x) => isTrap(x.data) || !!(x.data0 && isTrap(x.data0)) },
+"the six samurai - irou": troca(antes((s, c, t, a) => a && t.pos === "def" && t.wasDown && outroS(s, c))),
+"the six samurai - kamon": troca({ act: semAtacar("Destruir 1 magia/armadilha virada para cima", up, "Escolha a carta virada para cima") }),
+"the six samurai - nisashi": troca({ attacks: (s, c) => (outroS(s, c) ? 2 : 1) }),
+"the six samurai - yaichi": troca({ act: semAtacar("Destruir 1 magia/armadilha baixada", x => !up(x), "Escolha a carta baixada") }),
+"the six samurai - yariza": troca({ direct: (s, c) => (outroS(s, c) ? 1 : 0) }),
+"the six samurai - zanji": troca({ after: (s, a, t, me) => (me && t && t.zone === "mon" && a.zone === "mon" && outroS(s, a) ? say(s, t, own(s, a)) : null) })
+};
+// quem já ativou magia ou armadilha neste turno (Grande Shogun Shien)
+function jaAtivou(s, d) { return d.ativouT === s.turn; }
+// União: mesma regra do GRE_Reais_M3 (que também refaz o efeito quando o duelo é retomado)
+function uniao(pred, eq) {
+    const salva = { noBattleKill: (s, c, x) => { s.sendToGy(x); return true; }, noKill: (s, c) => { const l = live(s).find(q => q.x.eq === c && q.m.union); if (l) s.sendToGy(l.x); return !!l; } };
+    const def = { keep: true, union: true, eq: { ...salva, ...eq }, act: { label: "Desequipar e invocar", can: (s, x, d) => free(d) && x.unT !== s.turn, run: (s, x, d) => { x.unT = s.turn; s.bring(d, x); return N(x) + " voltou ao campo"; } } };
+    const l = (s, d, c) => d.monsters().filter(t => t !== c && up(t) && pred(t) && !live(s).some(q => q.x.eq === t && q.m.union));
+    return { union: def, act: { label: "Equipar em um monstro seu (União)", can: (s, c, d) => c.unT !== s.turn && d.freeSlot("spl") >= 0 && l(s, d, c).length > 0, ai: (s, c, d) => l(s, d, c).some(t => atkOf(t) > atkOf(c)),
+        run: (s, c, d) => field(s, d, byAtk(l(s, d, c)), N(c) + ": escolha quem equipar", t => { c.unT = s.turn; s.toEquip(c, d, t, def); return N(t) + " recebeu " + N(c); }) } };
+}
+
+const S2 = {
+"cunning of the six samurai": { on: ["attack"], can: (s, d, op) => d.monsters().some(x => up(x) && seis(x)) && [...gyL(s, d, seis), ...gyL(s, op, seis)].length > 0, ai: (s, d, op, c, ctx) => { const v = Math.max(...[...gyL(s, d, seis), ...gyL(s, op, seis)].map(x => x.data.atk || 0)), l = d.monsters().filter(x => up(x) && seis(x)); return isA(ctx) ? !!ctx.t && l.includes(ctx.t) && threat(ctx) : v > Math.min(...l.map(atkOf)) + 300; },
+    run: (s, d, op, c, ctx) => { const l = weakFirst(d.monsters().filter(x => up(x) && seis(x))); if (isA(ctx) && l.includes(ctx.t)) l.sort((a, b) => (b === ctx.t) - (a === ctx.t)); return go(s, field(s, d, l, "Escolha o Samurai para enviar", x => { s.sendToGy(x); const g = [...gyL(s, d, seis), ...gyL(s, op, seis)]; return pick(s, d, g, "Escolha o Samurai do cemitério", y => enter(s, d, y, {}, N(y) + " voltou ao campo")); })); } },
+"legendary ebon steed": equip(seis, { ...st(200), noBattleKill: (s, c, x) => { s.sendToGy(x); return true; }, noKill: (s, c) => { const l = live(s).find(q => q.x.eq === c && nm(q.x) === "legendary ebon steed"); if (l) s.sendToGy(l.x); return !!l; } }),
+"shien's castle of mist": keepOn("Quem atacar um Seis Samurais perde 500 de ATK", { ai: (s, d) => !spellUp(s, "shien's castle of mist") && [...d.monsters(), ...d.hand].some(seis), battle: (s, x, me, other, a) => (a && other && seis(other) ? -500 : 0) }),
+"shien's spy": { can: (s, d, op) => op.freeSlot("mon") >= 0 && d.monsters().some(up), ai: () => false, run: (s, d, op) => go(s, field(s, d, weakFirst(d.monsters().filter(up)), "Escolha o monstro para emprestar", t => (s.steal(t, op, true) ? N(t) + " mudou de lado até o fim do turno" : null))) },
+"six samurai united": keepOn("Cada Seis Samurais invocado conta 1 marcador", { ai: (s, d) => !d.spl.some(x => x && up(x) && nm(x) === "six samurai united"), anySummon: (s, x, d, c) => { if (!seis(c) || virou(s, c) || cnt(x) >= 2) return null; x.cnt = cnt(x) + 1; return N(x) + ": " + x.cnt + " marcador(es) Bushido"; },
+    act: { label: "Enviar ao cemitério e comprar", can: (s, x) => cnt(x) > 0, ai: (s, x) => cnt(x) >= 2, run: (s, x, d) => { const n = cnt(x); s.sendToGy(x); return d.name + " comprou " + s.drawN(d, n) + " carta(s)"; } } })
+};
+
+const T2 = {
+"backs to the wall": { free: true, on: ["attack"], can: (s, d) => d.lp > 100 && free(d) && samGy(s, d).length > 0, ai: (s, d, op, c, ctx) => samGy(s, d).length >= 2 && (d.lp <= 1500 || isA(ctx) && !ctx.t && atkOf(ctx.c) >= d.lp),
+    run: (s, d) => { s.pay(d, d.lp - 100); const v = d.mon.filter((x, i) => !x && !(GRE.travada && GRE.travada(d, "mon", i))).length; return go(s, s.pickN(d, samGy(s, d), Math.min(v, samGy(s, d).length), "Escolha o Samurai do cemitério", l => { let n = 0; for (const x of l) if (revive1(s, d, x)) n++; return n + " Samurai(s) voltaram ao campo"; })); } },
+"breakthrough!": { free: true, on: ["myattack"], can: (s, d) => d.monsters().some(x => up(x) && seis(x)), ai: (s, d, op, c, ctx) => { const l = d.monsters().filter(x => up(x) && s.canAttack(x)); return op.monsters().length > 0 && l.length >= 2 && l.some(x => seis(x) && op.monsters().some(t => up(t) && atkOf(x) > (t.pos === "atk" ? atkOf(t) : defOf(t)))); },
+    run: (s, d) => go(s, field(s, d, byAtk(d.monsters().filter(x => up(x) && seis(x))), "Escolha o Seis Samurais", t => { t.brkT = s.turn; return "Se " + N(t) + " vencer uma batalha, os Samurais atacam direto"; })) },
+"double-edged sword technique": { free: true, on: ["attack"], can: (s, d) => d.mon.filter(x => !x).length >= 2 && gyL(s, d, seis).length >= 2, ai: (s, d, op, c, ctx) => !isA(ctx) && s.phase === "main1" && s.turn > 1 && op.monsters().length <= 1 && d.lp > gyL(s, d, seis).slice(0, 2).reduce((n, x) => n + (x.data.atk || 0), 0) + 500,
+    run: (s, d) => go(s, s.pickN(d, sorted(gyL(s, d, seis)), 2, "Escolha o Samurai do cemitério", l => { let n = 0; for (const x of l) if (revive1(s, d, x, "atk")) { fimTurno(s, x, d, true); n++; } return n + " Samurai(s) voltaram até o fim do turno"; })) },
+"return of the six samurai": { free: true, on: ["attack"], can: (s, d) => free(d) && gyL(s, d, seis).length > 0, ai: (s, d, op, c, ctx) => (isA(ctx) ? !ctx.t && atkOf(ctx.c) >= 1500 : s.phase === "main1" && s.turn > 1), run: (s, d) => go(s, pick(s, d, gyL(s, d, seis), "Escolha o Samurai do cemitério", x => enter(s, d, x, { then: y => { fimTurno(s, y, d); return N(y) + " voltou até o fim do turno"; } }))) },
+"swift samurai storm!": { ...keepOn("Os Samurais ganham ATK depois da primeira batalha", { free: true, on: ["attack"], ai: (s, d) => d.monsters().some(x => up(x) && seis(x)) }), afterBattle: (s, x, d, a, t) => { const q = a.owner === d.idx ? a : t; if (!q || q.owner !== d.idx || !seis(q) || x.ssT === s.turn) return null; x.ssT = s.turn; let n = 0; for (const y of d.monsters()) if (up(y) && seis(y)) { s.buff(y, { atk: 300, until: s.turn }); n++; } return n ? n + " Samurai(s) ganharam 300 de ATK neste turno" : null; } },
+"swiftstrike armor": { ...keepOn("Os Samurais comprados entram direto no campo", { free: true, on: ["attack", "standby"] }), anyDraw: (s, x, xd, d) => { if (xd !== d || s.phase !== "draw" || s.cur !== d.idx) return null; for (const c of d.hand.filter(y => y.drawT === s.turn && y.ssaT !== s.turn && seis(y) && canSp(y))) { c.ssaT = s.turn; if (free(d)) s.fx(s.ask(d, c, "Revelar e invocar " + N(c) + "?", () => (c.zone === "hand" && s.bring(d, c) ? N(c) + " entrou em campo" : null))); } return null; } }
+};
+function samGy(s, d) { const n = d.monsters().filter(up).map(nm); return uniq(sorted(gyL(s, d, seis))).filter(x => !n.includes(nm(x))); }
+
+// ================================================================ Bestas Gladiadoras
+const gladC = c => has("Gladiator Beast")(c), glad = c => mon(c) && gladC(c);
+const NOTA_GL = "a troca acontece depois da batalha, na Principal 2 ou no fim do turno.";
+const COLI = "colosseum - cage of the gladiator beasts", GAIO = "gladiator beast gaiodiaz", SPAR = "gladiator beast spartacus";
+const SOPOR = { "gladiator beast alexander": "gladiator beast dimacari", [SPAR]: "gladiator beast hoplomus" }; // só vêm pelo efeito desta
+const byGlad = (s, c) => !!c.special && (c.gladS === c.summonTurn || c.porGladi === c.summonTurn); // veio pelo efeito de uma Besta Gladiadora (ou do Tigre de Teste)
+const lutou = { after: (s, a, t, me) => { (me ? a : t).batT = s.turn; return null; } };
+// quem = nome da Besta que sai · fora = quem não pode entrar
+const gladQ = (s, d, quem, fora) => (s.noSpec(d, {}) ? [] : d.deck.filter(x => glad(x) && canSp(x) && nm(x) !== fora && (!SOPOR[nm(x)] || SOPOR[nm(x)] === quem)));
+const gladIn = (s, d, quem, fora) => (free(d) ? pick(s, d, gladQ(s, d, quem, fora), "Escolha quem entra na arena", x => { x.gladS = s.turn; x.gladN = quem; return enter(s, d, x, { then: y => N(y) + " entrou na arena!" }); }) : null);
+const fimGl = fn => fimB((s, c, d, o) => { if (c.batT !== s.turn || c.zone !== "mon") return null; c.batT = 0; return fn(s, c, d, o); });
+const trocaGl = nome => fimGl((s, c, d) => (gladQ(s, d, nome, nome).length ? s.ask(d, c, "Devolver " + N(c) + " ao deck e trazer outra Besta Gladiadora?", () => { if (c.zone !== "mon") return null; c.gladS = 0; s.toDeck(c); shuffle(d.deck); return gladIn(s, d, nome, nome); }) : null));
+const gladiador = (nome, more = {}) => ({ ...lutou, ...trocaGl(nome), nota: NOTA_GL, ...more });
+// arma que volta para a mão quando a Besta equipada volta ao deck
+const arma = eq => equip(glad, eq, { more: { leave: (s, c, d, o, m) => { if (m && m.owner === d.idx) s._queue.unshift(() => { if ((m.zone === "deck" || m.zone === "x" && isFusion(m.data)) && c.zone === "gy") { s.gyToHand(c); s.fx(N(c) + " voltou para a mão"); } return 5; }); return null; } } });
+// devolve 1 carta Besta Gladiadora da mão ao deck
+const pagaGl = (s, d) => s.choose(d, weakFirst(d.hand.filter(gladC)), "Escolha a carta para devolver ao deck", x => { const n = N(x); s.toDeck(x); shuffle(d.deck); return n + " voltou para o deck"; });
+const anulaGl = (tipo, msg) => ({ on: [tipo], counter: true, can: (s, d, op, c, ctx) => alheia(op, ctx) && d.hand.some(gladC), ai: () => true, run: (s, d, op, c, ctx) => { ctx.c.negated = true; s.fx(pagaGl(s, d)); return { msg: msg + ": " + N(ctx.c) + " foi anulada" }; } });
+const aoChegar = (can, run) => ({ on: ["minhaEsp"], can: (s, d, op, c, ctx) => !!ctx && !!ctx.c && ctx.c.zone === "mon" && can(s, d, op), ai: () => true, run });
+
+const M3 = {
+"gladiator beast alexander": gladiador("gladiator beast alexander", { unaff: (s, c, x) => c.special && isSpell(x.data) }),
+"gladiator beast dimacari": gladiador("gladiator beast dimacari", { attacks: (s, c) => (byGlad(s, c) ? 2 : 1) }),
+[GAIO]: { soCom: {}, ...lutou, nota: "a volta ao Deck de Fusão acontece depois da batalha, na Principal 2 ou no fim do turno.", kills: (s, c, d, o, v) => (v.zone === "gy" && v.data.def > 0 ? hurt(s, o, v.data.def, N(c)) : null),
+    ...fimGl((s, c, d) => { if (gladQ(s, d, GAIO, SPAR).length < 2) return null;
+        return s.ask(d, c, "Devolver " + N(c) + " e trazer 2 Bestas Gladiadoras?", () => { if (c.zone !== "mon") return null; s.toDeck(c); s._queue.unshift(() => { s.fx(gladIn(s, d, GAIO, SPAR)); return 0; }); return gladIn(s, d, GAIO, SPAR); }); }) },
+"gladiator beast octavius": { ...lutou, nota: "o preço é cobrado depois da batalha, na Principal 2 ou no fim do turno.", summon: (s, c, d, o) => (byGlad(s, c) && !virou(s, c) ? killOne(s, d, [...spl(o), ...spl(d)].filter(x => !up(x)), "Escolha a carta baixada") : null),
+    ...fimGl((s, c, d) => { if (s.cur !== d.idx) return null; const op = [{ label: "Devolver ao deck", run: () => { if (c.zone !== "mon") return null; s.toDeck(c); shuffle(d.deck); return N(c) + " voltou para o deck"; } }]; if (d.hand.length) op.unshift({ label: "Descartar 1 carta", run: () => s.choose(d, weakFirst(d.hand), "Escolha a carta para descartar", x => { s.discard(x, false); return d.name + " descartou " + N(x); }) }); return s.option(d, N(c), op); }) },
+[SPAR]: gladiador(SPAR, { summon: (s, c, d) => (c.special && !virou(s, c) ? toHandFrom(s, d, d.deck.filter(x => gladC(x) && isSpell(x.data) && x.data.race === "Equip"), "Escolha o equipamento") : null) }),
+"gladiator beast torax": { ...lutou, nota: NOTA_GL, ...fimGl((s, c, d) => (byGlad(s, c) ? s.ask(d, c, "Devolver " + N(c) + " ao deck e comprar 1 carta?", () => { if (c.zone !== "mon") return null; s.toDeck(c); shuffle(d.deck); return d.name + " comprou " + s.drawN(d, 1) + " carta(s)"; }) : null)) },
+"test ape": floats(x => glad(x) && lvl(x) <= 4, "Escolha a Besta Gladiadora do deck")
+};
+
+const S3 = {
+[COLI]: keepOn("Cada monstro vindo do deck fortalece as Bestas", { nota: "o descarte que salva esta carta é automático.", ai: (s, d) => !d.spl.some(x => x && up(x) && nm(x) === COLI) && [...d.monsters(), ...d.hand].some(glad), aura: (s, x, c) => (glad(c) ? 100 * cnt(x) : 0),
+    protect: (s, x, c) => { if (c !== x) return false; const h = s.p[x.owner].hand.find(y => nm(y) === COLI); if (!h) return false; s.discard(h, false); s.fx("O outro Coliseu foi descartado no lugar"); return true; } }), // os marcadores entram em bring
+"gladiator beast's battle gladius": arma({ atk: 300 }),
+"gladiator beast's battle halberd": { ...arma({}), afterBattle: (s, x, d, a) => (x.eq === a ? killOne(s, d, [...spl(s.p[1 - d.idx]), ...spl(d).filter(y => y !== x), x], "Escolha a magia ou armadilha") : null) },
+"gladiator beast's battle manica": arma({ noBattleKill: true }),
+"gladiator beast's respite": { can: (s, d, op, c) => d.hand.filter(x => x !== c && gladC(x)).length >= 2, ai: (s, d) => d.deck.length > 3, run: (s, d, op, c) => go(s, s.pickN(d, sorted(d.hand.filter(x => x !== c && gladC(x))), 2, "Escolha a carta para devolver ao deck", l => { for (const x of l) s.toDeck(x); shuffle(d.deck); return d.name + " comprou " + s.drawN(d, 3) + " carta(s)"; })) },
+"gladiator's return": { can: (s, d) => !s.gyLocked() && d.gy.filter(gladC).length >= 3, ai: () => true, run: (s, d) => go(s, s.pickN(d, sorted(d.gy.filter(gladC)), 3, "Escolha a carta para devolver ao deck", l => { for (const x of l) s.toDeck(x); shuffle(d.deck); return d.name + " comprou " + s.drawN(d, 1) + " carta(s)"; })) }
+};
+
+const T3 = {
+"defensive tactics": { free: true, on: ["attack"], can: (s, d) => d.monsters().some(x => up(x) && glad(x)), ai: (s, d, op, c, ctx) => isA(ctx) && threat(ctx), run: (s, d, op, c) => { d.zeroT = s.turn; d.noBattleDmg = Math.max(d.noBattleDmg || 0, s.turn); s._queue.unshift(() => { if (c.zone === "spl") s.toDeck(c, true); return 5; }); return { keep: true, msg: "Sem dano de batalha e ninguém seu cai em batalha neste turno" }; } },
+"disarm": anulaGl("spell", "Desarmar"),
+"parry": anulaGl("trap", "Aparar"),
+"double tag team": aoChegar((s, d) => free(d) && [...d.hand, ...d.deck].some(pode(s, d, x => glad(x) && lvl(x) <= 4)), (s, d) => go(s, pick(s, d, [...d.hand, ...d.deck].filter(pode(s, d, x => glad(x) && lvl(x) <= 4)), "Escolha a Besta Gladiadora da mão ou do deck", x => enter(s, d, x)))),
+"gladiator lash": aoChegar((s, d, op) => op.hand.length > 0, (s, d, op) => go(s, s.choose(op, weakFirst(op.hand), "Escolha a carta para descartar", x => { s.discard(x, true); return op.name + " descartou " + N(x); })))
+};
+// Gaiodiaz: fusão por contato com Spartacus e mais 1 Besta. O texto dela diz "returning ... to the Deck" e o motor só reconhece "shuffling"
+const MATG = [SPAR, { label: "Besta Gladiadora", ok: c => /Monster/.test(c.type) && /Gladiator Beast/.test(c.name) }];
+K.GENERIC[GAIO] = { mats: MATG };
+const arruma = () => { const c = GRE.data && GRE.data.byName && GRE.data.byName[GAIO]; if (!c) return; c.desc = (c.desc || "").replace("by returning the above cards you control to the Deck", "by shuffling the above cards you control into the Deck");
+    const f = GRE.fusions.find(x => x.card === c), key = MATG.map(m => m.label || m).join("|"); if (f && f.key === key) return; if (f) { f.mats = MATG; f.key = key; } else GRE.fusions.push({ card: c, mats: MATG, key }); GRE._matCache = null; };
+
+// ================================================================ Máquinas, Baterias e as outras
+const maq = race("Machine"), luz = attr("LIGHT"), batt = c => mon(c) && has("Batteryman")(c), genex = c => mon(c) && has("Genex")(c), machi = c => mon(c) && /\bmachina\b/i.test(c.data.name), bes = c => mon(c) && /^b\.e\.s\. |^big core$/i.test(c.data.name);
+const comTrib = (c, n) => !c.special && !!c.tribs && c.tribs.some(t => t.n === n); // o que foi oferecido na invocação dele
+const contraLuz = n => ({ battleBoth: true, battleAtk: (s, me, x) => (x && up(x) && luz(x) ? n : 0) });
+const semDano = (s, me, idx, n) => (idx === me.owner ? n : 0); // o oponente não leva dano de batalha
+// ataca vários, um golpe em cada: os já atacados saem da lista de alvos (targetsOf)
+const emTodos = (pred, more) => ({ soNovos: pred, attacks: (s, c) => { if (c.allT !== s.turn) { c.allT = s.turn; c.allN = Math.max(1, foe(s, c).monsters().filter(pred).length); } return c.allN; }, noDir: (s, c) => c.atkNT === s.turn && c.atkN > 0, ...more });
+const nave = (n, more) => ({ ...onNormal((s, c) => { c.cnt = n; return N(c) + ": " + n + " marcadores"; }), noBattleKill: true, after: (s, a, t, me) => { const c = me ? a : t; if (c.zone !== "mon") return null; if (!cnt(c)) return say(s, c, own(s, c)); c.cnt--; return N(c) + ": " + c.cnt + " marcador(es)"; }, ...more });
+const todas = (s, c, n) => { const l = own(s, c).monsters().filter(x => up(x) && nm(x) === n); return { n: l.length, atk: l.every(x => x.pos === "atk"), def: l.every(x => x.pos === "def") }; };
+const trovao = (s, c) => 300 * own(s, c).monsters().filter(x => up(x) && race("Thunder")(x)).length;
+const TRIO = ["machina soldier", "machina sniper", "machina defender"];
+const compra1 = (s, c, d, k) => ((c.flipped || k.down) && s.drawN(d, 1) ? N(c) + ": comprou 1 carta" : null);
+
+const M4 = {
+"ally of justice garadholg": contraLuz(200), "ally of justice rudra": contraLuz(700),
+"ally of justice thousand arms": emTodos(c => up(c) && luz(c), { before: (s, c, t, d) => { if (luz(t)) return null; const m = say(s, c, d); if (!m) return null; s.fx(m); return "end"; } }),
+"ally of justice unknown crusher": { after: (s, a, t, me) => { const x = me ? t : a; if (!x || !luz(x) || (x.zone !== "mon" && x.zone !== "gy")) return null; s.banish(x); return N(x) + " foi banido"; } },
+"ancient gear gadjiltron chimera": { atk: (s, c) => (comTrib(c, "green gadget") ? 300 : 0), hit: (s, c, d, o, n, dir) => (dir && comTrib(c, "red gadget") ? hurt(s, o, 500, "Dispositivo Vermelho") : null), kills: (s, c, d, o) => (comTrib(c, "yellow gadget") ? hurt(s, o, 700, "Dispositivo Amarelo") : null) },
+"ancient gear knight": (H.gemeo || (e => e))({ quiet: true }),
+"armoroid": { summon: (s, c, d, o) => { if (c.special || virou(s, c) || !c.tribs || !c.tribs.some(t => /roid/.test(t.n) && t.race === "Machine")) return null; const l = [...spl(o), ...spl(d)]; for (const x of l) if (x.zone === "spl") s.banish(x); return l.length ? l.length + " magia(s) e armadilha(s) banidas" : null; } },
+"b.e.s. big core": nave(3),
+"b.e.s. covered core": nave(2, { after: (s, a, t, me) => { const c = me ? a : t; if (c.zone !== "mon") return null; if (!cnt(c)) return say(s, c, own(s, c)); if (coin()) return N(c) + ": acertou a moeda"; c.cnt--; return N(c) + ": errou a moeda, " + c.cnt + " marcador(es)"; } }),
+"b.e.s. crystal core": nave(3, { act: { label: "Mudar 1 monstro dele para a defesa", can: (s, c, d, o) => o.monsters().some(t => up(t) && t.pos === "atk"), ai: (s, c, d, o) => o.monsters().some(t => up(t) && t.pos === "atk" && defOf(t) < atkOf(t)), run: (s, c, d, o) => field(s, d, o.monsters().filter(t => up(t) && t.pos === "atk").sort((a, b) => (atkOf(b) - defOf(b)) - (atkOf(a) - defOf(a))), "Escolha quem vai para a defesa", t => { t.pos = "def"; return N(t) + " foi para a defesa"; }) } }),
+"b.e.s. tetran": nave(3, { act: { label: "Tirar 1 marcador: destruir 1 magia ou armadilha", can: (s, c, d, o) => cnt(c) > 0 && spl(o).length + spl(d).length > 0, ai: (s, c, d, o) => cnt(c) > 1 && spl(o).length > 0, run: (s, c, d, o) => { c.cnt--; return killOne(s, d, [...spl(o), ...spl(d)], "Escolha a magia ou armadilha"); } } }),
+"batteryman aa": { atk: (s, c) => { const q = todas(s, c, "batteryman aa"); return q.atk ? 1000 * q.n : 0; }, def: (s, c) => { const q = todas(s, c, "batteryman aa"); return q.def ? 1000 * q.n : 0; } },
+"batteryman c": { aura: (s, y, c) => { if (c.owner !== y.owner || !up(c) || !maq(c)) return 0; const q = todas(s, y, "batteryman c"); return q.atk ? 500 * q.n : 0; } }, // o bônus de DEF fica em baterias()
+"batteryman charger": { ...onNormal((s, c, d) => (free(d) ? pick(s, d, [...d.hand, ...d.deck].filter(pode(s, d, x => batt(x) && nm(x) !== nm(c))), "Escolha o Homem-Bateria da mão ou do deck", x => enter(s, d, x)) : null)), atk: trovao, def: trovao },
+"batteryman d": { hide: (s, y, t, a) => t.owner === y.owner && a.owner !== y.owner && up(t) && race("Thunder")(t) && nm(t) !== "batteryman d" },
+"batteryman industrial strength": { ...byBan(2, batt, "2 Homens-Bateria"), act: { label: "Banir 1 Trovão: destruir 1 monstro e 1 magia/armadilha", can: (s, c, d, o) => !s.gyLocked() && d.gy.some(all(mon, race("Thunder"))) && onField(s).length > 0 && spl(o).length + spl(d).length > 0, ai: (s, c, d, o) => o.monsters().length > 0 && spl(o).length > 0,
+    run: (s, c, d, o) => s.choose(d, weakFirst(d.gy.filter(all(mon, race("Thunder")))), "Escolha o que banir", x => { s.banish(x); return field(s, d, [...byAtk(o.monsters()), ...weakFirst(d.monsters()).sort((a, b) => (a === c) - (b === c))], "Escolha o monstro para destruir", t => { s.fx(say(s, t, d)); return killOne(s, d, [...spl(o), ...spl(d)], "Escolha a magia ou armadilha"); }); }) } },
+"batteryman micro-cell": { flip: (s, c, d) => fromDeck(s, d, x => batt(x) && lvl(x) <= 4 && nm(x) !== nm(c), "Escolha o Homem-Bateria do deck"), ...byBattle(compra1) },
+"beast machine king barbaros ür": { ...ss("Banir 1 Máquina e 1 Besta-Guerreira", (s, c, d) => { const l = daBarb(s, c, d); return l.some(maq) && l.some(FERA) && (free(d) || l.some(x => x.zone === "mon")); }, (s, c, d, o, segue) => s.choose(d, naoGasta(daBarb(s, c, d).filter(maq)), "Escolha a Máquina para banir", a => s.choose(d, naoGasta(daBarb(s, c, d).filter(x => FERA(x) && (free(d) || a.zone === "mon" || x.zone === "mon"))), "Escolha a Besta-Guerreira para banir", b => { s.banish(a); s.banish(b); return segue(); })), { frees: true }), dmgMod: semDano },
+"commander covington": { act: { label: "Enviar o trio Autômato: invocar o gigante", can: (s, c, d) => TRIO.every(n => d.monsters().some(x => up(x) && nm(x) === n)) && [...d.hand, ...d.deck].some(is("machina force")), ai: () => true,
+    run: (s, c, d) => { for (const n of TRIO) s.sendToGy(d.monsters().find(x => up(x) && nm(x) === n)); const x = [...d.hand, ...d.deck].find(is("machina force")), k = x.zone === "deck"; s._src = c; if (!s.bring(d, x)) return null; x.proper = true; if (k) shuffle(d.deck); return N(x) + " foi invocado!"; } } },
+"cyber shadow gardna": { onAttack: (s, c, d, a, ctx) => { if (ctx.t !== c || a.owner === c.owner) return null; c.data = { ...c.data, atk: atkOf(a), def: defOf(a) }; return N(c) + " copiou o ATK e a DEF de " + N(a); },
+    anyEnd: (s, c, d, minha) => { const i = d.freeSlot("spl"); if (minha || i < 0) return null; s.place(c, "spl", i); c.pos = "atk"; c.faceUp = false; return N(c) + " foi baixada de novo"; } },
+"electric virus": { hand: { label: "Descartar: controlar 1 Máquina ou Dragão", can: (s, c, d, o) => free(d) && o.monsters().some(t => up(t) && race("Machine", "Dragon")(t)), ai: (s, c, d, o) => s.turn > 1 && o.monsters().some(t => up(t) && race("Machine", "Dragon")(t) && atkOf(t) >= 1500), run: (s, c, d, o) => { s.discard(c, false); return field(s, d, byAtk(o.monsters().filter(t => up(t) && race("Machine", "Dragon")(t))), "Escolha quem controlar", t => (s.steal(t, d, true) ? N(t) + " mudou de lado até o fim do turno" : null)); } } },
+"fiendish engine omega": { act: { label: "+1000 de ATK (é destruído no fim do turno)", can: (s, c) => c.omT !== s.turn, ai: (s, c, d, o) => { const v = atkOf(c), t = Math.min(...o.monsters().filter(up).map(x => (x.pos === "atk" ? atkOf(x) : defOf(x))).concat(1e9)); return s.canAttack(c) && (t >= v && t < v + 1000 && t < 1e9 || !o.monsters().length && o.lp > v && o.lp <= v + 1000); }, run: (s, c) => { c.omT = s.turn; s.buff(c, { atk: 1000, until: s.turn }); return N(c) + " ganhou 1000 de ATK"; } },
+    endPhase: (s, c, d) => { if (free(d) && !s.noSpec(d, {}) && s.token(d, { name: "Engine Token", nome: "Ficha de Motor", race: "Machine", attribute: "EARTH", level: 1, atk: 200, def: 200, cor: "#a8b0c0" })) s.fx("1 Ficha de Motor entrou em campo"); if (c.omT !== s.turn) return null; c.omT = 0; return say(s, c, d); } },
+"genex neutron": { endPhase: (s, c, d) => (!c.special && c.summonTurn === s.turn && c.flipT !== s.turn ? toHandFrom(s, d, d.deck.filter(x => mon(x) && maq(x) && (/tuner/i.test(x.data.type) || nm(x) === "genex controller")), "Escolha o Regulador Máquina") : null) },
+"genex power planner": onNormal((s, c, d) => toHandFrom(s, d, d.deck.filter(x => genex(x) && lvl(x) === 3 && !/^Normal/.test(x.data.type)), "Escolha o Genex de nível 3")),
+"genex searcher": floats(x => genex(x) && (x.data.atk || 0) <= 1500, "Escolha o Genex do deck", { pos: "atk" }),
+"genex undine": { ...onNormal((s, c, d) => { const g = () => d.deck.find(is("genex controller")); return g() ? s.ask(d, g(), "Enviar 1 monstro de Água e pegar " + N(g()) + "?", () => pick(s, d, d.deck.filter(all(mon, attr("WATER"))), "Escolha o monstro de Água", x => { s.mill(d, x, d.idx); const y = g(); if (!y) return null; s.take(d, y); shuffle(d.deck); return N(y) + " foi para a mão"; })) : null; }) },
+"genex worker": { act: { label: "Oferecer: invocar 1 Genex da mão", can: (s, c, d) => !noTrib(s) && d.hand.some(pode(s, d, genex)), ai: (s, c, d) => d.hand.some(x => pode(s, d, genex)(x) && (x.data.atk || 0) > atkOf(c)), run: (s, c, d) => { s.sendToGy(c); return fromHand(s, d, genex, "Escolha o Genex da mão"); } } },
+"machina defender": { flip: (s, c, d) => toHandFrom(s, d, d.deck.filter(is("commander covington"))) },
+"machina force": { noNormal: "Só pelo efeito do Comandante Covington", soCom: { nunca: true, src: /^commander covington$/ }, atkCost: 1000, act: { label: "Enviar ao cemitério: trazer o trio de volta", can: (s, c, d) => !s.gyLocked() && d.mon.filter(x => !x).length >= 2 && TRIO.every(n => gyL(s, d, is(n)).length > 0), ai: (s, c, d) => d.lp <= 1000,
+    run: (s, c, d) => { const l = TRIO.map(n => gyL(s, d, is(n))[0]); s.sendToGy(c); let n = 0; for (const x of l) if (s.bring(d, x)) n++; return n + " Autômato(s) voltaram ao campo"; } } },
+"machina sniper": { hide: (s, y, t, a) => t.owner === y.owner && a.owner !== y.owner && up(t) && machi(t) && nm(t) !== "machina sniper" },
+"machina soldier": onNormal((s, c, d) => (d.monsters().every(x => x === c) ? fromHand(s, d, x => machi(x) && nm(x) !== nm(c), "Escolha o Autômato da mão") : null)),
+"machine king prototype": { atk: (s, c) => 100 * faceUpField(s).filter(x => x !== c && maq(x)).length, def: (s, c) => 100 * faceUpField(s).filter(x => x !== c && maq(x)).length },
+"machine lord ur": emTodos(() => true, { dmgMod: semDano }),
+"magnetic mosquito": { flip: (s, c, d) => { let n = 0; for (const x of faceUpField(s)) if (maq(x) && !s.immune(x, d.idx) && s.kill(x, d.idx)) n++; return n ? n + " monstro(s) destruído(s)" : null; } },
+"shuttleroid": { onAttack: (s, c, d, a, ctx) => (ctx.t !== c || a.owner === c.owner || s.bot(d) && atkOf(a) < (c.pos === "atk" ? atkOf(c) : defOf(c)) ? null : s.ask(d, c, "Banir " + N(c) + " até o seu próximo turno?", () => { if (c.zone !== "mon") return null; c.shuT = 1; s.leaveFor(c, nextOwn(s, d)); return N(c) + " decolou"; })),
+    summon: (s, c, d, o) => { if (!c.shuT) return null; c.shuT = 0; return c.special ? hurt(s, o, 1000, N(c)) : null; } },
+"super-electromagnetic voltech dragon": { noEff: (s, c, by, x) => comTrib(c, "batteryman d") && !!x && (isSpell(x.data) || isTrap(x.data)), pierce: (s, c) => comTrib(c, "batteryman c"), atk: (s, c) => (comTrib(c, "batteryman aa") ? 1000 : 0), nota: "com o Homem-Bateria D, as magias e armadilhas do oponente nem podem escolhê-lo." }
+};
+function FERA(x) { return x.data.race === "Beast-Warrior"; }
+function daBarb(s, c, d) { return [...(s.gyLocked() ? [] : d.gy), ...d.hand, ...d.monsters()].filter(x => x !== c && mon(x) && !x.data.token); }
+function naoGasta(l) { const z = { gy: 0, hand: 1, mon: 2 }; return [...l].sort((a, b) => z[a.zone] - z[b.zone] || (a.data.atk || 0) - (b.data.atk || 0)); } // gasta primeiro o que já está no cemitério
+
+const S4 = {
+"battery charger": { ...cost({ lp: 500 }, { can: (s, d) => free(d) && gyL(s, d, batt).length > 0, run: (s, d) => go(s, pick(s, d, gyL(s, d, batt), "Escolha o Homem-Bateria do cemitério", x => enter(s, d, x, {}, N(x) + " voltou ao campo"))) }), ai: (s, d) => d.lp > 1500 },
+"boss rush": keepOn("A tropa dos chefes está a caminho", { ai: (s, d) => d.monsters().some(bes) && d.deck.some(bes) && !d.spl.some(x => x && up(x) && nm(x) === "boss rush"), noNormal: (s, x, d) => d.idx === x.owner,
+    anyDestroyed: (s, x, d, c) => { if (bes(c) && c.zone === "gy") x.chefeT = s.turn; return null; }, endPhase: (s, x, d) => { if (x.chefeT !== s.turn) return null; x.chefeT = 0; const q = () => d.deck.filter(pode(s, d, bes)); return free(d) && q().length ? s.ask(d, x, "Invocar 1 B.E.S. do deck?", () => fromDeck(s, d, bes)) : null; } }),
+"dangerous machine type-6": keepOn("O dado decide a cada turno seu", { ai: (s, d, op) => d.hand.length <= op.hand.length + 1 && !d.spl.some(x => x && up(x) && nm(x) === "dangerous machine type-6"), standby: (s, x, d) => { const o = s.p[1 - d.idx], r = dice(); s._src = x; s.fx("Dado de " + N(x) + ": " + r); const solta = (p, by) => (p.hand.length ? s.choose(p, weakFirst(p.hand), "Escolha a carta para descartar", y => { s.discard(y, by); return p.name + " descartou " + N(y); }) : null);
+    return r === 1 ? solta(d, false) : r === 2 ? solta(o, true) : r === 3 ? d.name + " comprou " + s.drawN(d, 1) + " carta(s)" : r === 4 ? o.name + " comprou " + s.drawN(o, 1) + " carta(s)" : r === 5 ? killOne(s, d, byAtk(o.monsters())) : say(s, x, d); } }),
+"paralyzing potion": equip(t => !maq(t), { noAttack: 1 }, { foe: true }),
+"quick charger": { can: (s, d) => !s.gyLocked() && d.gy.filter(x => batt(x) && lvl(x) <= 4).length >= 2, ai: () => true, run: (s, d) => go(s, s.pickN(d, sorted(d.gy.filter(x => batt(x) && lvl(x) <= 4)), 2, "Escolha o Homem-Bateria do cemitério", l => { for (const x of l) s.take(d, x); return l.length + " carta(s) voltaram para a mão"; })) },
+"system down": { can: (s, d, op) => d.lp > 1000 && desligar(s, op).length > 0, ai: (s, d, op) => d.lp > 2500 && (op.monsters().some(x => up(x) && maq(x) && atkOf(x) >= bestAtk(d)) || desligar(s, op).length >= 4), run: (s, d, op) => { s.pay(d, 1000); const l = desligar(s, op); for (const x of l) if (x.zone === "gy" || !s.immune(x, d.idx)) s.banish(x); return { msg: l.length + " Máquina(s) banidas" }; } }
+};
+function desligar(s, o) { return [...o.monsters().filter(x => up(x) && maq(x)), ...(s.gyLocked() ? [] : o.gy.filter(all(mon, maq)))]; }
+
+const T4 = {
+"cyber shadow gardna": { on: ["standby", "summon", "spell", "act"], keep: true, nota: "ativa no começo do turno do oponente ou quando ele invocar, usar magia ou efeito.", can: (s, d, op, c) => s.cur !== d.idx && s.phase !== "battle" && free(d) && !s.noSpec(d, c), ai: () => true,
+    run: (s, d, op, c) => ({ keep: true, msg: s.bring(d, c, { pos: "def", data: { ...c.data, type: "Effect Monster", race: "Machine", attribute: "EARTH", level: 4, atk: 0, def: 0 } }) ? N(c) + " virou monstro!" : "Sem espaço" }) },
+"portable battery pack": { free: true, on: ["attack", "standby"], keep: true, can: (s, d) => d.mon.filter(x => !x).length >= 2 && gyL(s, d, batt).length >= 2, ai: () => true, run: (s, d, op, c) => go(s, s.pickN(d, sorted(gyL(s, d, batt)), 2, "Escolha o Homem-Bateria do cemitério", l => { let n = 0; for (const x of l) if (s.bring(d, x)) { prende(x, c, "mata", d); n++; } c.pilhas = n ? 1 : 0; return n + " Homem(ns)-Bateria voltaram ao campo"; }), true),
+    endPhase: (s, x) => { if (!x.pilhas) s.sendToGy(x); return null; } }
+};
+
+// ================================================================ registro
+const poe = (T, L) => { for (const k in L) { if (T[k]) console.warn("GRE_Novas_A: já existia " + k); else T[k] = L[k]; } };
+poe(EFX, M1); poe(SPELLS, S1); poe(TRAPS, T1);
+poe(EFX, M2); poe(SPELLS, S2); poe(TRAPS, T2);
+poe(EFX, M3); poe(SPELLS, S3); poe(TRAPS, T3);
+{ const h = "gladiator beast hoplomus"; if (EFX[h]) Object.assign(EFX[h], trocaGl(h)); } // só ele traz Spartacus: a troca dele passa a oferecer
+arruma();
+poe(EFX, M4); poe(SPELLS, S4); poe(TRAPS, T4);
+
+// ================================================================ ganchos novos em volta da cena
+const envolve = (n, f) => { const v = P[n]; P[n] = function(...a) { return f.call(this, v, ...a); }; };
+// um monstro virado para baixo foi virado para cima (Worm Gulse)
+const abriu = (s, c) => { for (const y of faceUpField(s)) if (nm(y) === "worm gulse" && efx(y)) { y.cnt = cnt(y) + 1; s.fx(N(y) + ": " + y.cnt + " marcador(es) Worm"); } };
+// uma carta foi baixada no campo de quem controla o Worm Illidan
+const baixou = (s, c) => { for (const y of own(s, c).monsters()) if (y !== c && up(y) && nm(y) === "worm illidan" && efx(y)) { y.cnt = cnt(y) + 1; s.fx(N(y) + ": " + y.cnt + " marcador(es) Worm"); } };
+function espreita(s) {
+    for (const d of s.p) for (const z of ["mon", "spl"]) for (const c of d[z]) { if (!c) continue;
+        if (!c.vis) { c.vis = 1; if (!c.faceUp) baixou(s, c); }
+        if (z !== "mon") continue; if (!c.faceUp) c.wdn = 1; else if (c.wdn) { c.wdn = 0; abriu(s, c); } }
+}
+// monstros presos a outra carta: quando ela sai do campo, voltam para o dono ou são destruídos
+function vinculos(s) {
+    for (const c of onField(s)) { const x = c.vinC; if (!x || ((x.zone === "mon" || x.zone === "spl") && x.faceUp)) continue;
+        const k = c.vinK, d = s.p[c.vinD]; c.vinC = null;
+        if (k === "mata") s.fx(say(s, c, d)); else if (c.home != null) { const n = s.p[c.home].name; s.giveHome(c); s.fx(N(c) + " voltou para " + n); } }
+}
+envolve("checkState", function(v) { if (this.p) { espreita(this); vinculos(this); baterias(this); } return v.call(this); });
+envolve("removeFromZone", function(v, c) {
+    const z = c.zone; if (z === "mon" && c.wdn && c.faceUp) { c.wdn = 0; abriu(this, c); } // virado e destruído na mesma batalha
+    v.call(this, c); c.vis = c.wdn = 0; if (z === "mon") { c.vinC = null; c.fimMata = c.fimDano = 0; }
+});
+for (const n of ["setSpell", "summon"]) envolve(n, function(v, ...a) { const r = v.call(this, ...a); this._queue.push(() => 0); return r; }); // o estado é conferido logo depois
+// Grande Shogun Shien: 1 magia ou armadilha por turno · Sasuke Samurai nº 2: nenhuma no turno
+const marca = (s, c) => { if (!mon(c)) s.p[c.owner].ativouT = s.turn; };
+envolve("activate", function(v, c, i) { marca(this, c); return v.call(this, c, i); });
+envolve("fireTrap", function(v, c, ...r) { marca(this, c); return v.call(this, c, ...r); });
+envolve("canActivate", function(v, d, c) { return this.semMT !== this.turn && v.call(this, d, c); });
+envolve("responders", function(v, idx, type, ctx) { let r = v.call(this, idx, type, ctx); if (this.semMT === this.turn) r = r.filter(mon);
+    if (r.some(c => !mon(c)) && jaAtivou(this, this.p[idx]) && this.p[1 - idx].monsters().some(y => up(y) && nm(y) === SHIEN && efx(y))) r = r.filter(mon); return r; });
+// só 1 no campo (Grande Mestre dos Seis Samurais)
+const repetido = (d, c) => { const e = c && c.data && EFX[nm(c)]; return !!(e && e.unico) && d.monsters().some(x => x !== c && up(x) && nm(x) === nm(c)); };
+envolve("noSpec", function(v, d, c) { return repetido(d, c) || v.call(this, d, c); });
+envolve("canNormal", function(v, d, c) { return !repetido(d, c) && v.call(this, d, c); });
+// Breakthrough!: o Samurai escolhido venceu, os outros atacam direto
+envolve("battleKill", function(v, c, by) { const r = v.call(this, c, by); if (r && by.brkT === this.turn) { let n = 0; for (const x of this.p[by.owner].monsters()) if (up(x) && (seis(x) || nm(x) === SHIEN)) { x.directTurn = this.turn; n++; } if (n) this.fx(n + " Samurai(s) podem atacar direto"); } return r; });
+// destruídos na fase final (Técnica da Espada de Dois Gumes, Retorno dos Seis Samurais)
+envolve("endTurn", function(v) {
+    if (!this.over) for (const c of onField(this).filter(x => x.fimMata === this.turn)) { if (c.zone !== "mon") continue; const d = this.p[c.fimDono], n = c.fimDano ? atkOf(c) : 0; this._src = null; const m = say(this, c, d); if (!m) continue; this.fx(m + " no fim do turno"); if (n) { this.damage(d.idx, n); this.fx(n + " de dano em " + d.name); } }
+    return v.call(this);
+});
+// Bestas que só vêm por uma Besta certa (Alexander, Spartacus)
+const barrado = (s, c) => !!c && !!c.data && !!SOPOR[nm(c)] && !(c.gladS === s.turn && c.gladN === SOPOR[nm(c)]);
+envolve("noSpec", function(v, d, c) { return barrado(this, c) || v.call(this, d, c); });
+envolve("choose", function(v, d, list, title, ...r) { return v.call(this, d, /^Escolha a (1ª |2ª )?Besta Gladiadora$/.test(title) ? list.filter(c => !barrado(this, c)) : list, title, ...r); }); // as Bestas antigas não oferecem quem não pode vir
+envolve("bring", function(v, d, c, o) { const dk = c.zone === "deck", r = v.call(this, d, c, o); if (r && dk) for (const { x } of live(this)) if (nm(x) === COLI) { x.cnt = cnt(x) + 1; this._dirty = true; } return r; });
+// "quando VOCÊ fizer a invocação especial de uma Besta Gladiadora" (Double Tag Team, Gladiator Lash)
+envolve("summoned", function(v, c, flip, special) { v.call(this, c, flip, special); if (special && glad(c)) { const eu = c.owner, ctx = { c }; this._queue.unshift(() => { if (c.zone === "mon") this.respond(eu, "minhaEsp", ctx); return 0; }); } });
+envolve("setupDuel", function(v) { arruma(); return v.call(this); });
+// Batteryman C em defesa: DEF das Máquinas (a aura de monstro só dá ATK) · bateria portátil sem nenhum dos dois monstros cai
+function baterias(s) {
+    for (const c of onField(s)) if (c.mods && c.mods.some(m => m.pilha)) c.mods = c.mods.filter(m => !m.pilha);
+    for (const d of s.p) {
+        const l = d.monsters().filter(x => up(x) && nm(x) === "batteryman c" && efx(x)); if (l.length && todas(s, l[0], "batteryman c").def) for (const c of d.monsters()) if (up(c) && maq(c)) (c.mods = c.mods || []).push({ def: 500 * l.length * l.length, pilha: 1 });
+        for (const x of spl(d)) if (x.pilhas && up(x) && nm(x) === "portable battery pack" && !onField(s).some(c => c.vinC === x)) { x.pilhas = 0; s.fx(say(s, x, d)); }
+    }
+}
+// quem ataca vários, um golpe em cada (Machine Lord Ur, Ally of Justice Thousand Arms)
+envolve("targetsOf", function(v, a) { const l = v.call(this, a), e = a.zone === "mon" && efx(a); if (!e || !e.soNovos) return l; const ja = a.golT === this.turn ? a.golL : [];
+    return l.filter(t => !ja.includes(t.uid) && (!(ja.length || this.bot(own(this, a)) && up(t)) || e.soNovos(t))); });
+envolve("attack", function(v, a, t) { const e = efx(a); if (t && e && e.soNovos) { if (a.golT !== this.turn) { a.golT = this.turn; a.golL = []; } a.golL.push(t.uid); } return v.call(this, a, t); });
+})();

@@ -1,0 +1,95 @@
+/*:
+ * @target MZ
+ * @plugindesc GR Evolution - alvo escolhido na ativação, como no card game (carregado por último pelo GRE_Duelo, não precisa ligar na lista)
+ * @author Roger e Gustavo
+ *
+ * O texto oficial destas cartas diz "Target...": o alvo é escolhido quando a carta é ativada, antes das respostas da corrente.
+ * O efeito (run) de cada carta não muda. Aqui ele roda duas vezes:
+ *  1. na ativação (run.prep), só até a escolha do alvo, que fica guardada em c.prep.fixo;
+ *  2. na resolução, com a escolha já respondida. Se o alvo saiu do lugar, a carta não faz nada.
+ *
+ * Carta nova: basta pôr o nome na lista certa, desde que o run não mexa em nada ANTES de escolher o alvo.
+ *  UM     1 escolha (de 1 ou de várias cartas); se só parte dos alvos sobrou, vale para os que sobraram
+ *  TODOS  igual, mas o texto pede todos os alvos: faltou um, não acontece nada
+ *  DOIS   2 escolhas seguidas
+ *  CUSTO  paga o custo (oferecer, enviar, banir) e escolhe o alvo na ativação; só o resto fica para a resolução. O custo é reconhecido pelo título da escolha
+ */
+(() => {
+"use strict";
+const K = GRE.K, { SPELLS, TRAPS, nm } = K, N = c => GRE.ptName(c.data);
+
+const UM = ["dark factory of mass production", "fusion recovery", "the warrior returning alive", "fairy of the spring", "ancient gear workshop", "time stream", "harpie lady phoenix formation", "gravekeeper's stele",
+    "magical dimension", "luna light perfume", "union attack", "crystal blessing", "crystal promise", "dark eruption", "dark world lightning", "recurring nightmare", "salvage", "tri-wight", "order to charge", "recycling batteries",
+    "spellbinding circle", "shadow spell", "nightmare wheel", "staunch defender", "magical trick mirror", "magical arm shield", "relieve monster", "michizure", "apple of enlightenment", "dark spell regeneration", "toon mask",
+    "twilight cloth", "aquamirror meditation", "hero blast", "pinpoint guard", "roll out!", "the transmigration prophecy", "the forces of darkness", "double-edged sword technique", "return of the six samurai", "graceful revival", "hidden spellbook"];
+const TODOS = ["pot of avarice", "fifth hope", "gladiator's return", "psychic overload", "primal seed"];
+const DOIS = ["book of life", "different dimension gate", "double cyclone", "quill pen of gulldos", "ninjitsu art of super-transformation", "offering to the snake deity"];
+
+// troca choose e pickN desta cena só enquanto f roda
+const troca = (s, o, f) => { const nomes = ["choose", "pickN", "option"], era = nomes.map(k => [k, Object.prototype.hasOwnProperty.call(s, k), s[k]]);
+    const volta = () => { for (const [k, tinha, v] of era) if (tinha) s[k] = v; else delete s[k]; };
+    const real = g => { const meus = nomes.map(k => s[k]); volta(); try { return g(); } finally { nomes.forEach((k, i) => (s[k] = meus[i])); } };
+    const novo = o(real); for (const k of nomes) if (novo[k]) s[k] = novo[k]; try { return f(); } finally { volta(); } };
+
+// 1. ativação: abre as escolhas de verdade e guarda as respostas
+const guarda = (s, c, passos, f) => { const fixo = (c.prep.fixo = []);
+    const anota = (l, segue) => { fixo.push({ l, z: l.map(x => x.zone) }); return fixo.length < passos ? roda(segue) : null; };
+    const roda = g => troca(s, real => ({
+        choose: (d, l, t, done, kind) => real(() => s.choose(d, l, t, x => anota([x], () => done(x)), kind)),
+        pickN: (d, l, n, t, done, kind) => real(() => s.pickN(d, l, n, t, g2 => anota(g2, () => done(g2)), kind)) }), g);
+    roda(f); };
+
+// 2. resolução: responde com o que foi guardado
+const responde = (s, c, todos, f) => { const fila = c.prep.fixo, sumiu = { msg: "O alvo de " + N(c) + " não está mais lá" }; c.prep.fixo = null;
+    const ficou = q => q.l.filter((x, i) => x.zone === q.z[i]);
+    if (!fila.length) return {}; // ninguém podia ser alvo
+    if (fila.some(q => !ficou(q).length || (todos && ficou(q).length < q.l.length))) return sumiu;
+    let falhou = false; const erra = () => { falhou = true; return null; };
+    // a lista do cemitério mostra uma cópia de cada nome: vale outra cópia igual; no campo tem que ser a própria carta
+    const vale = (x, l) => l.includes(x) || (x.zone !== "mon" && x.zone !== "spl" && l.some(y => nm(y) === nm(x)));
+    const r = troca(s, real => ({
+        choose: (d, l, t, done, kind) => { if (!fila.length) return real(() => s.choose(d, l, t, done, kind)); const x = ficou(fila.shift())[0]; return vale(x, l) ? done(x) : erra(); },
+        pickN: (d, l, n, t, done, kind) => { if (!fila.length) return real(() => s.pickN(d, l, n, t, done, kind)); const g = ficou(fila.shift()).filter(x => vale(x, l)); return g.length ? done(g) : erra(); } }), f);
+    return falhou || fila.length ? sumiu : r; };
+
+const liga = (nome, passos, todos) => { const m = SPELLS[nome] || TRAPS[nome]; if (!m || !m.run || m.run.prep) return; const run = m.run;
+    m.run = function(s, d, op, c, ctx) { return c && c.prep && c.prep.fixo ? responde(s, c, todos, () => run(s, d, op, c, ctx)) : run(s, d, op, c, ctx); };
+    m.run.prep = (s, d, op, c, ctx) => guarda(s, c, passos, () => run(s, d, op, c, ctx)); m.run.puro = run; };
+// custo e alvo na ativação: o efeito para no alvo e continua dali na resolução
+const CUSTO = ["enemy controller", "dragon's gunfire", "double magical arm bind", "berserker crush", "cunning of the six samurai", "symbols of duty", "twilight eraser", "fire lake of the burning abyss", "miracle restoring"];
+const PAGA = /oferec|enviar|para banir|bana 2 Lightsworn|marcador/i, ADIA = /de dano$/i;
+const ligaCusto = nome => { const m = SPELLS[nome] || TRAPS[nome]; if (!m || !m.run || m.run.prep) return; const run = m.run;
+    m.run = function(s, d, op, c, ctx) { const p = c && c.prep; if (!p || !p.comCusto) return run(s, d, op, c, ctx); const q = p.parou; p.comCusto = false; if (!q) return p.r || {};
+        if (q.l.length && !q.l.some((x, i) => x.zone === q.z[i])) return { ...p.r, keep: false, msg: "O alvo de " + N(c) + " não está mais lá" };
+        s.fx(q.segue(q.l.filter((x, i) => x.zone === q.z[i]))); return p.r || {}; };
+    m.run.prep = (s, d, op, c, ctx) => { const p = c.prep; p.comCusto = true; const para = (l, segue) => { p.parou = { l, z: l.map(x => x.zone), segue }; return null; };
+        const roda = g => troca(s, real => ({
+            choose: (d2, l, t, done, kind) => real(() => s.choose(d2, l, t, x => (PAGA.test(t) ? roda(() => done(x)) : para([x], g2 => done(g2[0]))), kind)),
+            pickN: (d2, l, n, t, done, kind) => real(() => s.pickN(d2, l, n, t, g2 => (PAGA.test(t) ? roda(() => done(g2)) : para(g2, done)), kind)),
+            option: (d2, t, o) => real(() => s.option(d2, t, o.map(q => ({ ...q, run: () => (ADIA.test(q.label) ? para([], () => q.run()) : roda(q.run)) })))) }), g);
+        p.r = roda(() => run(s, d, op, c, ctx)); };
+    m.run.custo = true; m.run.puro = run; };
+for (const n of CUSTO) ligaCusto(n);
+
+// "This effect cannot be negated by the effect of Necrovalley"
+const S = window.Scene_GREDuel.prototype, trancado = S.gyLocked;
+S.gyLocked = function(...a) { const x = this._src; return x && x.zone === "spl" && x.faceUp && nm(x) === "gravekeeper's stele" ? false : trancado.apply(this, a); };
+
+// ================================================================ "você pode destruir outra carta no lugar"
+// c seria destruída por por (número = efeito daquele jogador; carta = batalha). Fica em campo até o dono responder; "Não" destrói de verdade.
+// lista(): cartas que podem ir no lugar; faz(x): manda x e devolve a mensagem. Só para quem joga: o computador decide na própria carta.
+S.perguntaTroca = function(c, por, lista, faz) {
+    if (c._trocaNao) return false; if (c._trocaPend) return true; if (!lista().length) return false;
+    const src = this._src; c._trocaPend = true;
+    const cai = () => { const era = this._src; this._src = src; c._trocaNao = true; try { if (por && por.data) this.battleKill(c, por); else this.kill(c, por); } finally { c._trocaNao = false; this._src = era; } return null; };
+    const abre = () => { if (this._choice) { this._queue.unshift(abre); return 0; } c._trocaPend = false; if (c.zone !== "mon" || this.over) return 0; const l = lista(); if (!l.length) { cai(); return 0; }
+        this._toast.opacity = 0; this._toastT = 0; this.closeMenu(); this._choice = { list: l, title: N(c) + " seria destruído: escolha a carta que vai no lugar", kind: "cards", hover: -1, done: x => faz(x), skip: cai, skipLabel: "Não" }; this.drawChoice(); this._dirty = true; return 0; };
+    this._queue.unshift(abre); return true; };
+// o aviso de "resistiu" não aparece enquanto o dono ainda vai responder
+for (const n of ["kill", "battleKill"]) { const v = S[n]; S[n] = function(c, por) { const fila = this._queue.length, r = v.call(this, c, por); if (!r && c && c._trocaPend && this._queue.length > fila + 1) this._queue.pop(); return r; }; }
+
+for (const n of UM) liga(n, 1, false);
+for (const n of TODOS) liga(n, 1, true);
+for (const n of DOIS) liga(n, 2, false);
+GRE.alvosNaAtivacao = [...UM, ...TODOS, ...DOIS]; GRE.alvosComCusto = CUSTO;
+})();

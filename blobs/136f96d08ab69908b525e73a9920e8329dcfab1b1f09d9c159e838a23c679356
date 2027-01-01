@@ -1,0 +1,173 @@
+/*:
+ * @target MZ
+ * @plugindesc GR Evolution - Corrente de efeitos (Elo 1, 2, 3...). Carregado por último pelo GRE_Duelo.
+ *
+ * Como funciona
+ *  - Cada carta ou efeito ativado vira um elo. Antes de resolver, o oponente pode responder; depois, o próprio dono.
+ *  - Quando ninguém responde, a corrente resolve do último elo para o primeiro. Ninguém entra no meio.
+ *  - Só Armadilha de Resposta responde a Armadilha de Resposta.
+ *  - O que acontece durante a corrente (invocou, destruiu, levou dano...) só abre resposta quando ela acaba.
+ *  - Magia Rápida baixada e armadilha livre (free) entram em qualquer corrente.
+ *
+ * Nas cartas
+ *  s.proxElo(c, nomes)  número do elo que c teria agora (1 = fora de corrente); com nomes = true dá 0 se houver nome repetido
+ *  c.elo                número do elo em que c foi ativada
+ *  s.elosAbertos(c)     cartas da corrente atual que ainda não resolveram, menos c
+ *  minElo: n            a carta pede Elo n ou mais (o jogo oferece os elos do próprio dono para chegar lá)
+ *  s.depoisDaCorrente(f) roda f quando a corrente acabar
+ *  cadeia(s,y) corrente de 2 ou mais terminou · cadeia3(s,y,d,o) corrente de 3 ou mais, todos de nomes diferentes
+ *  run.prep / run.custo ver GRE_Magias (custo e alvo na ativação)
+ */
+(() => {
+"use strict";
+const K = GRE.K, { nm, magOf, efx, isMonster: ehMon, isSpell, isTrap, faceUpField } = K, S = window.Scene_GREDuel.prototype;
+const mon = c => ehMon(c.data), desc = c => c.data.desc || "", N = c => GRE.ptName(c.data);
+const envolve = (n, f) => { const v = S[n]; S[n] = function(...a) { return f.call(this, v, ...a); }; };
+const MINHA = new Set(["minhaMagia", "minhaArmad", "minhaAct"]);
+const ELOS = new Set(["spell", "trap", "act", "atoMag", ...MINHA]); // respostas a um elo
+const JA = new Set(["mira", "calc", "gatilho"]); // resolvem na hora, numa corrente própria
+const NAO_ENTRA = new Set(["mischief of the time goddess", "anti-magic arrows"]); // só como Elo 1
+const contraArm = c => c.data.race === "Counter";
+const montando = s => (s._cad && !s._cad.fechada ? s._cad : null);
+
+// ================================================================ estado
+S.abreCad = function(raiz) { return (this._cad = { id: (this._cadN = (this._cadN || 0) + 1), l: [], fechada: false, depois: [], raiz: raiz || null, pai: this._cad || null }); };
+S.poeElo = function(k, c) { k.l.push({ c, d: c.owner, r: 0 }); c.elo = k.l.length; c.eloT = this.turn; if (k.l.length > 1) AudioManager.playSe({ name: "Book1", volume: 70, pitch: 90 + 12 * Math.min(k.l.length, 8), pan: 0 }); };
+S.fechaCad = function(k) {
+    if (!this._cad) return; let q = this._cad; while (q && q !== k) q = q.pai; if (!q) return; // já tinha fechado
+    this._cad = k.pai; for (const e of k.l) { e.c.prep = null; e.c.alvoIA = null; }
+    if (this.over) return;
+    if (k.depois.length) { if (this._cad) this._cad.depois.push(...k.depois); else this._queue.unshift(...k.depois.map(f => () => { f(); return 0; })); }
+    if (k.l.length < 2) return;
+    this._eloFim = { k, f: Graphics.frameCount }; if (this.phase === "main1") this.p[this.cur].comboT = this.turn;
+    const tres = k.l.length >= 3 && new Set(k.l.map(e => e.n || nm(e.c))).size === k.l.length;
+    for (const y of faceUpField(this)) { const e = efx(y); if (!e) continue; if (e.cadeia) this.fx(e.cadeia(this, y)); if (tres && e.cadeia3) this.fx(e.cadeia3(this, y, this.p[y.owner], this.p[1 - y.owner])); }
+};
+S.resolveElo = function(c) { const k = this._cad; if (!k) return; k.fechada = true; for (const e of k.l) if (e.r === 1) e.r = 2; const e = k.l.find(q => q.c === c); if (e) e.r = 1; };
+S.elosAbertos = function(c) { return this._cad ? this._cad.l.filter(e => !e.r && e.c !== c).map(e => e.c) : []; };
+S.proxElo = function(c, nomes) { const k = montando(this); if (!k) return 1; const l = k.l.filter(e => e.c !== c).map(e => nm(e.c)); return nomes && new Set([...l, nm(c)]).size < l.length + 1 ? 0 : l.length + 1; };
+S.depoisDaCorrente = function(f) { if (this._cad) this._cad.depois.push(() => this.fx(f())); else this._queue.unshift(() => { this.fx(f()); return 0; }); };
+// uma carta que perdeu o alvo no meio da corrente não pode travar o duelo
+const guarda = (s, k, f) => () => { if (k().l.length < 2) return f(); try { return f(); } catch (e) { (s._errosElo = s._errosElo || []).push(String(e && e.stack).slice(0, 400)); console.warn(e); return 10; } };
+
+// ================================================================ quem pode responder
+function livres(s, d, type, k) {
+    const minha = MINHA.has(type), ligado = ELOS.has(type) || type === "attack"; if (!ligado || d.noMagic === s.turn) return [];
+    const mesa = [...d.spl.filter(c => c && !c.faceUp), ...(s.cur === d.idx && d.freeSlot("spl") >= 0 ? d.hand.filter(c => isSpell(c.data)) : [])];
+    const l = mesa.filter(c => { if (mon(c) || (k && k.l.some(e => e.c === c)) || NAO_ENTRA.has(nm(c))) return false; const m = magOf(c); if (!m || !m.run) return false;
+        if (isTrap(c.data) ? !m.free || s.noTrapT === s.turn : c.data.race !== "Quick-Play" || (c.zone === "spl" && c.setTurn === s.turn)) return false; return true; });
+    if (!l.length) return l;
+    // na própria carta só pergunta quando já há resposta ou quando alguma carta sua precisa de um elo alto
+    const conta = c => (magOf(c) || {}).minElo || (nm(c) === "winged kuriboh lv9" ? 3 : 0), alto = [...mesa, ...d.hand.filter(mon)].some(c => conta(c));
+    const quieto = (minha && !(k && (k.l.length >= 2 || alto))) || (!s.bot(d) && d.mudoT === s.turn);
+    const era = s._elo; s._elo = d.idx; try { return l.filter(c => (!quieto || (magOf(c) || {}).minElo) && s.canActivate(d, c)); } finally { s._elo = era; }
+}
+envolve("opcoesElo", function(v, idx, type, ctx) {
+    const d = this.p[idx], k = ELOS.has(type) ? montando(this) : null, u = k && k.l[k.l.length - 1]; let L = v.call(this, idx, type, ctx);
+    if (ctx.refeita) L = L.filter(q => !new RegExp("\\b(when|if)\\b[^.:;]*(" + (type === "summon" ? "summon" : "attack|declare") + ")", "i").test(desc(q.c)));
+    for (const c of livres(this, d, type, k)) if (!L.some(q => q.c === c) && !(ctx.used || []).includes(c)) L.push({ c, m: magOf(c), ctx: { _tp: type }, livre: true });
+    // o ataque (ou a invocação) que abriu a corrente ainda aceita as suas outras respostas
+    if (k && k.raiz && k.raiz.idx === idx && MINHA.has(type) && k.l.length >= 2 && !this.bot(d)) for (const c of this.responders(idx, k.raiz.type, k.raiz.ctx)) if (!L.some(q => q.c === c) && !(k.raiz.ctx.used || []).includes(c)) L.push({ c, m: mon(c) ? efx(c).quick : magOf(c), ctx: k.raiz.ctx, livre: true });
+    if (k) L = L.filter(q => !k.l.some(e => e.c === q.c));
+    if (u && contraArm(u.c)) L = L.filter(q => contraArm(q.c));
+    if (u && nm(u.c) === "night beam" && u.c.prep) L = L.filter(q => q.c !== u.c.prep.alvo);
+    return L;
+});
+// ---- o computador
+const VARRE = /destroy (all|every|as many)[^.]*(spells?|traps?|cards)\b|destroy[^.]*all (the )?(set )?(spells?|traps?|cards)\b/i, TIRA = /destroy|return|banish|shuffle|remove/i, LIMPA = /destroy[^.]*(spell|trap)|(target|select)[^.]*(spell|trap)[^.]*destroy/i, CARO = /\b(pay|discard|tribute|send)\b/i;
+function vaiSair(x, c) { const p = x.prep, m = p && [...(p.fixo || []), ...(p.parou ? [p.parou] : [])]; if (m && m.length) return m.some(q => q.l.includes(c)) && TIRA.test(desc(x)); return p && p.mirou && p.alvo ? p.alvo === c && TIRA.test(desc(x)) : VARRE.test(desc(x).replace(/destroy all monsters[^.]*/gi, "")); }
+envolve("escolheElo", function(v, d, o, L, type, ctx) {
+    const r = v.call(this, d, o, L.filter(q => !q.livre), type, ctx); if (r) return r;
+    const k = montando(this), u = k && k.l[k.l.length - 1], quer = q => !q.m.ai || q.m.ai(this, d, o, q.c, q.ctx), l = L.filter(q => q.livre); if (!u || !l.length) return null;
+    const alto = l.find(q => q.m.minElo && quer(q)); if (alto) return alto.c;
+    if (u.d === d.idx || u.c.negated) return null;
+    const salva = l.find(q => !this.fica(q.c) && vaiSair(u.c, q.c) && (quer(q) || !CARO.test(desc(q.c)))); if (salva) return salva.c;
+    if (!mon(u.c) && this.fica(u.c) && u.c.zone === "spl") { const m = l.find(q => q.m.targets && q.m.run.prep && LIMPA.test(desc(q.c)) && !CARO.test(desc(q.c)) && !(this.immune && this.immune(u.c, d.idx))); if (m) { m.c.alvoIA = u.c; return m.c; } }
+    return null;
+});
+
+// ================================================================ respostas
+const PHANTASM = ["uria, lord of searing flames", "hamon, lord of striking thunder", "raviel, lord of phantasms"];
+const TITULO = { trap: "O oponente ativou uma armadilha", atoMag: "O oponente usou um efeito", minhaMagia: "Sua magia", minhaArmad: "Sua armadilha", minhaAct: "Seu efeito" };
+envolve("respond", function(v, idx, type, ctx) {
+    if (this.over) return undefined; const k = this._cad, x = ctx.c;
+    if (ELOS.has(type)) {
+        if (k && k.fechada) return undefined; // já está resolvendo: ninguém entra no meio
+        if (ctx.meu && x && !mon(x) && (magOf(x) || {}).semResposta) return undefined;
+        if (x && nm(x) === "dimension fusion destruction" && x.owner !== idx && this.p[x.owner].monsters().some(y => y.faceUp && PHANTASM.includes(nm(y)))) return undefined;
+    } else if (k && !JA.has(type)) { k.depois.push(() => this.respond(idx, type, ctx)); return undefined; } // espera a corrente acabar
+    ctx._tp = type; const era = this._choice, r = v.call(this, idx, type, ctx), q = this._choice;
+    if (q && q !== era && q.skip && !q.opts && q.list.length) {
+        const m = montando(this), n = m ? m.l.length + 1 : 1, base = new Set(this.responders(idx, type, ctx));
+        if (TITULO[type]) q.title = TITULO[type] + (x ? " (" + N(x) + ")" : "") + ": quer responder?";
+        if (n > 1) q.title += " · Elo " + n;
+        q.mudo = q.list.every(c => !base.has(c)); this._toast.opacity = 0; this._toastT = 0; this.drawChoice();
+    }
+    return r;
+});
+envolve("deNovo", function(v, idx, type, ctx) { if (type === "attack" || type === "summon") ctx.refeita = true; return v.call(this, idx, type, ctx); }); // passada a hora, só o que não depende do momento
+
+// ================================================================ elos
+envolve("fireTrap", function(v, c, m, d, o, ctx) {
+    const a = montando(this), dentro = a && !JA.has(ctx._tp), k = dentro ? a : this.abreCad(ELOS.has(ctx._tp) || JA.has(ctx._tp) ? null : { idx: d.idx, type: ctx._tp, ctx });
+    this.poeElo(k, c); const q = v.call(this, c, m, d, o, ctx).map(f => guarda(this, () => k, f));
+    if (!dentro) q.push(() => { this.fechaCad(k); return 0; });
+    return q;
+});
+envolve("activate", function(v, c, i) {
+    const marca = () => 0; this._queue.push(marca); const r = v.call(this, c, i), n = this._queue.indexOf(marca), novo = this._queue.splice(n).slice(1); let k = null;
+    this._queue.push(() => { k = this.abreCad(); this.poeElo(k, c); return 0; }, ...novo.map(f => guarda(this, () => k, f)), () => { this.fechaCad(k); return 0; });
+    return r;
+});
+envolve("useAct", function(v, c, w) { const k = this.abreCad(); this.poeElo(k, c); this._queue.unshift(() => { this.fechaCad(k); return 0; }); return v.call(this, c, w); });
+// efeito de magia ou armadilha que já está aberta no campo
+envolve("spellAct", function(v, c) {
+    const d = this.p[c.owner], ctx = { c }, meu = { c, meu: true }, k = this.abreCad(); this.poeElo(k, c);
+    const tem = this.opcoesElo(1 - d.idx, "atoMag", ctx).length || this.opcoesElo(d.idx, "minhaAct", meu).length, fim = () => { this.fechaCad(k); return 0; };
+    if (!tem) { this._queue.unshift(fim); this.resolveElo(c); return v.call(this, c); }
+    this.toast(N(c) + ": " + magOf(c).act.label);
+    this._queue.unshift(() => { this.respond(1 - d.idx, "atoMag", ctx); return 0; }, () => { this.respond(d.idx, "minhaAct", meu); return 0; },
+        () => { this.resolveElo(c); if (c.zone !== "spl" || !c.faceUp || !this.canSpellAct(c)) { c.actTurn = this.turn; c.negated = false; this.fx("O efeito de " + N(c) + " não aconteceu"); return 20; } v.call(this, c); return 10; }, fim);
+    return undefined;
+});
+// efeito que ativa ao ser invocado ou virado: também pode ser respondido (fora da batalha)
+const AO_INVOCAR = /\b(when|if)\b[^.:;]*summon/i;
+envolve("summoned", function(v, c, flip, special) {
+    const e = mon(c) && c.faceUp ? efx(c) : null, o = this.p[1 - c.owner];
+    if (special || this._cad || this.phase === "battle" || !e || !(flip ? e.flip : e.summon && AO_INVOCAR.test(desc(c)))) return v.call(this, c, flip, special);
+    const ctx = { c, act: true, gatilho: true }; if (!this.responders(o.idx, "act", ctx).length) return v.call(this, c, flip, special);
+    const k = this.abreCad(); this.poeElo(k, c);
+    this._queue.unshift(() => { this.respond(o.idx, "act", ctx); return 0; }, () => { this.resolveElo(c); const cala = c.negated; c.negated = false; if (c.zone !== "mon") return 0;
+        const neg = c.neg; if (cala) c.neg = true; try { v.call(this, c, flip, special); } finally { if (cala) c.neg = neg; } return 0; }, () => { this.fechaCad(k); return 0; });
+    return undefined;
+});
+
+// ================================================================ custo de carta anulada
+S.custoPerdido = function(c, m, d) {
+    if (mon(c) || !m || !m.run || m.run.custo) return; const t = desc(c), lp = /(?:^|: )pay (\d+)/i.exec(t), n = /(?:^|: )discard (\d+) card/i.exec(t);
+    if (/(?:^|: )pay half/i.test(t)) this.pay(d, Math.floor(d.lp / 2)); else if (lp && d.lp > +lp[1]) this.pay(d, +lp[1]);
+    const l = d.hand.filter(x => x !== c); if (n && l.length) this.fx(this.pickN(d, l.sort((a, b) => GRE.preco(a.data) - GRE.preco(b.data)), Math.min(+n[1], l.length), "Escolha a carta para descartar", g => { for (const x of g) this.discard(x, false); return null; }));
+};
+
+// ================================================================ limpeza: nenhuma corrente fica aberta com o duelo parado
+const solta = s => { for (let i = 0; s._cad && i < 20; i++) s.fechaCad(s._cad); };
+envolve("aiStep", function(v) { solta(this); return v.call(this); });
+envolve("startTurn", function(v) { solta(this); return v.call(this); });
+
+// ================================================================ na tela: o número de cada elo em cima da carta
+const LADO = 66;
+function pinta(b, n, r) {
+    const g = b.context, m = LADO / 2; b.clear(); g.save(); g.beginPath(); g.arc(m, m, m - 5, 0, 2 * Math.PI); g.fillStyle = r === 1 ? "#ffcf3a" : r === 2 ? "#4a4a55" : "#5a2fb0"; g.fill(); g.lineWidth = 5; g.strokeStyle = r === 1 ? "#ffffff" : r === 2 ? "#8a8a95" : "#e0b040"; g.stroke(); g.restore();
+    b.fontFace = $gameSystem.mainFontFace(); b.fontSize = 34; b.outlineWidth = 5; b.outlineColor = "rgba(0,0,0,0.85)"; b.textColor = "#ffffff"; b.drawText(String(n), 0, 0, LADO, LADO, "center"); b.baseTexture.update();
+}
+function mostra(s) {
+    const F = s._eloFim, k = s._cad && s._cad.l.length > 1 ? s._cad : F && Graphics.frameCount - F.f < 30 ? F.k : null;
+    if (!k) { if (s._eloLay && s._eloLay.visible) s._eloLay.visible = false; return; }
+    if (!s._eloLay) { s._eloLay = new Sprite(); s.addChildAt(s._eloLay, s.children.indexOf(s._menuSprite)); }
+    const L = s._eloLay; L.visible = true; while (L.children.length < k.l.length) { const p = new Sprite(new Bitmap(LADO, LADO)); p.anchor.set(0.5, 0.5); L.addChild(p); }
+    L.children.forEach((p, i) => { const e = k.l[i]; p.visible = !!e; if (!e) return; const marca = i + 1 + "/" + e.r; if (p.marca !== marca) { p.marca = marca; pinta(p.bitmap, i + 1, e.r); }
+        const q = s._sprites.get(e.c.uid); if (q && q.visible && (e.c.zone === "mon" || e.c.zone === "spl" || e.c.zone === "hand" || !e.x)) { e.x = q.x; e.y = q.y; }
+        p.x = e.x || Graphics.width / 2; p.y = e.y || Graphics.height / 2; const t = e.r === 1 ? 1.25 + 0.12 * Math.sin(Graphics.frameCount / 5) : 1; p.scale.set(t, t); p.opacity = e.r === 2 ? 130 : 255; });
+}
+envolve("update", function(v) { const r = v.call(this); if (this.p) { if (this._cad && !this._queue.length && !this._choice && !this._wait) solta(this); mostra(this); } return r; });
+})();
