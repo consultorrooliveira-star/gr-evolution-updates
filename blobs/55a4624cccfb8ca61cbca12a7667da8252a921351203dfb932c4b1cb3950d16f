@@ -1,0 +1,76 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Menino ou menina: quem é o jogador e quem vira o rival
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js, no fim da lista (não ligar na lista de plugins).
+ *
+ * Pedido do Roger (01/01/2027): o personagem principal não é o Yugi. A pessoa escolhe entre o menino (cabelo azul arrepiado e óculos) e a
+ * menina (cabelo afro cacheado com tranças), antes de dizer o nome. Os dois foram chamados pelo tempo e não são de era nenhuma; quem não foi
+ * escolhido aparece de vez em quando nas eras como rival (GRE_Desafiante.js).
+ * A escolha fica em perfil.heroi = "menino" ou "menina". Campanha antiga, sem escolha: o Solomon pergunta na próxima vez que entrar no mapa.
+ * Arte: img/faces, img/characters e img/gre/bustos, Heroi_Azul e Heroina_Roxa. Os decks do rival: data/gre/decks/heroi_menino.json e heroi_menina.json.
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, W = () => Graphics.width, H = () => Graphics.height, GOLD = "#e8c25a";
+const HEROIS = {
+    menino: { arte: "Heroi_Azul", rot: "Menino", nome: "Téo", key: "heroi_menino", cor: "90,160,255", decks: [[1, "Machines of Orichalcos"], [19, "My Mechanical Army Corps"], [25, "Cyberdark Impact"], [28, "Cyber Dragon Unite"], [42, "Machine Mayhem"], [50, "Armed Metal Zoa"]] },
+    menina: { arte: "Heroina_Roxa", rot: "Menina", nome: "Nina", key: "heroi_menina", cor: "210,110,255", decks: [[1, "Deck"], [16, "Deck 2"], [29, "Dark Magic (Legacy of the Duelist)"], [33, "Sage's Stone - Third Act"], [41, "Dark Magician Attack"], [47, "The Final Duel"]] }
+};
+GRE.HEROIS = HEROIS;
+const eu = () => HEROIS[(GRE.perfil && GRE.perfil.heroi) || "menino"] || HEROIS.menino;
+GRE.heroi = eu;
+GRE.rival = () => (eu() === HEROIS.menino ? HEROIS.menina : HEROIS.menino);
+GRE.rivalDeck = () => { const lv = (GRE.perfil && GRE.perfil.level) || 1; return GRE.rival().decks.filter(d => d[0] <= lv).pop()[1]; }; // cresce junto com o jogador
+GRE.rostoJogador = () => ({ f: eu().arte, i: 0, x: 1 });
+
+// o boneco do mapa e o rosto do ator seguem a escolha (o GRE_Rostos.js copia do $dataActors para o save)
+const vestir = () => { const d = $dataActors && $dataActors[1], h = eu(); if (!d) return; d.characterName = "$" + h.arte; d.characterIndex = 0; d.faceName = h.arte; d.faceIndex = 0; };
+const _start = Scene_Map.prototype.start; Scene_Map.prototype.start = function() { vestir(); _start.call(this); };
+const _setup = DataManager.setupNewGame; DataManager.setupNewGame = function() { vestir(); _setup.call(this); };
+const _info = DataManager.makeSavefileInfo; DataManager.makeSavefileInfo = function() { const i = _info.call(this); if (i.gre && GRE.perfil && GRE.perfil.heroi) i.gre.heroi = eu().key; return i; };
+
+// ---------------------------------------------------------------- tela da escolha
+class Scene_GREHeroi extends Scene_Base {
+    create() {
+        super.create(); const bg = new Sprite(new Bitmap(W(), H())); GRE.ui.paintBackground(bg.bitmap); this.addChild(bg);
+        this._luz = new Sprite(new Bitmap(W(), H())); this.addChild(this._luz);
+        this._sel = (GRE.perfil && GRE.perfil.heroi) || null; this._hov = null; this._t = 0; this._dirty = true;
+        this._op = Object.keys(HEROIS).map((id, i) => {
+            const s = new Sprite(ImageManager.loadBitmap("img/gre/bustos/", HEROIS[id].arte)); s.anchor.set(0.5, 1); s.scale.set(0.56); s.x = W() / 2 + (i ? 210 : -210); s.y = H() - 92; this.addChild(s);
+            return { id, s, r: { x: s.x - 185, y: 120, w: 370, h: H() - 212 } };
+        });
+        this._ui = new Sprite(new Bitmap(W(), H())); this.addChild(this._ui);
+        this._ok = { x: W() / 2 - 150, y: H() - 74, w: 300, h: 58 };
+    }
+    start() { super.start(); this.startFadeIn(16, false); }
+    confirmar() { if (this._fim) return; if (!this._sel) { SoundManager.playBuzzer(); return; } this._fim = true; SoundManager.playOk(); GRE.perfil.heroi = this._sel; GRE.savePerfil(); SceneManager.pop(); }
+    escolher(id) { if (this._sel !== id) { SoundManager.playCursor(); this._sel = id; this._dirty = true; } }
+    update() {
+        super.update(); this._t++;
+        const x = TouchInput.x, y = TouchInput.y, em = r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h, o = this._op.find(q => em(q.r)), h = em(this._ok) ? "ok" : o ? o.id : null;
+        if (h !== this._hov) { this._hov = h; this._dirty = true; }
+        if (!this._fim) {
+            if (TouchInput.isTriggered()) { if (h === "ok") this.confirmar(); else if (o) this.escolher(o.id); }
+            if (Input.isTriggered("left")) this.escolher("menino"); if (Input.isTriggered("right")) this.escolher("menina"); if (Input.isTriggered("ok")) this.confirmar();
+        }
+        for (const q of this._op) { // o escolhido vem para a frente; o outro fica na sombra
+            const on = this._sel === q.id, alvo = on ? 0.59 : 0.53, e = q.s.scale.x + (alvo - q.s.scale.x) * 0.15; q.s.scale.set(e);
+            q.s.setColorTone(on || !this._sel ? [0, 0, 0, 0] : this._hov === q.id ? [-25, -25, -25, 40] : [-70, -70, -60, 110]);
+        }
+        if (this._dirty) { this._dirty = false; this.desenhar(); }
+    }
+    desenhar() {
+        const l = this._luz.bitmap, c = l.context; l.clear();
+        for (const q of this._op) { const on = this._sel === q.id, cor = HEROIS[q.id].cor, g = c.createRadialGradient(q.s.x, 400, 20, q.s.x, 400, 300); g.addColorStop(0, "rgba(" + cor + (on ? ",0.55)" : ",0.16)")); g.addColorStop(1, "rgba(" + cor + ",0)"); c.fillStyle = g; c.fillRect(q.s.x - 300, 100, 600, 600); } l.baseTexture.update();
+        const b = this._ui.bitmap; b.clear(); b.fontFace = $gameSystem.mainFontFace(); b.outlineWidth = 5; b.outlineColor = "rgba(0,0,0,0.85)";
+        b.fontSize = 38; b.fontBold = true; b.textColor = GOLD; b.drawText("Quem é você?", 0, 14, W(), 50, "center"); b.fontBold = false;
+        b.fontSize = 19; b.textColor = "#ffffff"; b.drawText("O outro também foi chamado pelo tempo e vai ser o seu rival.", 0, 64, W(), 28, "center");
+        for (const q of this._op) { const on = this._sel === q.id; b.fontSize = 26; b.fontBold = on; b.textColor = on ? "#ffe7a0" : "#cfc8ee"; const fora = q.id === "menino" ? q.s.x - 400 : q.s.x + 180; b.drawText(HEROIS[q.id].rot, fora, 380, 220, 36, "center"); b.fontBold = false; }
+        GRE.ui.button(b, this._ok, "Escolher", this._hov === "ok", !this._sel); b.baseTexture.update();
+    }
+}
+window.Scene_GREHeroi = Scene_GREHeroi;
+GRE.escolherHeroi = () => { if (GRE.perfil && !GRE.perfil.heroi) SceneManager.push(Scene_GREHeroi); };
+})();
