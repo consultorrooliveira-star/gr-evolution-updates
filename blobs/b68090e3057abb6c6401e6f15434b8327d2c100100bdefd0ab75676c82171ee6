@@ -1,0 +1,44 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Plaquinha do jogador no mapa: rosto, level, XP e DP
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js (não ligar na lista de plugins).
+ *
+ * Pedido do Roger (01/01/2027): "poderia ter um hudzinho mostrando o DP do jogador", a tela estava murcha. Fica embaixo, à direita, na Praça e na
+ * tela dos lugares. Quando o DP muda (duelo, loja, missão), a moeda gira, o número corre até o valor novo e o ganho sobe ao lado.
+ * Some durante falas, cenas e eventos.
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, L = 292, A = 76, OURO = "#e0b040", num = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+let visto = null; // o DP que a plaquinha mostrou por último: na volta do duelo ela corre daí até o novo
+class Sprite_GREPlaca extends Sprite {
+    constructor() {
+        super(new Bitmap(L, A)); this.x = Graphics.width - L - 14; this.y = Graphics.height - A - 12; this.opacity = 0; this._v = null; this._gira = 0; this._k = "";
+        const m = this._moeda = new Sprite(new Bitmap(34, 34)), c = m.bitmap.context, g = c.createRadialGradient(13, 12, 2, 17, 17, 16); g.addColorStop(0, "#fff8c8"); g.addColorStop(0.5, "#ffc93a"); g.addColorStop(1, "#a86408"); c.fillStyle = g; c.beginPath(); c.arc(17, 17, 15, 0, Math.PI * 2); c.fill(); c.lineWidth = 2; c.strokeStyle = "#6a3c04"; c.stroke(); c.strokeStyle = "rgba(122,70,6,0.8)"; c.beginPath(); c.arc(17, 17, 11, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = "#7a4606"; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 3.2 : 8; c.lineTo(17 + Math.cos(a) * r, 17 + Math.sin(a) * r); } c.fill(); m.bitmap.baseTexture.update(); m.anchor.set(0.5, 0.5); m.position.set(103, 53); this.addChild(m);
+        const s = this._mais = new Sprite(new Bitmap(200, 36)); s.anchor.set(1, 0.5); s.x = L - 12; s.opacity = 0; this.addChild(s);
+    }
+    livre() { return !!GRE.perfil && !GRE.waitingDuel && !$gameMap.isEventRunning() && !$gameMessage.isBusy() && !SceneManager.isSceneChanging() && !($gameScreen.brightness() < 200); }
+    update() {
+        super.update(); const on = this.livre(); this.opacity += on ? Math.min(20, 255 - this.opacity) : -Math.min(40, this.opacity); this.visible = this.opacity > 0; if (!on) return;
+        const p = GRE.perfil, dp = p.dp || 0; if (this._dono !== p) { this._dono = p; if (!visto || visto.p !== p) visto = { p, dp }; this._v = visto.dp; }
+        if (this._v !== dp && this._alvo !== dp && this.opacity > 200) { const d = dp - this._v, b = this._mais.bitmap; this._alvo = dp; this._de = this._v; this._t = 0; b.clear(); b.fontFace = $gameSystem.mainFontFace(); b.fontSize = 26; b.fontBold = true; b.outlineWidth = 5; b.outlineColor = "rgba(0,0,0,0.9)"; b.textColor = d > 0 ? "#9dff9d" : "#ff9a7a"; b.drawText((d > 0 ? "+" : "−") + num(Math.abs(d)), 0, 0, 200, 36, "right"); if (d > 0) AudioManager.playSe({ name: "Coin", volume: 60, pitch: 110, pan: 0 }); this._gira = 70; }
+        if (this._alvo === dp && this._v !== dp) { const e = Math.min(1, ++this._t / 50); this._v = e >= 1 ? dp : Math.round(this._de + (dp - this._de) * (1 - Math.pow(1 - e, 3))); visto.dp = this._v; } else if (this._t) this._t++;
+        const q = this._t || 0; this._mais.opacity = q && q < 90 ? 255 * Math.min(1, q / 8, (90 - q) / 25) : 0; this._mais.y = -14 - Math.min(q, 40) * 0.5;
+        if (this._gira > 0) this._gira--; else if (Graphics.frameCount % 420 === 0) this._gira = 24; this._moeda.scale.x = this._gira ? Math.cos(this._gira * Math.PI / 12) : 1; // de vez em quando a moeda dá uma volta
+        const r = GRE.rostoJogador(), f = r && r.f ? ImageManager.loadFace(r.f) : null, k = [this._v, p.level, p.xp, r && r.f, f && f.isReady(), GRE.idioma].join("|"); if (k !== this._k) { this._k = k; this.pinta(p, r, f); }
+    }
+    pinta(p, r, f) {
+        const b = this.bitmap, c = b.context; b.clear(); b.fontFace = $gameSystem.mainFontFace(); b.outlineColor = "rgba(0,0,0,0.9)";
+        c.save(); const cx = A / 2, forma = () => { c.beginPath(); c.moveTo(cx, 5); c.lineTo(L - 14, 5); c.lineTo(L - 3, 16); c.lineTo(L - 3, A - 16); c.lineTo(L - 14, A - 5); c.lineTo(cx, A - 5); c.closePath(); }; forma(); const g = c.createLinearGradient(0, 0, L, 0); g.addColorStop(0, "rgba(44,26,92,0.94)"); g.addColorStop(1, "rgba(10,12,34,0.9)"); c.fillStyle = g; c.fill(); c.lineWidth = 2; c.strokeStyle = OURO; c.stroke();
+        c.beginPath(); c.arc(cx, cx, 35, 0, Math.PI * 2); c.fillStyle = "#171034"; c.fill(); c.save(); c.clip(); if (f && f.isReady()) { const i = r.x ? 0 : r.i; c.imageSmoothingQuality = "high"; c.drawImage(f._canvas || f._image, (i % 4) * 144 + 12, Math.floor(i / 4) * 144 + 4, 120, 120, cx - 35, cx - 35, 70, 70); } c.restore(); const o = c.createLinearGradient(0, 0, 0, A); o.addColorStop(0, "#fff0a0"); o.addColorStop(0.5, "#d09a28"); o.addColorStop(1, "#7a4c0a"); c.lineWidth = 4; c.strokeStyle = o; c.beginPath(); c.arc(cx, cx, 35, 0, Math.PI * 2); c.stroke(); c.restore();
+        b.fontBold = true; b.outlineWidth = 4; b.fontSize = 17; b.textColor = "#ffe7a0"; b.drawText("Level " + p.level, 86, 9, 90, 22, "left");
+        const cheio = p.level >= (GRE.MAX_LEVEL || 50), v = cheio ? 1 : Math.min(1, (p.xp || 0) / GRE.xpNext(p.level)), x = 178, w = L - x - 18; c.fillStyle = "rgba(0,0,0,0.6)"; c.fillRect(x, 15, w, 11); const h = c.createLinearGradient(x, 0, x + w, 0); h.addColorStop(0, "#4ab0ff"); h.addColorStop(1, "#a8f0ff"); c.fillStyle = h; c.fillRect(x + 1, 16, (w - 2) * v, 9); c.lineWidth = 1; c.strokeStyle = OURO; c.strokeRect(x + 0.5, 15.5, w - 1, 10);
+        b.fontSize = 29; b.outlineWidth = 5; b.textColor = "#ffe27a"; b.drawText(num(this._v), 128, 34, L - 128 - 54, 36, "left"); b.fontSize = 18; b.textColor = "#ffffff"; b.drawText("DP", L - 52, 40, 36, 28, "right"); b.fontBold = false; b.baseTexture.update();
+    }
+}
+const _cria = Scene_Map.prototype.createSpriteset;
+Scene_Map.prototype.createSpriteset = function() { _cria.call(this); this._grePlaca = new Sprite_GREPlaca(); this.addChild(this._grePlaca); };
+})();
