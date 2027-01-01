@@ -1,0 +1,26 @@
+/*:
+ * @target MZ
+ * @plugindesc GR Evolution - efeitos sonoros próprios, sorteados para não enjoar (carregado pelo GRE_Duelo, não precisa ligar na lista)
+ * @author Roger e Gustavo
+ *
+ *  TROCA   som do RPG Maker: sons novos no lugar (audio/se/GR_*.ogg, feitos por gerar_sons.py). Um é sorteado, sem repetir o último.
+ *  IRMAOS  som que só ganha variação: toca um parecido do próprio RPG Maker.
+ *  Todos saem com o tom levemente diferente a cada vez.
+ */
+(() => {
+"use strict";
+const n = (base, q) => Array.from({ length: q }, (_, i) => "GR_" + base + (i + 1));
+const TROCA = { Cursor1: n("cursor", 3), Cursor3: n("cursor", 3), Decision2: n("ok", 2), Cancel2: n("volta", 2), Buzzer1: n("nao", 1), Book1: n("carta", 4), Book2: n("carta", 4),
+    Equip1: n("equipa", 1), Shop1: n("moeda", 2), Coin: n("moeda", 2), Save2: n("salva", 1), Load2: n("salva", 1), Recovery: n("salva", 1), Teleport: n("portal", 1), Powerup: n("forca", 1) };
+const IRMAOS = { Slash1: ["Slash1", "Slash2", "Slash3"], Slash2: ["Slash1", "Slash2", "Slash3"], Blow1: ["Blow1", "Blow2", "Blow3"], Blow3: ["Blow1", "Blow2", "Blow3"], Explosion2: ["Explosion1", "Explosion2"] };
+const ultimo = {};
+const sorteia = (k, l) => { const r = l.length > 1 ? l.filter(x => x !== ultimo[k]) : l; return (ultimo[k] = r[Math.floor(Math.random() * r.length)]); };
+const novo = se => { const l = se && (TROCA[se.name] || IRMAOS[se.name]); if (!se || !se.name) return se;
+    return { ...se, name: l ? sorteia(se.name, l) : se.name, pitch: Math.round((se.pitch || 100) * (0.97 + Math.random() * 0.06)) }; };
+for (const f of ["playSe", "playStaticSe"]) { const v = AudioManager[f]; AudioManager[f] = function(se) { return v.call(this, novo(se)); }; }
+const _pre = SoundManager.preloadImportantSounds; // os do menu já ficam prontos
+SoundManager.preloadImportantSounds = function() { _pre.call(this); this.grePronto(); };
+SoundManager.grePronto = function() { for (const k of ["Cursor3", "Decision2", "Cancel2", "Buzzer1"]) for (const name of TROCA[k]) AudioManager.loadStaticSe({ name, volume: 90, pitch: 100, pan: 0 }); };
+if (window.$dataSystem) SoundManager.grePronto();
+window.GRE.sons = { TROCA, IRMAOS };
+})();
