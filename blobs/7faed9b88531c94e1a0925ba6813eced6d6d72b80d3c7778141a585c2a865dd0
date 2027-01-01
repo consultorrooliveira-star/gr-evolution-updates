@@ -1,0 +1,157 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Entrada triunfal do chefe do deck do oponente, e o duelista jururu quando ele cai
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js (não ligar na lista de plugins).
+ *
+ * Pedido do Roger (01/01/2027): "cada personagem tem a carta que ele gosta mais"; quando o oponente lança essa carta, ele aparece provocando,
+ * mostra a carta e ela faz um alvoroço na tela. Se o jogador acaba com ela (armadilha, magia, batalha) ou anula, o duelista fica jururu.
+ * Chefes de um duelo: as cartas de QUERIDAS que estiverem no deck e o monstro mais forte do deck e da Fusão. Uma vez por carta no duelo.
+ * É só visual: o duelo inteiro espera, tocar na tela pula e nenhuma regra muda. Usa a Entrada do GRE_Entradas.js e a Cena do GRE_Iconicas.js.
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, D = Scene_GREDuel.prototype, W = 1280, H = 720, PI = Math.PI, LUZ = GRE.luzCena;
+const cl = v => Math.max(0, Math.min(1, v)), sai = v => 1 - Math.pow(1 - cl(v), 3), ale = (a, b) => a + Math.random() * (b - a), um = l => l[Math.floor(Math.random() * l.length)];
+const som = (n, v = 80, p = 100) => AudioManager.playSe({ name: n, volume: v, pitch: p, pan: 0 });
+
+// a carta do coração de cada um (só vale se estiver no deck usado no duelo)
+const QUERIDAS = {
+    yami_yugi: "Dark Magician|Dark Magician of Chaos|Magician of Black Chaos|Black Luster Soldier|Dark Magician Girl|Slifer the Sky Dragon|Buster Blader|Dark Paladin", yugi_anime: "Dark Magician|Dark Magician of Chaos|Magician of Black Chaos|Black Luster Soldier|Valkyrion the Magna Warrior|Silent Magician LV8|Silent Swordsman LV7|Buster Blader|Dark Paladin",
+    seto_kaiba: "Blue-Eyes White Dragon|Blue-Eyes Ultimate Dragon|Obelisk the Tormentor", fm_seto_kaiba: "Blue-Eyes White Dragon", egito_seto: "Blue-Eyes White Dragon|Blue-Eyes Ultimate Dragon|Gate Guardian", mokuba_kaiba: "Blue-Eyes Ultimate Dragon", kemo: "Blue-Eyes White Dragon", solomon_muto: "Blue-Eyes White Dragon",
+    joey_wheeler: "Red-Eyes Black Dragon|Flame Swordsman|Black Skull Dragon|Gilford the Lightning|Red-Eyes Black Metal Dragon", egito_jono: "Red-Eyes Black Dragon|Flame Swordsman", mai_valentine: "Harpie's Pet Dragon|Harpie Lady Sisters", rex_raptor: "Red-Eyes Black Dragon|Serpent Night Dragon|Bracchio-raidus", weevil_underwood: "Perfectly Ultimate Great Moth|Great Moth|Insect Queen",
+    bandit_keith: "Barrel Dragon|Metalzoa|Slot Machine", mako_tsunami: "The Legendary Fisherman|Fortress Whale|Amphibian Beast|Levia-Dragon - Daedalus", yami_bakura: "Dark Necrofear", ryou_bakura: "Summoned Skull", yami_marik: "The Winged Dragon of Ra|Lava Golem", marik_ishtar: "Lava Golem|The End of Anubis", odion: "Mystical Beast of Serket|The Winged Dragon of Ra", ishizu_ishtar: "Obelisk the Tormentor|Zolga",
+    espa_roba: "Jinzo", leichter: "Jinzo", nezbitt: "Perfect Machine King", tristan_taylor: "Super Roboyarou|Super Robolady", tea_gardner: "Dark Magician Girl|Dark Magician", bonz: "Cosmo Queen", arkana: "Dark Magician", umbra: "The Masked Beast|Masked Beast Des Gardius", lumis: "Masked Beast Des Gardius|Melchid the Four-Face Beast", strings: "Slifer the Sky Dragon", duke_devlin: "Orgoth the Relentless", rebecca_hawkins: "Guardian Angel Joan",
+    noah_kaiba: "Shinato, King of a Higher Plane", gozaburo_kaiba: "Exodia Necross", dartz: "Orichalcos Shunoros|Divine Serpent Geh", rafael: "Guardian Eatos|Guardian Dreadscythe", alister: "Fiendish Engine Omega", zigfried_von_schroeder: "Valkyrie Brunhilde", leon_wilson: "Hexe Trude", pegasus: "Relinquished|Thousand-Eyes Restrict|Blue-Eyes Toon Dragon|Toon World", fm_pegasus: "Bickuribox", panik: "Castle of Dark Illusions|Barox", johnson: "Judge Man",
+    jaden_yuki: "Elemental HERO Neos|Elemental HERO Flame Wingman|Elemental HERO Shining Flare Wingman|Winged Kuriboh LV10|Elemental HERO Electrum", zane_truesdale: "Cyber End Dragon|Cyber Twin Dragon|Chimeratech Overdragon|Cyberdark Dragon", syrus_truesdale: "Super Vehicroid Jumbo Drill|Super Vehicroid - Stealth Union|Steam Gyroid", chazz_princeton: "Armed Dragon LV7|Armed Dragon LV10|Ojama King|VWXYZ-Dragon Catapult Cannon|Light and Darkness Dragon",
+    alexis_rhodes: "Cyber Blader|Cyber Angel Dakini|White Night Dragon", bastion_misawa: "Water Dragon", vellian_crowler: "Ancient Gear Golem|Ultimate Ancient Gear Golem", tyranno_hassleberry: "Ultimate Tyranno|Super Conductor Tyranno", chumley_huffington: "Master of Oz|Big Koala", atticus_rhodes: "Red-Eyes Darkness Dragon|Red-Eyes Darkness Metal Dragon|Red-Eyes Black Dragon", aster_phoenix: "Destiny HERO - Dogma|Destiny HERO - Plasma|Destiny HERO - Dreadmaster|Destiny End Dragoon",
+    jesse_anderson: "Rainbow Dragon|Rainbow Dark Dragon|Crystal Beast Sapphire Pegasus", axel_brodie: "Volcanic Doomfire", jim_crocodile_cook: "Fossil Dragon Skullgios|Fossil Warrior Skull King|Gaia Plate the Earth Giant", adrian_gecko: "Cloudian - Eye of the Typhoon|Exodius the Ultimate Forbidden Lord", thelonious_viper: "Vennominaga the Deity of Poisonous Snakes|Vennominon the King of Poisonous Snakes", kagemaru: "Raviel, Lord of Phantasms|Uria, Lord of Searing Flames|Hamon, Lord of Striking Thunder",
+    camula: "Vampire Genesis|Vampire Lord", tania: "Amazoness Queen|Amazoness Tiger", titan: "Skull Archfiend of Lightning|Summoned Skull", lyman_banner: "Helios Trice Megistus|Helios - The Primordial Sun", sartorius_kumar: "Arcana Force EX - The Light Ruler|Arcana Force EX - The Dark Ruler|Arcana Force XXI - The World", blair_flannigan: "Judgment Dragon", serena: "Lunalight Leo Dancer|Lunalight Liger Dancer|Lunalight Cat Dancer", trueman: "Dark Horus", yubel: "Yubel|Yubel - Terror Incarnate|Yubel - The Ultimate Nightmare",
+    marcel_bonaparte: "Armityle the Chaos Phantasm|Raviel, Lord of Phantasms|Uria, Lord of Searing Flames|Hamon, Lord of Striking Thunder", abidos_the_third: "Spirit of the Pharaoh", belowski: "Mokey Mokey King|Mokey Mokey", dimitri: "Dark Magician|Elemental HERO Neos", rei_supremo: "Evil HERO Dark Gaia|Evil HERO Malicious Fiend|Evil HERO Inferno Wing", paradox: "Malefic Truth Dragon|Malefic Cyber End Dragon|Malefic Blue-Eyes White Dragon|Malefic Rainbow Dragon",
+    egito_irmaos: "Gate Guardian|Sanga of the Thunder|Suijin|Kazejin", egito_labirinto: "Gate Guardian|Labyrinth Tank", egito_heishin: "Gate Guardian|Meteor Black Dragon|Zera the Mant", egito_nitemare: "Blue-Eyes White Dragon|Tri-Horned Dragon", egito_teana: "Dark Magician", egito_neku: "Skull Knight", egito_anubisius: "Perfectly Ultimate Great Moth", egito_darknite: "Meteor Black Dragon", egito_sebek: "Labyrinth Tank"
+};
+const PROVOCA = ["Agora eu vou acabar com você! Venha, {c}!", "Acabou a brincadeira! Conheça {c}!", "Trema de medo! {c} chegou!", "Esta é a carta em que eu mais confio: {c}!", "Você não tem nenhuma chance contra {c}!", "Olhe bem para {c}, porque é o seu fim!"];
+const TREVAS = "As trevas vão engolir você! Apareça, {c}!", SUPREMO = "Curve-se diante do poder de {c}!", PISA = "Você vai ser esmagado! Vamos, {c}!";
+const DELE = { // a provocação de quem tem um jeito próprio (sai uma vez em cada duas)
+    seto_kaiba: "Ajoelhe-se diante do meu orgulho: {c}!", yami_yugi: "Eu confio no coração das cartas. Venha, {c}!", yugi_anime: "Eu confio no coração das cartas. Venha, {c}!", joey_wheeler: "Segura essa! Chegou a vez de {c}!", mai_valentine: "Olha só quem veio brincar com você: {c}!", pegasus: "Que maravilha! Hora do show com {c}!", weevil_underwood: "Meus insetos vão devorar você! Saia do casulo, {c}!", rex_raptor: PISA, tyranno_hassleberry: PISA,
+    bandit_keith: "A vitória e o dinheiro são meus! Fogo, {c}!", yami_bakura: TREVAS, yami_marik: TREVAS, marik_ishtar: TREVAS, titan: TREVAS, camula: TREVAS, rei_supremo: SUPREMO, yubel: SUPREMO, egito_heishin: SUPREMO, egito_nitemare: SUPREMO, kagemaru: SUPREMO, dartz: SUPREMO, jaden_yuki: "Agora é que fica divertido! Vai, {c}!", zane_truesdale: "Eu respeito você, e por isso uso tudo: {c}!", chazz_princeton: "Quem manda aqui sou eu! Mostre a força, {c}!"
+};
+const JURURU = ["Não... O meu trunfo... {c}...", "Não pode ser... {c} era a minha melhor carta...", "Ah, não... Eu tinha tanta certeza...", "Eu já estava comemorando... Que vergonha...", "Por que justo {c}...?"];
+const COR = { // cor da energia, das faíscas, do fundo e o som de cada atributo
+    FIRE: [0xff7a30, 0xffe080, "120,35,10", "Fire6"], WATER: [0x50b0ff, 0xc8f4ff, "10,50,120", "Water3"], WIND: [0x70ffa0, 0xe4ffe4, "10,80,50", "Wind7"], EARTH: [0xe0a050, 0xffe4b0, "85,50,20", "Earth4"],
+    LIGHT: [0xffe070, 0xffffff, "100,80,20", "Saint9"], DARK: [0xb060ff, 0xff90d0, "60,15,100", "Darkness6"], DIVINE: [0xffc030, 0xffffff, "120,70,0", "Thunder12"]
+};
+const RUGE = new Set(["Dragon", "Dinosaur", "Beast", "Beast-Warrior", "Winged Beast", "Fiend", "Sea Serpent", "Reptile", "Zombie", "Insect", "Divine-Beast"]);
+Object.assign(GRE, { CORES: COR, QUERIDAS, PROVOCA, DELE, JURURU });
+
+const rostoDele = s => (s._rostos && s._rostos[1] && s._rostos[1].r) || null;
+const nomeDele = s => (GRE.cfg && (GRE.cfg.oppName || GRE.cfg.nome)) || s.p[1].name || "";
+// a mesma pessoa pode estar com outra chave (lembranças, desafiantes): procura também pelo rosto
+const chaveDele = s => { const k = String(GRE.cfg.opp || "").split("|")[0]; if (QUERIDAS[k]) return k; const r = rostoDele(s); return (r && Object.keys(QUERIDAS).find(q => { const x = GRE.rosto(q); return x && x.f === r.f; })) || k; };
+const fala = (t, c) => GRE.tr(t).replace("{c}", GRE.ptName(c.data));
+// texto em linhas, letra por letra
+class Fala {
+    constructor(cena, nome, texto, x, y, w, o = {}) {
+        const b = this.b = new Bitmap(w, 250); b.fontFace = $gameSystem.mainFontFace(); b.outlineColor = "rgba(0,0,0,0.95)"; cena._bm.push(b); this.o = Object.assign({ cor: "#ffffff", ouro: "#ffd45a", tam: 42, al: "left" }, o);
+        this.nome = nome; this.w = w; b.fontBold = true; b.fontSize = this.o.tam; this.l = []; let a = ""; for (const p of ("“" + texto + "”").split(" ")) { if (a && b.measureTextWidth(a + " " + p) > w - 24) { this.l.push(a); a = p; } else a = a ? a + " " + p : p; } this.l.push(a);
+        this.n = this.l.join("").length; this.k = -1; this.s = new Sprite(b); this.s.position.set(x, y); cena.addChild(this.s);
+    }
+    ate(k) { k = Math.max(0, Math.min(this.n, Math.floor(k))); if (k === this.k) return; this.k = k; const b = this.b, o = this.o; b.clear(); b.outlineWidth = 6; b.fontSize = 27; b.textColor = o.ouro; b.drawText(this.nome, 8, 0, this.w - 16, 40, o.al); b.fontSize = o.tam; b.outlineWidth = 8; b.textColor = o.cor; let r = k; this.l.forEach((t, i) => { if (r > 0) b.drawText(t.slice(0, r), 8, 44 + i * (o.tam + 12), this.w - 16, o.tam + 12, o.al === "center" && r < t.length ? "center" : o.al); r -= t.length; }); }
+}
+const raio = (x, y, x2, y2, n = 8, z = 26) => Array.from({ length: n + 1 }, (_, i) => ({ x: x + (x2 - x) * i / n + (i && i < n ? ale(-z, z) : 0), y: y + (y2 - y) * i / n + (i && i < n ? ale(-z * 0.5, z * 0.5) : 0) }));
+
+// ================================================================ a entrada triunfal
+const PROV = 112;
+class Triunfo extends GRE.Cena {
+    constructor(s, c, amada) {
+        super(s); this.c = c; const d = c.data, k = d.name.toLowerCase(), q = COR[d.attribute] || COR.DARK, r = rostoDele(s), ch = chaveDele(s), pronta = GRE.ENTRADAS[k]; this.cor = q[0]; this.cor2 = q[1]; this.som = q[3]; this.DURA = 1e9;
+        this.jeito = pronta || { cor: q[0], cor2: q[1], fundo: q[2], frase: GRE.tr(amada ? "A carta mais querida de {n}!" : "O monstro mais forte de {n}!").replace("{n}", nomeDele(s)) };
+        this.luz = this.sp(LUZ(), 930, 380, { w: 1, cor: q[0], a: 0 }); this.addChild(this.g);
+        const bu = r && GRE.busto(r.f); this.busto = null; if (bu) { this.tb = new PIXI.Texture(new PIXI.BaseTexture(bu._canvas || bu._image)); this.busto = this.sp(this.tb, 1700, H + 24, { normal: true }); this.busto.anchor.set(0.5, 1); this.zb = 780 / bu.height; this.busto.scale.set(this.zb); } else if (r && r.f) this.rosto(r);
+        const cb = GRE.cardBitmap(d), im = cb.isReady() && (cb._canvas || cb._image); if (im) { this.tc = new PIXI.Texture(new PIXI.BaseTexture(im)); this.halo = this.sp(LUZ(), 330, 250, { w: 1, cor: q[0] }); this.carta = this.sp(this.tc, 330, 250, { normal: true, a: 0 }); this.zc = 330 / im.height; }
+        this.fala = new Fala(this, nomeDele(s), fala(DELE[ch] && Math.random() < 0.5 ? DELE[ch] : um(PROVOCA), c), 50, 468, 650); this.addChild(this.po); this.addChild(this.clarao);
+        this.riscos = Array.from({ length: 26 }, () => ({ a: ale(0, PI * 2), r: ale(0, 1), w: ale(3, 11) })); som("Darkness4", 80, 90); som("Battle3", 70, 90);
+    }
+    rosto(r) { const f = ImageManager.loadFace(r.f); this.tb = f.isReady() ? new PIXI.Texture(new PIXI.BaseTexture(f._canvas || f._image), new PIXI.Rectangle(144, 0, 144, 144)) : null; if (this.tb) { this.busto = this.sp(this.tb, 1700, H - 60, { normal: true }); this.busto.anchor.set(0.5, 1); this.zb = 460 / 144; this.busto.scale.set(this.zb); } }
+    pular() { if (this.ent) this.ent.pular(); else if (this.t > 12 && this.t < PROV) this.t = PROV - 1; }
+    quadro(t) {
+        if (this.ent) return this.alvoroco();
+        const v = sai(t / 16), x = 930; this.escuro.alpha = 0.86 * cl(t / 12); this.luz.alpha = 0.6 * v; this.luz.width = this.luz.height = Math.max(1, 1150 * v + 40 * Math.sin(t / 4));
+        this.g.lineStyle(0); for (const q of this.riscos) { q.r += 0.035; if (q.r > 1) { q.r = 0; q.a = ale(0, PI * 2); } const a = 260 + 900 * q.r, b = a + 190, cs = Math.cos(q.a), sn = Math.sin(q.a), w = q.w * (0.4 + q.r); this.g.beginFill(this.cor, 0.34 * v * Math.sin(PI * q.r)); this.g.drawPolygon([x + cs * a, 380 + sn * a, x + cs * b - sn * w, 380 + sn * b + cs * w, x + cs * b + sn * w, 380 + sn * b - cs * w]); this.g.endFill(); }
+        if (t === 15) { som("Explosion1", 75, 90); this.treme(14); this.pisca(0.4, this.cor); this.faisca(x, 420, 26, this.cor, 13); }
+        if (this.busto) { const fala = t > 20 && t < 90 ? Math.abs(Math.sin(t / 5)) * 7 : 0, punch = t > 15 && t < 30 ? 1 + 0.07 * Math.sin(PI * (t - 15) / 15) : 1; this.busto.x = x + 760 * (1 - v) + ale(-1, 1) * (t > 70 ? 2.5 : 0); this.busto.y = H + 24 - fala; this.busto.scale.set(this.zb * punch); } // ele entra batendo e fala se mexendo
+        this.fala.ate((t - 18) * 1.15); if (t > 18 && t < 70 && t % 5 === 0) som("Cursor1", 30, 70);
+        if (t === 34) som("Laugh", 75, 80); if (t === 40 || t === 62 || t === 82) { this._rr = [raio(ale(700, 820), 0, ale(640, 760), ale(300, 520)), raio(ale(1100, 1240), 0, ale(1120, 1260), ale(300, 520))]; this._rt = 9; som("Thunder" + um([1, 3, 4]), 60, 120); this.pisca(0.22, this.cor2); }
+        if (this._rt > 0) { const a = this._rt-- / 9; for (const l of this._rr) this.brilha(l, 9, this.cor, a); }
+        if (this.carta) { const u = t - 24, k = sai(u / 20), gira = cl(u / 26), fim = cl((t - (PROV - 14)) / 14), lx = Math.cos((1 - sai(gira)) * PI * 3); this.carta.alpha = cl(u / 6); this.carta.scale.set(this.zc * k * (Math.abs(lx) < 0.04 ? 0.04 : lx) * (1 + fim * 0.9), this.zc * k * (1 + fim * 0.9)); this.carta.tint = lx < 0 ? 0x553322 : 0xffffff; this.carta.position.set(330 + 310 * fim * fim, 250 + Math.sin(t / 7) * 6 + 42 * fim); this.halo.position.copyFrom(this.carta.position); this.halo.width = this.halo.height = Math.max(1, (460 + 50 * Math.sin(t / 5)) * k * (1 + fim)); this.halo.alpha = 0.75 * k; if (u === 26) { som("Flash2", 75, 90); this.pisca(0.18, this.cor); } if (u > 10 && t % 2) this.junta(this.carta.x, this.carta.y, this.cor, 260); } // a carta gira na frente dele e parte para o meio da tela
+        if (t >= PROV) { this.pisca(1); this.ent = new GRE.Entrada(this.c.data, this.jeito); this.addChild(this.ent); this.addChild(this.g); this.addChild(this.po); this.addChild(this.clarao); for (const o of [this.carta, this.halo, this.luz, this.fala.s]) if (o) o.visible = false; if (this.busto) this.busto.visible = false; }
+    }
+    alvoroco() { // a carta (ou a arte dela) explode no meio e sacode tudo; o duelista fica do lado, rindo
+        const e = this.ent; e.update(); const t = e.t, u = t - 44; if (e._ok && t > 16) this.escuro.alpha = 0;
+        if (e._ok && !this._lado) { this._lado = true; if (this.busto && e.cartao) { const b = this.busto; e.gala.addChildAt(b, e.gala.children.indexOf(e.faixa)); b.visible = true; b.alpha = 0; this._b = b; } }
+        if (this._b) { const k = sai((u - 10) / 20); this._b.alpha = cl((u - 10) / 10); this._b.scale.set(this.zb * 0.76); this._b.position.set(1330 - 260 * k, 620 - Math.abs(Math.sin(u / 6)) * 12 * cl((96 - u) / 20)); }
+        if (u === 0) som(this.som, 90, 90); if (u === 8 && RUGE.has(this.c.data.race)) som("Monster" + um([2, 4, 5]), 90, 75); if (u === 34) som("Laugh", 60, 85);
+        if (u === 1 || u === 26 || u === 48) { this.treme(u === 1 ? 20 : 13); this._o = (this._o || []).concat(0); if (u > 1) { som("Earth3", 80, 90); som(this.som, 60, 110); this.pisca(0.3, this.cor); } this.faisca(640, 540, 30, this.cor, 15, 0.35); }
+        if (this._o) this._o = this._o.filter(o => o < 26).map(o => { const r = 120 + 900 * sai(o / 26), a = 1 - o / 26; for (const [w, k] of [[26, 0.2], [8, 0.8]]) { this.g.lineStyle(w * a + 1, k > 0.5 ? this.cor2 : this.cor, k * a); this.g.drawEllipse(640, 540, r, r * 0.24); } return o + 1; }); // onda no chão a cada pisada
+        if (u > 2 && u < 92 && u % 7 === 0) { const l = this._b || Math.random() < 0.5 ? -1 : 1, x = 640 + l * ale(210, 420); this._l = [raio(x + ale(-120, 120), -10, x, 545, 10, 34), ...(u % 14 ? [] : [raio(640 + l * 180, ale(150, 400), 640 + l * 520, ale(60, 500), 7, 30)])]; this._lt = 7; if (u % 14 === 0) som("Thunder" + um([1, 2, 4]), 50, 110); this.faisca(x, 545, 7, this.cor2, 8); }
+        if (this._lt > 0) { const a = this._lt-- / 7; for (const q of this._l) this.brilha(q, 8, this.cor, a); }
+        if (e.fim) this.fim = true;
+    }
+    acabar() { if (this._morto) return; if (this._b) { this._b.parent.removeChild(this._b); this._b.destroy(); this._b = null; } if (this.ent) this.ent.acabar(); super.acabar(); for (const t of [this.tb, this.tc]) if (t) t.destroy(true); }
+}
+
+// ================================================================ jururu: a carta dele caiu ou foi anulada
+class Jururu extends GRE.Cena {
+    constructor(s, c) {
+        super(s); this.DURA = 150; const r = rostoDele(s); this.r = r; som("Down4", 80, 80); som("Disappointment", 80, 90); const X = this.X = 300;
+        this.quadroS = new Sprite(new Bitmap(332, 332)); this._bm.push(this.quadroS.bitmap); this.quadroS.anchor.set(0.5, 0.5); const b = this.quadroS.bitmap, d = b.context, g = d.createLinearGradient(0, 0, 0, 332); g.addColorStop(0, "#9fb0d0"); g.addColorStop(1, "#2a3558"); d.fillStyle = g; d.fillRect(0, 0, 332, 332); const f = d.createLinearGradient(0, 8, 0, 324); f.addColorStop(0, "#2b3566"); f.addColorStop(1, "#0c1024"); d.fillStyle = f; d.fillRect(8, 8, 316, 316);
+        this.pinta(false); this.addChild(this.quadroS); this.quadroS.position.set(X, -200);
+        this.sombra = this.sp(this.faixa(), X, 0, { normal: true, a: 0 }); this.sombra.anchor.set(0.5, 0); this.fala = new Fala(this, nomeDele(s), fala(um(JURURU), c), 510, 268, 720, { ouro: "#a9bcf0", cor: "#dfe8ff", tam: 40 }); this.chuva = Array.from({ length: 46 }, () => ({ x: ale(-40, W), y: ale(-H, H), v: ale(13, 21) })); this.gota = 0;
+    }
+    faixa() { const c = document.createElement("canvas"); c.width = 316; c.height = 150; const d = c.getContext("2d"), g = d.createLinearGradient(0, 0, 0, 150); g.addColorStop(0, "rgba(20,30,90,0.85)"); g.addColorStop(1, "rgba(20,30,90,0)"); d.fillStyle = g; d.fillRect(0, 0, 316, 150); d.strokeStyle = "rgba(8,12,50,0.8)"; d.lineWidth = 4; for (let i = 0; i < 15; i++) { d.beginPath(); d.moveTo(14 + i * 21, 0); d.lineTo(14 + i * 21, 40 + (i * 37 % 60)); d.stroke(); } return (this.tf = new PIXI.Texture(new PIXI.BaseTexture(c))); }
+    pinta(aberta) { const r = this.r; if (!r || !r.f) return; const i = r.x ? 2 : r.i, bm = (aberta && GRE.bocaAberta(r.f)) || ImageManager.loadFace(r.f); if (!bm.isReady()) return; const b = this.quadroS.bitmap, d = b.context, f = d.createLinearGradient(0, 8, 0, 324); f.addColorStop(0, "#39457c"); f.addColorStop(1, "#0c1024"); d.fillStyle = f; d.fillRect(8, 8, 316, 316); d.imageSmoothingQuality = "high"; b.blt(bm, (i % 4) * 144, Math.floor(i / 4) * 144, 144, 144, 8, 8, 316, 316); d.fillStyle = "rgba(30,50,140,0.22)"; d.fillRect(8, 8, 316, 316); b.baseTexture.update(); }
+    pular() { if (this.t > 12 && this.t < this.DURA - 16) this.t = this.DURA - 16; }
+    quadro(t) {
+        const s = cl((this.DURA - t) / 16), v = cl(t / 16), q = v < 1 ? v * v : 1, mole = sai((t - 22) / 50); this.escuro.tint = 0x060a22; this.escuro.alpha = 0.78 * cl(t / 12) * s;
+        this.quadroS.y = -200 + 530 * q + (t > 16 ? 12 * Math.exp(-(t - 16) / 6) * Math.cos(t) : 0) + 16 * mole; this.quadroS.rotation = -0.09 * mole; this.quadroS.opacity = 255 * s; if (t === 16) { som("Blow3", 70, 70); this.treme(7); } // despenca e vai murchando
+        this.sombra.position.set(this.quadroS.x - 13 * mole, this.quadroS.y - 158); this.sombra.rotation = this.quadroS.rotation; this.sombra.alpha = 0.95 * cl((t - 26) / 24) * s;
+        this.g.lineStyle(2, 0x9fb8ff, 0.3 * v * s); for (const p of this.chuva) { p.y += p.v; if (p.y > H) { p.y = -40; p.x = ale(-40, W); } this.g.moveTo(p.x, p.y); this.g.lineTo(p.x - 4, p.y + 26); }
+        const u = (t - 40) % 46; if (t > 40) { const y = this.quadroS.y - 70 + u * 3.2; this.g.lineStyle(0); this.g.beginFill(0x8fd0ff, 0.9 * cl((46 - u) / 14) * s); this.g.drawCircle(this.X + 112, y, 9); this.g.drawPolygon([this.X + 104, y - 4, this.X + 120, y - 4, this.X + 112, y - 24]); this.g.endFill(); if (u === 1) som("Water1", 35, 140); } // gota de suor
+        const k = (t - 24) * 0.8; this.fala.ate(k); this.fala.s.opacity = 255 * s; if (t % 7 === 0 && t > 20) this.pinta(k > 0 && k < this.fala.n && t % 14 === 0);
+    }
+    acabar() { if (this._morto) return; super.acabar(); if (this.tf) this.tf.destroy(true); }
+}
+GRE.Triunfo = Triunfo; GRE.Jururu = Jururu;
+
+// ================================================================ ligação com o duelo
+D.chefes = function() { // nome em minúsculas -> true se é carta querida
+    const m = new Map(), d = this.p[1], k = chaveDele(this), fus = Object.keys(d.extra || {}).map(n => GRE.data.byName[n.toLowerCase()]).filter(Boolean), deck = [...d.deck, ...d.hand].map(c => c.data), tem = new Set([...deck, ...fus].map(x => x.name.toLowerCase())), mais = l => l.filter(x => x.level && !x.token).sort((a, b) => (b.atk || 0) - (a.atk || 0))[0];
+    for (const n of (QUERIDAS[k] || "").split("|")) { const q = n.toLowerCase(); if (q && tem.has(q)) m.set(q, true); }
+    for (const x of m.size ? [mais([...deck, ...fus])] : [mais(deck), mais(fus)]) if (x && !m.has(x.name.toLowerCase()) && (x.atk || 0) >= (m.size ? 2500 : 1500)) m.set(x.name.toLowerCase(), false); // sem carta querida no deck: o mais forte de cada lado
+    return m;
+};
+const _start = D.start;
+D.start = function() { const r = _start.call(this); try { this._chefes = this.chefes(); const f = rostoDele(this); if (f && f.f) { GRE.busto(f.f); GRE.bocaAberta(f.f); } } catch (e) { console.error(e); this._chefes = new Map(); } return r; };
+const _summoned = D.summoned;
+D.summoned = function(c, ...a) {
+    const k = c && c.data && c.data.name.toLowerCase(), L = this._chefes;
+    if (L && L.has(k) && c.owner === 1 && c.faceUp && !this.over) {
+        (this._orgulho = this._orgulho || new Set()).add(c); const v = (this._triunfos = this._triunfos || new Set());
+        if (!v.has(k) && !this._entrada && !this._icone) { v.add(k); (this._entradasVistas = this._entradasVistas || new Set()).add("1|" + k); (this._destaqueVisto = this._destaqueVisto || new Set()).add(c.data.name); this._entrada = new Triunfo(this, c, L.get(k)); this.addChild(this._entrada); this.reagir(1, 1, 160); this.reagir(0, 4, 120); } // antes do resto: assim a entrada comum e a faixa não aparecem junto
+    }
+    return _summoned.call(this, c, ...a);
+};
+// foi o jogador que tirou a carta do campo? (destruída, banida, devolvida ou roubada; oferenda e fusão do próprio oponente não contam)
+const culpa = (s, c) => c.owner === 0 || (c.killed && c.killed.turn === s.turn ? c.killed.by === 0 : !!s._src && s._src !== c && s._src.owner === 0);
+D.ficaJururu = function(c) { const v = (this._jururus = this._jururus || new Set()); if (this.over || v.has(c.data.name) || v.size >= 4) return; v.add(c.data.name); this._triste = { c, t: 42 }; };
+const _custo = D.custoPerdido;
+D.custoPerdido = function(c, ...a) { const r = _custo.call(this, c, ...a); if (c && c.owner === 1 && c.negated && ((this._destaqueVisto && this._destaqueVisto.has(c.data.name)) || (this._chefes && this._chefes.has(c.data.name.toLowerCase())))) this.ficaJururu(c); return r; }; // magia forte (ou efeito do chefe) anulada
+const _update = D.update;
+D.update = function() {
+    const r = _update.call(this); if (this._entrada || this.over || !this.p) return r;
+    if (this._orgulho) for (const c of this._orgulho) if (c.zone !== "mon" || c.owner === 0) { this._orgulho.delete(c); if (culpa(this, c)) this.ficaJururu(c); }
+    const q = this._triste; if (q && !this._icone && !this._choice && !this._destaque && --q.t <= 0) { this._triste = null; this._entrada = new Jururu(this, q.c); this.addChild(this._entrada); this.reagir(1, 2, 260); this.reagir(0, 1, 120); }
+    return r;
+};
+})();

@@ -1,0 +1,123 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Como nascem as cartas top: ritual, fusão, junção, tributo, deuses e caos
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js, depois do GRE_Triunfo.js (não ligar na lista de plugins).
+ *
+ * Pedido do Roger (01/01/2027): "não só desses, todos os cards triunfantes, cards top". Antes da entrada de gala aparece a carta nascendo:
+ *   ritual = círculo mágico com a magia e as oferendas virando chama   ·  fusão = os materiais giram num redemoinho e se chocam
+ *   torre = as peças se encaixam (Guardião dos Portões, Valkyrion)     ·  tributo = as almas sobem e o monstro desce na luz
+ *   deus = o céu se abre   ·  caos = a luz e as trevas se encontram    ·  geral = coluna de energia do atributo
+ * Vale para os dois lados, uma vez por carta no duelo. Só visual: o duelo espera, tocar pula e nenhuma regra muda.
+ * Depois vem a Entrada (GRE_Entradas.js) ou, no chefe do oponente, o Triunfo (GRE_Triunfo.js).
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, D = Scene_GREDuel.prototype, W = 1280, H = 720, PI = Math.PI, LUZ = GRE.luzCena, CX = 640, CY = 330;
+const cl = v => Math.max(0, Math.min(1, v)), sai = v => 1 - Math.pow(1 - cl(v), 3), ale = (a, b) => a + Math.random() * (b - a);
+const som = (n, v = 80, p = 100) => AudioManager.playSe({ name: n, volume: v, pitch: p, pan: 0 }), dado = n => GRE.data.byName[String(n).toLowerCase()];
+const COR = GRE.CORES, cor = d => COR[d.attribute] || COR.DARK;
+
+// peças que se encaixam, de cima para baixo
+const TORRE = { "gate guardian": ["Sanga of the Thunder", "Kazejin", "Suijin"], "valkyrion the magna warrior": ["Alpha The Magnet Warrior", "Beta The Magnet Warrior", "Gamma The Magnet Warrior"] };
+const CAOS = new Set(["black luster soldier - envoy of the beginning", "chaos emperor dragon - envoy of the end"]);
+// além das cartas do coração (QUERIDAS), dos deuses e das fusões e rituais de ouro
+const MAIS = "Jinzo|Horus the Black Flame Dragon LV8|Armed Dragon LV10|Dark Armed Dragon|Judgment Dragon|Tyrant Dragon|Exodia Necross|Sanga of the Thunder|Suijin|Kazejin|Buster Blader|Gilford the Lightning|Dark Magician of Chaos|Red-Eyes Darkness Metal Dragon|Rainbow Dragon|The Wicked Avatar|The Wicked Dreadroot|The Wicked Eraser|Raviel, Lord of Phantasms|Uria, Lord of Searing Flames|Hamon, Lord of Striking Thunder|Gandora the Dragon of Destruction|Vampire Genesis|Ancient Gear Golem|Volcanic Doomfire|Thunder Dragon Colossus";
+const FRASE = { ritual: "O ritual está completo!", fusao: "Da fusão nasceu uma nova força!", torre: "As três partes viraram um só guerreiro!", tributo: "O sacrifício chamou uma lenda!", deus: "Curvem-se diante de um deus!", caos: "A luz e as trevas se encontraram!", geral: "Uma lenda entra no duelo!" };
+let _top = null;
+GRE.cartaTop = d => {
+    if (!_top) _top = new Set([...Object.values(GRE.QUERIDAS).join("|").split("|"), ...MAIS.split("|"), ...Object.keys(TORRE), ...Object.keys(GRE.ENTRADAS)].map(n => n.toLowerCase()));
+    if (!d || d.token || !d.level) return false;
+    return _top.has(d.name.toLowerCase()) || d.attribute === "DIVINE" || (/Fusion|^Ritual/.test(d.type) && GRE.raridade(d) >= 3);
+};
+
+class Nascer extends GRE.Cena {
+    constructor(s, c, tipo, pecas, magia, prox) {
+        super(s); this.c = c; this.tipo = tipo; this.prox = prox; this.DURA = 1e9; this.pronto = false; this._esp = 0; const q = this.q = cor(c.data); this.cor = q[0]; this.cor2 = q[1];
+        this.pecas = pecas.slice(0, 5); this.magia = magia; this.bms = [...this.pecas, magia, c.data].filter(Boolean).map(d => GRE.cardBitmap(d)); this._tx = []; this.k = 0;
+        const n = this.pecas.length; this.J = tipo === "caos" ? 20 : n ? 22 + n * 9 : 24; this.F = this.J + (tipo === "fusao" ? 44 : tipo === "torre" ? 46 : 40);
+    }
+    foto(d, h, x, y) { const b = GRE.cardBitmap(d), im = b.isReady() && (b._canvas || b._image); if (!im) return null; const t = new PIXI.Texture(new PIXI.BaseTexture(im)); this._tx.push(t); const s = this.sp(t, x, y, { normal: true, a: 0 }, this.meio); s.z0 = h / im.height; s.scale.set(s.z0); return s; }
+    montar() {
+        this._ok = true; const n = this.pecas.length, T = this.tipo; this.luz = this.sp(LUZ(), CX, CY, { w: 1, cor: this.cor, a: 0 }, this.meio);
+        this.P = this.pecas.map((d, i) => {
+            const a = -PI / 2 + i * 2 * PI / n, p = T === "torre" ? { x: CX, y: 150 + i * 205, h: 200, dx: i % 2 ? 900 : -900, dy: 0 } : T === "fusao" ? { x: CX + Math.cos(a + (n === 2 ? PI / 2 : 0)) * 330, y: CY + Math.sin(a + (n === 2 ? PI / 2 : 0)) * 190, h: 235, dx: Math.cos(a) * 700, dy: Math.sin(a) * 500 - (n === 2 ? 500 : 0) } : { x: CX + (i - (n - 1) / 2) * Math.min(230, 900 / n), y: T === "ritual" ? 480 : 440, h: 215, dx: 0, dy: 500 };
+            p.a = Math.atan2(p.y - CY, p.x - CX); p.r = Math.hypot(p.x - CX, p.y - CY); p.cor = cor(d)[0]; p.som = cor(d)[3]; p.halo = this.sp(LUZ(), p.x, p.y, { w: 1, cor: p.cor, a: 0 }, this.meio); p.s = this.foto(d, p.h, p.x, p.y); return p;
+        });
+        if (this.magia) this.mag = this.foto(this.magia, 210, CX, 165);
+        if (T === "tributo" || T === "deus" || T === "geral") { this.vulto = this.foto(this.c.data, 330, CX, -200); if (this.vulto) { this.vulto.tint = 0x000000; this.addChild(this.vulto); this.addChild(this.clarao); } }
+        som("Darkness4", 75, 85); som("Up4", 65, 70);
+    }
+    pular() { if (this._ok && this.k > 10 && this.k < this.F) this.k = this.F; }
+    coluna(x, w, a, c1 = this.cor) { const g = this.g; g.lineStyle(0); for (const [k, q] of [[1, 0.16], [0.62, 0.3], [0.3, 0.75]]) { g.beginFill(q > 0.5 ? 0xffffff : c1, q * a); g.drawRect(x - w * k / 2, -20, w * k, H + 40); g.endFill(); } }
+    circulo(t, a) { // círculo mágico deitado no chão, girando
+        const g = this.g, y = 560, R = 430 * sai(t / 26), e = 0.3; for (const [r, w] of [[1, 5], [0.9, 2], [0.56, 3]]) { g.lineStyle(w, this.cor, a); g.drawEllipse(CX, y, R * r, R * r * e); }
+        for (const m of [0, 1]) { const v = [0, 1, 2, 0].map(i => { const z = t * 0.014 + m * PI + i * 2 * PI / 3; return { x: CX + Math.cos(z) * R * 0.9, y: y + Math.sin(z) * R * 0.9 * e }; }); this.brilha(v, 4, this.cor, a * 0.8); }
+        for (let i = 0; i < 12; i++) { const z = -t * 0.02 + i * PI / 6, x = CX + Math.cos(z) * R * 0.95, yy = y + Math.sin(z) * R * 0.95 * e; g.lineStyle(3, this.cor2, a); g.moveTo(x, yy - 9); g.lineTo(x + 7, yy); g.lineTo(x, yy + 9); g.lineTo(x - 7, yy); g.lineTo(x, yy - 9); }
+    }
+    redemoinho(t, a) { for (let b = 0; b < 4; b++) { const l = []; for (let i = 0; i < 16; i++) { const r = 30 + i * 32, z = b * PI / 2 - t * 0.13 + i * 0.24; l.push({ x: CX + Math.cos(z) * r, y: CY + Math.sin(z) * r * 0.62 }); } this.brilha(l, 9, b % 2 ? this.cor2 : this.cor, a * 0.6); } }
+    quadro() {
+        if (!this._ok) { this.escuro.alpha = Math.min(0.5, this.escuro.alpha + 0.05); if (this.bms.every(b => b.isReady()) || ++this._esp > 90) this.montar(); else return; }
+        const t = ++this.k, T = this.tipo, J = this.J, F = this.F, v = cl((t - J) / (F - J)), e = v * v; this.escuro.alpha = 0.88 * cl(0.5 + t / 24);
+        this.luz.alpha = 0.35 + 0.6 * v; this.luz.width = this.luz.height = Math.max(1, 300 * sai(t / 20) + 620 * e + 16 * Math.sin(t / 3)); if (T === "ritual") this.luz.y = 520;
+        if (T === "ritual") { this.circulo(t, 0.9 * cl(t / 14)); if (this.mag) { this.mag.alpha = cl((t - 6) / 10) * (1 - cl((v - 0.7) / 0.3)); this.mag.y = 165 + Math.sin(t / 9) * 6; } }
+        if (T === "fusao") this.redemoinho(t, cl(t / 20) * (0.35 + 0.65 * v));
+        if (T === "caos") this.caos(t, v);
+        // as peças chegam batendo, uma a uma
+        this.P.forEach((p, i) => {
+            const u = t - 8 - i * 9, k = sai(u / 11), s = p.s; if (u < 0) return; if (u === 7) { som(p.som, 75, 100 + i * 6); som("Blow3", 65, 90); this.treme(8); this.pisca(0.2, p.cor); this.faisca(p.x, p.y, 16, p.cor, 10); }
+            let x = p.x + p.dx * (1 - k), y = p.y + p.dy * (1 - k), z = 1, a = cl(u / 5), rot = 0, tint = 0xffffff;
+            if (t > J) {
+                if (T === "fusao") { const g = p.a - e * 3.4 * PI, r = p.r * (1 - e); x = CX + Math.cos(g) * r; y = CY + Math.sin(g) * r * (0.62 + 0.38 * (1 - v)); z = 1 - 0.45 * e; rot = -e * 1.2; if (t % 2) this.faisca(x, y, 1, p.cor, 4); }
+                else if (T === "torre") { const b = cl((t - J) / 24); y = p.y + (CY + 25 - p.y) * 0.28 * b * b; x += ale(-1, 1) * 9 * v; z = 1 + 0.06 * v; } // as três partes se apertam e tremem
+                else { y -= 130 * e; a = 1 - cl((v - 0.35) / 0.5); z = 1 - 0.25 * e; tint = T === "ritual" ? 0xffa050 : 0xffffff; if (t % 2) this.junta(CX, T === "ritual" ? 540 : 60, p.cor, 260); if (t % 3 === i % 3) this.faisca(x + ale(-50, 50), y + ale(-60, 60), 2, T === "ritual" ? 0xff8a30 : p.cor, 5, -0.22); } // viram chama ou alma e sobem
+            }
+            if (s) { s.position.set(x, y); s.scale.set(s.z0 * z); s.alpha = a; s.rotation = rot; s.tint = tint; } p.halo.position.set(x, y); p.halo.width = p.halo.height = 330 * z; p.halo.alpha = 0.6 * a;
+        });
+        if (T === "torre" && t > J) { const b = t - J; if (b === 24) { som("Hammer", 90, 70); som("Thunder4", 80, 90); this.treme(18); this.pisca(0.5, this.cor2); } if (b % 5 === 1) this._rr = this.P.slice(1).map((p, i) => [0, 1, 2, 3, 4, 5].map(j => ({ x: CX + (j - 2.5) * 76, y: (this.P[i].y + p.y) / 2 + ale(-26, 26) }))); for (const l of this._rr || []) this.brilha(l, 8, this.cor2, 0.9); }
+        if (T === "ritual" && t > J) { this.coluna(CX, 40 + 520 * e, 0.25 + 0.75 * v); if (t % 3 === 0) this.faisca(CX + ale(-300, 300), 570, 3, 0xff9a40, 7, -0.25); }
+        if ((T === "tributo" || T === "deus" || T === "geral") && t > J - 12) { // o vulto desce dentro da luz
+            const b = cl((t - J + 12) / 40); this.coluna(CX, 60 + 380 * sai(b), 0.3 + 0.6 * b, T === "deus" ? 0xffc030 : this.cor); if (this.vulto) { this.vulto.alpha = cl(b * 3); this.vulto.y = -200 + (CY + 200) * sai(b); this.vulto.scale.set(this.vulto.z0 * (0.8 + 0.2 * b)); const m = Math.round(150 * b * b); this.vulto.tint = (m << 16) | (m << 8) | m; } if (t % 2) this.junta(CX, CY, this.cor, 300);
+            if (T === "deus" && t % 9 === 0) { this._ra = [0, 1].map(m => { let x = CX + (m ? 1 : -1) * ale(260, 520); return Array.from({ length: 9 }, (_, i) => ({ x: (x += ale(-34, 34)), y: i * 84 - 20 })); }); this._rt = 7; som("Thunder" + [1, 3, 4][t % 3], 70, 90); this.treme(10); this.pisca(0.25, 0xffe0a0); }
+            if (this._rt > 0) { const a = this._rt-- / 7; for (const l of this._ra) this.brilha(l, 11, 0xffc850, a); }
+        }
+        if (t === J) { som("Up4", 85, 90); som("Saint9", 70, 75); } if (t > J) this.treme(1 + 7 * e);
+        if (t >= F && !this._fim) { this._fim = t; som("Explosion2", 85, 85); som("Flash1", 85, 90); this.pisca(1); this.treme(16); for (const p of this.P) { if (p.s) p.s.visible = false; p.halo.visible = false; } for (const o of [this.mag, this.vulto]) if (o) o.visible = false; this.faisca(CX, CY, 40, this.cor, 16); }
+        if (this._fim) { const u = t - this._fim; this.g.lineStyle(14 * (1 - u / 10) + 1, this.cor2, 1 - u / 10); this.g.drawCircle(CX, CY, 60 + 800 * sai(u / 10)); if (u >= 9) this.pronto = true; }
+    }
+    caos(t, v) { // uma esfera de luz e uma de trevas giram até se fundir
+        if (!this.esf) this.esf = [[0xfff0a0, 0xffffff], [0x8020ff, 0xd080ff]].map(([a, b]) => [this.sp(LUZ(), 0, 0, { w: 330, cor: a }, this.meio), this.sp(LUZ(), 0, 0, { w: 130, cor: b }, this.meio)]);
+        const k = sai(t / 20), r = (760 - 420 * k) * (1 - v * v); this.esf.forEach((l, i) => { const z = i * PI + t * 0.05 + v * v * 9, x = CX + Math.cos(z) * r, y = CY + Math.sin(z) * r * 0.5; l.forEach((s, j) => { s.position.set(x, y); s.alpha = k; s.width = s.height = (j ? 130 : 330) + 22 * Math.sin(t / 3 + i); }); if (t % 2) this.faisca(x, y, 1, i ? 0xa040ff : 0xfff0a0, 5); });
+        if (t % 12 === 6) som(t % 24 === 6 ? "Saint3" : "Darkness1", 55, 100); if (v > 0.2) this.redemoinho(t, v);
+    }
+    acabar() { if (this._morto) return; if (this.prox) { this.prox.acabar(); this.prox = null; } super.acabar(); for (const t of this._tx) t.destroy(true); }
+}
+GRE.Nascer = Nascer;
+
+// ================================================================ de onde veio a carta
+const jaViu = (s, c) => !!s._nasceu && s._nasceu.has(c.owner + "|" + c.data.name.toLowerCase());
+D.fusaoGala = function(card, lado) { return GRE.cartaTop(card) && !(this._nasceu && this._nasceu.has(lado + "|" + card.name.toLowerCase())); }; // GRE_Duelo.js encurta a espiral comum: a cena daqui já mostra os materiais
+const _start = D.startRitual; D.startRitual = function(...a) { this._oferR = []; return _start.apply(this, a); };
+const _gy = D.sendToGy; D.sendToGy = function(c, ...a) { if (this._oferR && c) this._oferR.push(c.data); return _gy.call(this, c, ...a); };
+const _ritual = D.ritual; D.ritual = function(c, slot, sp) { sp = sp || this.ritualSpell(this.p[c.owner], c); this._rit = { c, sp: sp && sp.data, l: this._oferR || [] }; this._oferR = null; const r = _ritual.call(this, c, slot, sp); this._rit = null; return r; };
+const origem = (s, c) => {
+    const k = c.data.name.toLowerCase(), R = s._rit, T = TORRE[k], lst = l => l.filter(d => d && !d.token);
+    if (R && R.c === c) return ["ritual", lst(R.l), R.sp];
+    if (c.mats && c.mats.length && c.summonTurn === s.turn) return ["fusao", lst(c.mats.map(x => x.data))];
+    if (T && c.special && T.every(dado)) return ["torre", T.map(dado)];
+    if (CAOS.has(k)) return ["caos", []];
+    const tr = lst((c.tribs || []).map(t => dado(t.n))); if (c.data.attribute === "DIVINE") return ["deus", tr];
+    return tr.length ? ["tributo", tr] : ["geral", []];
+};
+const _summoned = D.summoned;
+D.summoned = function(c, flip, ...a) {
+    const k = c && c.data && c.data.name.toLowerCase(), antes = this._entrada, pode = c && c.zone === "mon" && c.faceUp && !flip && !this.over && !antes && !this._icone && GRE.cartaTop(c.data) && !jaViu(this, c), o = pode ? origem(this, c) : null;
+    if (pode) { const id = c.owner + "|" + k; (this._nasceu = this._nasceu || new Set()).add(id); (this._entradasVistas = this._entradasVistas || new Set()).add(GRE.ENTRADAS[k] || (this._chefes && this._chefes.has(k)) ? "" : id); if (c.owner === 1) (this._destaqueVisto = this._destaqueVisto || new Set()).add(c.data.name); }
+    const r = _summoned.call(this, c, flip, ...a); if (!pode || this._icone) return r;
+    let e = this._entrada; if (e) this.removeChild(e); else { const q = cor(c.data); e = new GRE.Entrada(c.data, GRE.ENTRADAS[k] || { cor: q[0], cor2: q[1], fundo: q[2], frase: GRE.tr(FRASE[o[0]]) }); }
+    this._entrada = new Nascer(this, c, o[0], o[1], o[2], e); this.addChild(this._entrada); return r;
+};
+const _update = D.update;
+D.update = function() { const e = this._entrada; if (e instanceof Nascer && e.pronto) { const p = e.prox; e.prox = null; e.acabar(); this._entrada = p; this.addChild(p); } return _update.call(this); };
+})();
