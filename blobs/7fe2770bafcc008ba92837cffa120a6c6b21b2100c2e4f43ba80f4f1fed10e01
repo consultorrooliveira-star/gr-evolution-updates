@@ -1,0 +1,109 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Desafiante surpresa: um duelista de fora aparece no meio de cada temporada
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js, depois do GRE_Extras.js e do GRE_Ambiente.js (não ligar na lista de plugins).
+ *
+ * Pedido do Roger (31/12/2026): de vez em quando, no meio de cada temporada, vem alguém desafiar você valendo uma carta que não sai em
+ * nenhum outro lugar (nem comprando, nem em outro duelo).
+ * DESAFIOS: um por capítulo. Vem depois de vencer 3 duelistas dali: a partir da 3ª vitória no capítulo, 20% de chance a cada vitória, e com
+ * certeza na 8ª. Fica esperando até você vencer; perder não faz ele ir embora. Depois volta mais raramente (da 12ª vitória em diante, 10%; certo na
+ * 25ª), até você ter ganho 3 cópias. GRE.EXCLUSIVAS: essas cartas não saem em booster nem presente e não podem ser vendidas (GRE_Decks.js, vendavel).
+ * Progresso: GRE.perfil.desafios = { capítulo: { n: vitórias desde a última visita, aqui: 1, ganhou: cópias } }. Duelo: cfg.extra = "desafio_<capítulo>".
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, D = Scene_GREDuel.prototype, W = () => Graphics.width, H = () => Graphics.height, GOLD = "#e8c25a", COPIAS = 3;
+const DESAFIOS = {
+    vila: { k: "tristan_taylor", deck: "Deck do Tristan", nome: "Tristan Taylor", mesa: "egito", carta: "Gilford the Legend", fala: "Não sei como vim parar no Egito, mas achei uma carta lendária aqui. Quer? Então vença!" },
+    reino: { k: "arkana", deck: "Deck", nome: "Arkana", mesa: "neutro", carta: "Dark Eradicator Warlock", fala: "O meu Mago Negro guarda um segredo. Vença, e ele será seu." },
+    ruinas: { k: "titan", deck: "Chess Archfiend Deck", nome: "Titan", mesa: "egito", carta: "Invader of Darkness", fala: "Estas ruínas são perfeitas para um duelo nas sombras. Você tem coragem?" },
+    egito: { k: "atticus_rhodes", deck: "Dragon Deck", nome: "Atticus Rhodes", mesa: "egito", carta: "Tyrant Dragon", fala: "Um dragão dormia debaixo deste santuário. Ele só obedece a quem me vencer!" },
+    cidade: { k: "bandit_keith", deck: "Duelist Kingdom Deck", nome: "Bandit Keith", mesa: "neutro", carta: "Fusilier Dragon, the Dual-Mode Beast", fala: "Ninguém me convidou para este torneio, então eu vim buscar briga. Vai encarar?" },
+    dragoes: { k: "seto_kaiba", deck: "Deck 2", nome: "Seto Kaiba", mesa: "neutro", carta: "Blue-Eyes Shining Dragon", fala: "Este dragão é único no mundo. Prove que merece pelo menos tocar nele." },
+    academia: { k: "yugi_anime", deck: "Battle City Deck", nome: "Yugi Muto", mesa: "moderno", carta: "Arcana Knight Joker", fala: "Ouvi falar muito de você na Academia. Vamos ter um duelo de verdade?" },
+    sombria: { k: "yami_yugi", deck: "Waking the Dragons Deck", nome: "Yami Yugi", mesa: "moderno", carta: "Sorcerer of Dark Magic", fala: "Atravessei a escuridão para testar o seu coração de duelista. É hora do duelo!" }
+};
+GRE.DESAFIOS = DESAFIOS; GRE.EXCLUSIVAS = new Set(Object.values(DESAFIOS).map(d => d.carta));
+// ---------------------------------------------------------------- donos dos deuses egípcios (ideia do Roger, 31/12/2026)
+// A cada 20 duelos na Campanha, o dono de um deus que você ainda não tem aparece no lugar onde você está, sempre com o deck mais forte (level 50).
+// lv = o level da missão do mesmo deus. Sem apostar, vencer dá CHANCE de ganhar a carta; apostando uma carta boa ou DP (tela do GRE_Aposta.js), a
+// vitória garante, e a derrota leva o que você apostou. Cada deus só vem uma vez. Progresso: perfil.desafios.deus = { n: duelos, aqui: capítulo, qual }.
+const DEUSES = {
+    deus_obelisco: { k: "seto_kaiba", deck: "The Tormentor", nome: "Seto Kaiba", mesa: "neutro", lv: 25, deus: true, carta: "Obelisk the Tormentor", fala: "Obelisco só serve ao mais forte. Mostre que você chegou ao meu nível!" },
+    deus_slifer: { k: "strings", deck: "Deck", nome: "Strings", mesa: "neutro", lv: 30, deus: true, carta: "Slifer the Sky Dragon", fala: "O Dragão do Céu desceu. Você está pronto para olhar para ele?" },
+    deus_ra: { k: "yami_marik", deck: "Ra's Ascension", nome: "Yami Marik", mesa: "neutro", lv: 35, deus: true, carta: "The Winged Dragon of Ra", fala: "As chamas de Rá vão queimar a sua alma. Ou você acha que pode domar um deus?" }
+};
+const DUELOS = 20, CHANCE = 0.15, TODOS = Object.assign({}, DESAFIOS, DEUSES); GRE.DESAFIOS_DEUS = DEUSES; GRE.CHANCE_DEUS = CHANCE;
+const regD = () => { const p = GRE.perfil; if (!p) return null; const t = p.desafios || (p.desafios = {}); return t.deus || (t.deus = { n: 0, aqui: 0, qual: null }); };
+const deusDa = id => { const t = GRE.perfil && (GRE.perfil.desafios || {}).deus; return t && t.aqui === id && DEUSES[t.qual] && !GRE.owned(carta(DEUSES[t.qual])) ? t.qual : null; };
+const sorteiaDeus = (cap, venceu) => { // conta todo duelo; ele só chega depois de uma vitória, quando o jogo pode avisar
+    const t = regD(); if (t.aqui && !deusDa(t.aqui)) t.aqui = 0; if (t.aqui) return false; if (++t.n < DUELOS || !venceu) return false;
+    const q = Object.keys(DEUSES).find(x => !GRE.owned(carta(DEUSES[x]))); if (!q || (GRE.perfil.level || 1) < DEUSES[q].lv) return false; // na ordem: Obelisco, Slifer, Rá
+    t.aqui = cap; t.qual = q; t.n = 0; GRE._desafioNovo = q; return true;
+};
+GRE.desafioSorteiaDeus = sorteiaDeus;
+GRE.apostaDeus = extra => { const id = idDe(extra), d = id && DEUSES[id]; return d && !GRE.owned(carta(d)) ? { cap: 14, premio: carta(d), nome: d.nome } : null; }; // cap 14 = mínimo de 4000 DP
+const reg = id => { const p = GRE.perfil; if (!p) return null; const t = p.desafios || (p.desafios = {}); return t[id] || (t[id] = { n: 0, aqui: 0, ganhou: 0 }); };
+const idDe = e => { const m = /^desafio_(.+)$/.exec(e || ""); return m && TODOS[m[1]] ? m[1] : null; };
+const carta = d => GRE.data.byName[d.carta.toLowerCase()];
+GRE.desafianteEm = id => { const t = GRE.perfil && (GRE.perfil.desafios || {})[id]; return t && t.aqui ? DESAFIOS[id] : deusDa(id) ? DEUSES[deusDa(id)] : null; };
+const capAqui = () => ($gameMap && (GRE.caps || []).find(c => c.mapa === $gameMap.mapId())) || null;
+
+// ---------------------------------------------------------------- quando aparece
+const sorteia = id => { // chamado a cada vitória no mapa do capítulo
+    const t = reg(id), c = GRE.caps.find(x => x.id === id), h = GRE.perfil.historia; if (!t || !h || t.aqui || t.ganhou >= COPIAS) return false;
+    t.n++; if (c.duelistas.filter(k => h.venceu[k]).length < 3) return false;
+    const [min, chance, certo] = t.ganhou ? [12, 0.1, 25] : [3, 0.2, 8]; if (t.n < min || (t.n < certo && Math.random() >= chance)) return false;
+    t.aqui = 1; t.n = 0; GRE._desafioNovo = id; return true;
+};
+GRE.desafioSorteia = sorteia;
+const _finish = D.finish;
+D.finish = function(winner, reason) {
+    const primeira = !this.over; _finish.call(this, winner, reason); const g = GRE.cfg; if (!primeira || !GRE.perfil || !this._reward || !g.mapa) return;
+    const id = idDe(g.extra), cap = capAqui();
+    if (!id) { if (!g.extra && !g.missao && cap && DESAFIOS[cap.id]) { const veio = winner === 0 && sorteia(cap.id); sorteiaDeus(cap.id, winner === 0 && !veio); GRE.savePerfil(); } return; } // os dois não chegam juntos
+    if (winner !== 0) return;
+    if (DEUSES[id]) {
+        const t = regD(), c = carta(DEUSES[id]); if (!t.aqui || t.qual !== id) return; t.aqui = 0; t.n = 0; // vencido, ele vai embora
+        if (!(this._aposta && this._aposta.q === 1)) { const veio = Math.random() < CHANCE && !GRE.owned(c); this._premioDesafio = { c, deus: true, nova: veio, nada: !veio }; if (veio) GRE.addCard(c); }
+        GRE.savePerfil(); this.showReward(); return;
+    }
+    const t = reg(id), c = carta(DESAFIOS[id]); if (!t.aqui || !c) return; // revanche depois de ganhar não vale outra carta
+    t.aqui = 0; t.n = 0; t.ganhou++; this._premioDesafio = { c, nova: !GRE.owned(c) }; GRE.addCard(c); GRE.savePerfil(); this.showReward();
+};
+const _show = D.showReward;
+D.showReward = function() {
+    _show.call(this); const q = this._premioDesafio; if (!q) return;
+    const b = this._rewardSprite.bitmap, c = b.context, w = 760, h = 196, x = (W() - w) / 2, y = 12, tx = x + 150, tw = w - 170;
+    c.save(); const g = c.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, "rgba(96,20,40,0.98)"); g.addColorStop(1, "rgba(30,12,70,0.98)"); c.fillStyle = g; c.fillRect(x, y, w, h); c.restore(); c.strokeStyle = GOLD; c.lineWidth = 3; c.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    if (this._vistas) this._vistas.push({ d: q.c, x: x + 20, y: y + 16, w: 112, h: 164 });
+    const bm = GRE.cardBitmap(q.c), put = () => { GRE.brilho(b, x + 20, y + 16, 112, 164, GRE.raridade(q.c)); b.blt(bm, 0, 0, bm.width, bm.height, x + 20, y + 16, 112, 164); b.baseTexture.update(); }; bm.isReady() ? put() : bm.addLoadListener(put);
+    b.outlineWidth = 4; b.fontBold = true; b.fontSize = 26; b.textColor = GOLD; b.drawText("DESAFIO VENCIDO!", tx, y + 18, tw, 34, "left"); b.fontSize = 24; b.textColor = "#ffffff"; b.drawText(GRE.ptName(q.c), tx, y + 62, tw, 32, "left"); b.fontBold = false;
+    b.fontSize = 18; b.textColor = q.nova ? "#9dff9d" : "#cfd8ff"; b.drawText(q.nada ? "O deus não veio desta vez." : q.nova ? "CARTA NOVA!" : "Você tem: " + GRE.owned(q.c), tx, y + 102, tw, 26, "left"); b.fontSize = 17; b.textColor = "#ffd27a"; b.drawText(q.nada ? "Ele volta depois de mais " + DUELOS + " duelos. Apostando, a vitória garante a carta." : q.deus ? "O deus egípcio agora obedece a você!" : "Carta exclusiva: só os desafiantes têm.", tx, y + 138, tw, 26, "left"); b.baseTexture.update();
+};
+// o desafiante usa o deck da fase do seu level, e não sempre o mais forte (como as lembranças do GRE_Extras.js)
+const _fase = GRE.faseDeck; GRE.faseDeck = (k, d) => { const e = GRE.cfg.extra; if (!idDe(e) || DEUSES[idDe(e)]) return _fase(k, d); /* dono de deus: sempre o mais forte */ GRE.cfg.extra = null; try { return _fase(k, d); } finally { GRE.cfg.extra = e; } };
+const _novo = GRE.avisarNovo;
+GRE.avisarNovo = interp => { _novo(interp); const id = GRE._desafioNovo; GRE._desafioNovo = null; if (!id) return; $gameMessage.setSpeakerName(""); if (DEUSES[id]) { $gameMessage.add("DESAFIO: " + DEUSES[id].nome + ", level 50, apareceu!"); $gameMessage.add("Ele possui a carta do deus egípcio " + GRE.ptName(carta(DEUSES[id])) + "."); } else $gameMessage.add("Um desafiante surpresa chegou: " + DESAFIOS[id].nome + "!"); $gameMessage.add("Procure o rosto com a marca Desafiante."); interp.setWaitMode("message"); };
+
+// ---------------------------------------------------------------- na tela do lugar
+GRE.desafioDuelo = (interp, id) => { const d = TODOS[id]; GRE.eventoDuelo(interp, d.k, !d.deus && GRE.deckDaHistoria ? GRE.deckDaHistoria(d.k, d.deck) : d.deck, d.mesa, undefined, "desafio_" + id); };
+const cmd = (code, indent, ...parameters) => ({ code, indent, parameters });
+const conversa = id => { const d = TODOS[id], K = JSON.stringify(id), ver = GRE.ehEla(d.k) ? "Ver as cartas dela" : "Ver as cartas dele"; return [
+    cmd(101, 0, "", 0, 0, 2, d.nome), cmd(401, 0, d.fala), cmd(101, 0, "", 0, 0, 2, ""), ...(d.deus ? [cmd(401, 0, "Este duelista possui o deus egípcio " + GRE.ptName(carta(d)) + "."), cmd(401, 0, "Vencer dá uma pequena chance de ganhar a carta."), cmd(401, 0, "Apostando uma carta sua ou DP, a vitória garante.")] : [cmd(401, 0, "Carta exclusiva em jogo: " + GRE.ptName(carta(d)) + ".")]),
+    cmd(102, 0, ["Duelar", ver, "Agora não"], 2, 0, 2, 0),
+    cmd(402, 0, 0, "Duelar"), cmd(355, 1, "GRE.desafioDuelo(this," + K + ");"), cmd(111, 1, 12, "GRE.ganhou === false"), cmd(101, 2, "", 0, 0, 2, ""), cmd(401, 2, "Não foi desta vez. Tente de novo quando quiser."), cmd(0, 2), cmd(412, 1), cmd(0, 1),
+    cmd(402, 0, 1, ver), cmd(355, 1, "GRE.verDuelista(" + JSON.stringify(d.k) + "," + JSON.stringify(d.deck) + ");"), cmd(0, 1),
+    cmd(402, 0, 2, "Agora não"), cmd(0, 1), cmd(404, 0), cmd(0, 0)]; };
+GRE.desafioConversa = id => $gameMap._interpreter.setup(conversa(id), 0);
+const _rosto = GRE.rosto; GRE.rosto = q => { const m = /^extra\|(.+)$/.exec(q || ""), id = m && idDe(m[1]); return _rosto(id ? TODOS[id].k : q); };
+const S = Sprite_GREAmbiente.prototype, _rostos = S.rostos, _falar = S.falar;
+S.rostos = function() {
+    const L = _rostos.call(this), a = this._amb; if (a.extra || !GRE.perfil) return L; const t = (GRE.perfil.desafios || {})[a.c.id], ids = [t && t.aqui && DESAFIOS[a.c.id] ? a.c.id : null, deusDa(a.c.id)].filter(Boolean);
+    return [...L, ...ids.map((id, i) => ({ d: { k: "extra|desafio_" + id, nome: TODOS[id].nome }, desafio: id, chefe: false, vis: true, ok: false, tag: DEUSES[id] ? "Desafiante level 50" : "Desafiante", r: { x: 24 + i * 164, y: H() - 236, w: 150, h: 186 } }))];
+};
+S.falar = function(q) { if (!q.desafio) return _falar.call(this, q); SoundManager.playOk(); GRE.desafioConversa(q.desafio); this._dirty = true; };
+const _guarda = D.guardarDuelo; D.guardarDuelo = function() { if (!this._apostou) return _guarda.call(this); }; // duelo apostado não continua do meio (como o do chefe)
+})();

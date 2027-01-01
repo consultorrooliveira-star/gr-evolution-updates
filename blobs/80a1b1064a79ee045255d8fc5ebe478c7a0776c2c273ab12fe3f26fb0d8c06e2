@@ -1,0 +1,50 @@
+/*:
+ * @target MZ
+ * @plugindesc [GRE] Yu-Gi-Oh! GR Evolution - Fim do duelo: tocar na carta ganha mostra a carta grande, com o texto
+ * @author Roger
+ *
+ * @help Carregado pelo GRE_Duelo.js, por último (não ligar na lista de plugins).
+ *
+ * Pedido do Roger (01/01/2027). Quem desenha uma carta na tela do fim põe o lugar dela em this._vistas ({ d, x, y, w, h }): prêmios e marco
+ * (GRE_Menu.js), aposta (GRE_Aposta.js) e desafio (GRE_Desafiante.js). Com o Auto-repeat ou o "Duelar até completar" correndo não abre;
+ * com a carta aberta o duelo inteiro espera. A lupa no canto da carta mostra que dá para tocar.
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, D = Scene_GREDuel.prototype, C = Scene_GRECards.prototype, W = () => Graphics.width, H = () => Graphics.height, FECHAR = { x: 930, y: 624, w: 200, h: 50 };
+const dentro = (x, y, r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+const correndo = s => !!GRE._repetir || !!(s._completar && GRE.completarAtivo && GRE.completarAtivo() && s.auto && s._espera > 0);
+let _lupa = null;
+const lupa = () => { if (_lupa) return _lupa; const b = _lupa = new Bitmap(30, 30), c = b.context; c.fillStyle = "rgba(8,6,28,0.85)"; c.beginPath(); c.arc(15, 15, 14, 0, Math.PI * 2); c.fill(); c.strokeStyle = "#ffe27a"; c.lineWidth = 1.5; c.stroke(); c.strokeStyle = "#ffffff"; c.lineWidth = 2.6; c.lineCap = "round"; c.beginPath(); c.arc(13, 13, 5.6, 0, Math.PI * 2); c.moveTo(17.4, 17.4); c.lineTo(22, 22); c.stroke(); b.baseTexture.update(); return b; };
+const _show = D.showReward;
+D.showReward = function() {
+    _show.call(this); const p = this._rewardSprite; if (!p) return;
+    for (const s of this._lupas || []) { p.removeChild(s); s.destroy(); }
+    this._lupas = (this._vistas || []).map(v => { const s = new Sprite(lupa()); s.anchor.set(0.5, 0.5); s.position.set(v.x + v.w - 6, v.y + 6); p.addChild(s); return s; });
+};
+// a janela usa as mesmas peças da carta ampliada do Inventário (imagem grande, dados e texto)
+class Vista extends Sprite {
+    constructor(d) { super(new Bitmap(W(), H())); this.d = d; this._hits = []; this._hov = null; this._dirty = true; }
+    update() {
+        super.update(); const h = dentro(TouchInput.x, TouchInput.y, FECHAR); if (h !== this._em) { this._em = h; this._dirty = true; } if (!this._dirty) return; this._dirty = false;
+        const b = this.bitmap; b.clear(); b.fontFace = $gameSystem.mainFontFace(); b.outlineColor = "rgba(0,0,0,0.85)"; b.outlineWidth = 3; b.fillRect(0, 0, W(), H(), "rgba(3,1,14,0.88)");
+        this.box(b, 120, 30, 1040, 660); this.grande(b, this.d, { x: 150, y: 60, w: 412, h: 600 }); this.dados(b, this.d, 596, 70, 530, 600, 1.45); GRE.ui.button(b, FECHAR, "Fechar", h, false); b.baseTexture.update();
+    }
+}
+for (const k of ["box", "text", "carta", "costas", "grande", "dados", "alturaL"]) if (C[k]) Vista.prototype[k] = C[k];
+const fecha = s => { const v = s._vista; s._vista = null; if (v) { s.removeChild(v); v.bitmap.destroy(); v.destroy(); } };
+const _toque = D.updateOverInput;
+D.updateOverInput = function() {
+    if (TouchInput.isTriggered() && !correndo(this)) { const x = TouchInput.x, y = TouchInput.y, bt = this.botoesFim().some(r => dentro(x, y, { x: r.x, y: 410, w: r.w, h: 46 })), v = !bt && (this._vistas || []).slice().reverse().find(r => dentro(x, y, r));
+        if (v) { SoundManager.playCursor(); this._vista = new Vista(v.d); this.addChild(this._vista); return; } }
+    return _toque.call(this);
+};
+const _update = D.update;
+D.update = function() {
+    if (!this._vista) { const on = !correndo(this); for (const s of this._lupas || []) s.visible = on; return _update.call(this); }
+    Scene_Base.prototype.update.call(this); // parado: a contagem do próximo duelo também espera
+    if (TouchInput.isTriggered() || TouchInput.isCancelled() || Input.isTriggered("ok") || Input.isTriggered("cancel")) { SoundManager.playCancel(); fecha(this); TouchInput.clear(); Input.clear(); }
+};
+const _term = D.terminate;
+D.terminate = function() { fecha(this); return _term.call(this); };
+})();
