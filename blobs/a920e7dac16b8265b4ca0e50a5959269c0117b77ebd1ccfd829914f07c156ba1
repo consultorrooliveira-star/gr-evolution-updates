@@ -1,0 +1,260 @@
+/*:
+ * @target MZ
+ * @plugindesc GR Evolution - Auto Deck por estilo (carregado pelo GRE_Duelo, não precisa ligar na lista)
+ * @author Roger e Gustavo
+ *
+ * Pedido do Roger (01/01/2027): "eu quero criar um deck de ritual. Aí ele vai caçar nas cartas que eu tenho as melhores combinações,
+ * para que eu possa ter um deck OP"; e também deixar a IA criar sozinha.
+ *  - Cada estilo (ritual, fusão, famílias, raças, equipar, armadilhas...) tem um núcleo: as cartas que combinam entre si, só das que a pessoa tem.
+ *    O núcleo entra primeiro; o resto do deck é completado pelo montarAuto de sempre (GRE_Decks.js), que aceita cfg.nucleo.
+ *  - "A IA escolhe": monta todos os estilos possíveis, dá uma nota a cada um (GRE.notaDeck) e fica com o melhor.
+ */
+(() => {
+"use strict";
+const W = () => Graphics.width, GOLD = "#e8c25a", T = GRE.tab, K = GRE.K, low = c => c.name.toLowerCase(), isMon = c => K.isMonster(c), isRM = c => K.isRitualMon(c), isRS = c => K.isRitualSpell(c);
+const lv = c => c.level || 0, soma = o => Object.values(o).reduce((a, b) => a + b, 0);
+// ---------------------------------------------------------------- famílias: [texto no nome em inglês, nome do estilo]
+const FAM = [["Elemental H[Ee][Rr][Oo]", "Heróis do Elemento"], ["Destiny HERO", "Heróis do Destino"], ["Harpie", "Harpias"], ["Amazoness", "Amazonas"], ["Ancient Gear", "Mecanismo Antigo"], ["Archfiend", "Arquidemônios"], ["Alien", "Alienígenas"],
+    ["Arcana Force", "Força Arcana"], ["Batteryman", "Homens-Bateria"], ["Black Luster Soldier", "Soldado do Brilho Negro"], ["Burning Abyss", "Abismo Ardente"], ["Cloudian", "Cloudians"], ["Crystal Beast", "Feras Cristalinas"], ["Cyber Dragon", "Dragão Cibernético"],
+    ["Dark Magician", "Mago Negro"], ["Dark World", "Mundo das Trevas"], ["Evol(?:saur|tile)", "Evoluções"], ["Frog", "Sapos"], ["Gadget", "Engenhocas"], ["Geargia", "Engrenagianos"], ["Genex", "Genex"], ["Ghostrick", "Fantardil"], ["Gishki", "Gishki"],
+    ["Gladiator Beast", "Bestas Gladiadoras"], ["Gravekeeper's", "Coveiros"], ["Inzektor", "Inzektors"], ["Lightsworn", "Luminosos"], ["Lunalight", "Luzlunar"], ["Machina", "Autômatos"], ["Madolche", "Magidoces"], ["Malefic", "Perniciosos"],
+    ["Neo-Spacian|Neos\\b", "Neoespaciais"], ["Ninja", "Ninjas"], ["Ojama", "Ojamas"], ["Phantom Beast", "Feras Fantasma"], ["Red-Eyes", "Olhos Vermelhos"], ["Blue-Eyes", "Olhos Azuis"], ["Six Samurai", "Seis Samurais"], ["Thunder Dragon", "Dragão do Trovão"],
+    ["Toon", "Toon"], ["Valkyrie", "Valquírias"], ["Vampire", "Vampiros"], ["Venom", "Peçonhentos"], ["Volcanic", "Vulcânicos"], ["Worm", "Vermes"], ["(?!(?:Jer|And|Aster|Meteo)oid|Jeroid|Android|Asteroid|Meteoroid)(?:\\w|-)+roid", "Roids"], ["Yubel", "Yubel"], ["Kuriboh", "Kuribohs"], ["Gaia The Fierce Knight", "Gaia, o Cavaleiro"]]
+    .map(([k, nome]) => ({ id: "f:" + k, nome, no: new RegExp("(?:^|[^A-Za-z-])(?:" + k + ")"), cita: new RegExp("\"[^\"]*(?:" + k + ")[^\"]*\"") }));
+FAM.push({ id: "t:LV", nome: "Monstros LV", no: / LV ?\d+$/, cita: /"LV"|" ?LV ?\d*"|level up!/i }, { id: "t:Spirit", nome: "Espíritos", tipo: /Spirit/, cita: /Spirit monsters?/ }, { id: "t:Gemini", nome: "Gêmeos", tipo: /Gemini/, cita: /Gemini monsters?/ },
+    { id: "t:Union", nome: "União", tipo: /Union/, cita: /Union monsters?/ }, { id: "t:Flip", nome: "Efeitos de virar", tipo: /Flip/, cita: /Flip (?:Effect )?monsters?|face-down Defense/ });
+const daFam = (f, c) => isMon(c) && !isRM(c) && !T.isFusion(c) && (f.tipo ? f.tipo.test(c.type) || (f.id === "t:Flip" && /^FLIP:/m.test(c.desc || "")) : f.no.test(c.name));
+
+// ---------------------------------------------------------------- ritual
+const GERAL = { "advanced ritual art": () => true, "contract with the abyss": m => m.attribute === "DARK" && lv(m) % 4 === 0, "earth chant": m => m.attribute === "EARTH" && lv(m) % 4 === 0 }; // os dois últimos pedem a soma exata: só contam com monstros de nível 4
+const servem = (s, m) => K.ritualMatch(s, m) || !!(GERAL[low(s)] && GERAL[low(s)](m));
+const EFEITO_RIT = { "relinquished": 2500, "demise, king of armageddon": 900, "ruin, queen of oblivion": 300, "cyber angel dakini": 600, "black luster soldier - super soldier": 700, "dark master - zorc": 400, "gishki zielgigas": 300, "shinato, king of a higher plane": 200, "paladin of white dragon": 500, "lycanthrope": 300, "the masked beast": 0 };
+const valorRit = m => (m.atk || 0) + (EFEITO_RIT[low(m)] || 0) - Math.max(0, Math.ceil(lv(m) / 4) - 1) * 450;
+const BUSCA = ["manju of the ten thousand hands", "senju of the thousand hands", "sonic bird"];
+function planoRitual(L, chefe, serve) {
+    const S = L.filter(c => isRS(c) && (GRE.effectOn(c) || L.some(m => isRM(m) && K.ritualMatch(c, m)))), M = L.filter(c => isRM(c) && !c.versao && (!chefe || chefe(c))), pares = M.filter(m => S.some(s => servem(s, m))).sort((a, b) => valorRit(b) - valorRit(a));
+    if (!pares.length) return { falta: M.length ? "Falta a magia de ritual" : S.length ? "Falta o monstro de ritual" : null };
+    // o melhor monstro manda; os outros entram se dividem a magia com ele ou se faltam cópias
+    const meus = c => Math.min(3, GRE.owned(c)), bons = [pares[0]], mag = m => S.filter(s => servem(s, m));
+    const procura = L.filter(c => BUSCA.includes(low(c))).reduce((n, c) => n + meus(c), 0), teto = 3; // medido em duelos: 5 monstros + 5 magias de ritual travam a mão (3 vitórias em 19)
+    const outros = pares.slice(1).map(m => [m, valorRit(m) + (mag(m).some(s => mag(pares[0]).includes(s)) ? 1300 : 0)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    for (const m of outros) { if (bons.length >= 3 || bons.reduce((n, x) => n + Math.min(meus(x), 3), 0) >= teto) break; bons.push(m); }
+    const lista = []; let nm = 0; for (const [i, m] of bons.entries()) { const q = Math.min(meus(m), i ? 2 : 3, teto - nm); if (q > 0) { lista.push([m, q]); nm += q; } }
+    const normais4 = L.filter(c => /^Normal/.test(c.type) && lv(c) === 4 && (!serve || serve(c))).reduce((n, c) => n + meus(c), 0), todas = [...new Set(bons.flatMap(mag))].filter(s => low(s) !== "advanced ritual art" || (normais4 >= 5 && bons.some(m => lv(m) % 4 === 0)))
+        .sort((a, b) => bons.filter(m => servem(b, m)).length - bons.filter(m => servem(a, m)).length); let ns = 0;
+    const exclusiva = m => todas.find(s => servem(s, m)); for (const m of bons) { const s = exclusiva(m); if (s && !lista.some(x => x[0] === s)) { const q = Math.min(meus(s), m === bons[0] ? 2 : 1); lista.push([s, q]); ns += q; } }
+    for (const s of todas) { const x = lista.find(y => y[0] === s), ja = x ? x[1] : 0, q = Math.min(meus(s) - ja, Math.max(0, Math.min(procura >= 3 ? 3 : 4, nm + 1) - ns)); if (q > 0) { if (x) x[1] += q; else lista.push([s, q]); ns += q; } }
+    if (!ns) return { falta: "Falta a magia de ritual" };
+    const nome = n => L.find(c => low(c) === n), poe = (n, q) => { const c = nome(n); if (c && GRE.effectOn(c) && !lista.some(x => x[0] === c)) lista.push([c, Math.min(q, meus(c))]); return c ? Math.min(q, meus(c)) : 0; };
+    let busca = 0; for (const n of BUSCA) busca += poe(n, n[0] === "m" ? 3 : 2); const nb = lista.length;
+    if (bons.some(m => m.attribute === "DARK" && lv(m) > 4)) poe("ritual raven", 2); if (bons.some(m => m.attribute === "WATER" && lv(m) > 4)) poe("gishki shadow", 2);
+    if (bons.some(m => lv(m) >= 6)) poe("djinn releaser of rituals", 1); if (bons.some(m => /^cyber angel/.test(low(m)))) poe("cyber petit angel", 2);
+    for (const c of L) if (!isRM(c) && !isRS(c) && !T.isFusion(c) && GRE.effectOn(c) && !lista.some(x => x[0] === c) && (!isMon(c) || lv(c) <= 4) && bons.some(m => (c.desc || "").includes("\"" + m.name + "\"") || (/^black luster/.test(low(m)) && (c.desc || "").includes("\"Black Luster Soldier\"")))) if (lista.length < nb + 4 && (isMon(c) ? (c.atk || 0) >= 1400 || /add|Ritual/.test(c.desc) : true)) lista.push([c, isMon(c) ? 2 : 1]);
+    if (todas.some(s => low(s) === "advanced ritual art" && lista.some(x => x[0] === s))) { let n = 0; for (const c of L.filter(x => /^Normal/.test(x.type) && lv(x) === 4 && (!serve || serve(x))).sort((a, b) => (b.atk || 0) - (a.atk || 0))) { if (n >= 6) break; const q = Math.min(meus(c), 6 - n); lista.push([c, q]); n += q; } } // ela manda monstros normais do deck
+    return { lista, chave: bons[0], motivos: [["Monstros de ritual: {}", nm], ["Magias de ritual: {}", ns], ["Cartas que buscam o ritual: {}", busca]] };
+}
+// ---------------------------------------------------------------- família
+function planoFamilia(sc, f, L, N, serve) {
+    const meus = c => Math.min(3, GRE.owned(c)), nomes = [...new Set(L.map(low))], gente = L.filter(c => daFam(f, c) && (!serve || serve(c))), cita = c => GRE.effectOn(c) && !/^Normal/.test(c.type) && f.cita.test(c.desc || "");
+    const citados = c => [...String(c.desc || "").matchAll(/"([^"]{3,})"/g)].map(m => m[1].toLowerCase()), nota = c => { let v = sc.notaAuto(c, nomes, []); if (v < -3000 && T.solto(c)) v = citados(c).some(n => n !== low(c) && nomes.includes(n)) ? 1200 : v; return v; };
+    const mons = [...gente, ...L.filter(c => isMon(c) && !isRM(c) && !T.isFusion(c) && !gente.includes(c) && cita(c) && lv(c) <= 4 && (!serve || serve(c)))].map(c => [c, nota(c) + (gente.includes(c) ? 300 : 0)]).filter(x => x[1] > 700 || (x[1] > 0 && f.tipo)).sort((a, b) => b[1] - a[1]);
+    const lista = [], max = Math.round(N * 0.5); let n = 0, alto = 0, medio = 0, fam = 0, sol = 0;
+    for (const [c] of mons) { let q = Math.min(meus(c), max - n); if (lv(c) >= 7) q = Math.min(q, 2, 3 - alto); else if (lv(c) >= 5) q = Math.min(q, 2, 4 - medio); if (T.solto(c)) q = Math.min(q, 1, 3 - sol); if (q <= 0) continue; lista.push([c, q]); n += q; if (lv(c) >= 7) alto += q; else if (lv(c) >= 5) medio += q; if (T.solto(c)) sol += q; if (gente.includes(c)) fam += q; }
+    const mags = L.filter(c => !isMon(c) && !isRS(c) && cita(c) && sc.notaAuto(c, nomes, []) > -3900).sort((a, b) => GRE.preco(b) - GRE.preco(a)); let g = 0;
+    for (const c of mags) { const q = Math.min(meus(c), c.race === "Field" ? 2 : 2, 8 - g); if (q > 0) { lista.push([c, q]); g += q; } }
+    if (f.id === "f:Toon") for (const x of ["toon world", "toon kingdom"]) { const c = L.find(y => low(y) === x); if (c && !lista.some(y => y[0] === c)) { lista.push([c, 3]); g += meus(c); } else if (c) lista.find(y => y[0] === c)[1] = 3; }
+    if (f.id === "f:Toon" && !L.some(c => /^toon (world|kingdom)$/.test(low(c)))) return null;
+    if (fam < 3 || n + g < 10 || (f.tipo && fam < 7)) return null;
+    return { lista, chave: [...gente].filter(c => lista.some(x => x[0] === c)).sort((a, b) => (b.atk || 0) - (a.atk || 0))[0], motivos: [["Monstros do estilo: {}", n], ["Magias e armadilhas do estilo: {}", g]] };
+}
+// ---------------------------------------------------------------- fusão: poucas fusões, as melhores, com materiais que também servem sozinhos ou que se repetem entre elas
+function planoFusao(L, chefe, serve) {
+    const minhas = GRE.data.cards.filter(c => T.isFusion(c) && GRE.owned(c)); if (!minhas.length) return { falta: "Você ainda não tem monstros de fusão" };
+    const S = GRE.K.SPELLS, M = L.filter(c => !isMon(c) && T.magiaFusao(c)), fo = s => { const x = S[low(s)] || {}; return x.fusion || x.gate || {}; }; if (!M.length) return { falta: "Falta uma magia de fusão" };
+    const meus = c => Math.min(3, GRE.owned(c)), faz = (s, f) => T.spellFusable(f) && (!fo(s).pred || fo(s).pred(f.card)), porNome = new Map(); for (const c of L) if (isMon(c) && !porNome.has(low(c))) porNome.set(low(c), c);
+    const val = c => Math.max(c.atk || 0, (c.def || 0) * 0.8) + (/^Normal/.test(c.type) ? 0 : 200), peso = c => (serve && !serve(c) ? 400 : 0) + (isRM(c) || T.solto(c) ? 5000 : lv(c) >= 7 ? 1100 : lv(c) >= 5 ? 600 : Math.max(0, 1700 - val(c)) * 0.6), bons = L.filter(c => isMon(c) && !isRM(c) && lv(c) <= 4 && !T.solto(c)).sort((a, b) => peso(a) - peso(b));
+    const subs = L.filter(c => isMon(c) && T.subFusao(c)), ops = [];
+    for (const f of GRE.fusions) { if (!minhas.includes(f.card) || (chefe && !chefe(f.card)) || (GRE.fusaoRuim && GRE.fusaoRuim(f.card)) || !M.some(s => faz(s, f))) continue; const mats = []; let falta = 0;
+        for (const m of f.mats) { if (typeof m === "string") { const c = porNome.get(m); if (c) mats.push(c); else falta++; } else { const c = f.same ? mats[0] || bons.find(x => m.ok(x) && meus(x) >= 2) : bons.find(x => m.ok(x) && !mats.includes(x)); if (c) mats.push(c); else falta = 9; } }
+        const n = {}; let ok = true; for (const c of mats) { n[c.name] = (n[c.name] || 0) + 1; if (n[c.name] > meus(c)) ok = false; } if (!ok || falta > 1 || (falta === 1 && !subs.some(s => T.subFusao(s) === true || T.subFusao(s) === f.card.attribute)) || !mats.length) continue;
+        ops.push({ f, mats, v: (f.card.atk || 0) + (GRE.effectOn(f.card) && /\n.{30}/.test(f.card.desc || "") ? 300 : 0) - mats.reduce((t, c) => t + peso(c), 0) * (2 / Math.max(2, f.mats.length)) - (f.mats.length - 2) * 350 - falta * 300 }); }
+    if (!ops.length) return { falta: chefe ? "Você não tem os materiais das fusões que passam nesse filtro" : "Você ainda não tem os materiais de nenhuma fusão" };
+    const qtd = new Map(), lista = [], fus = []; let n = 0; const soma1 = (c, q) => { const ja = qtd.get(c) || 0, x = Math.min(q, meus(c) - ja); if (x > 0) { qtd.set(c, ja + x); n += x; } };
+    while (fus.length < 5 && n < 13) { const l = ops.filter(o => !fus.includes(o) && !fus.some(x => x.f.card.name === o.f.card.name)).map(o => [o, o.v + o.mats.filter(c => qtd.has(c)).length * 500]).sort((a, b) => b[1] - a[1])[0]; if (!l || (fus.length && l[1] < (fus.length < 2 ? 900 : 1300))) break; const o = l[0], novo = o.mats.filter(c => !qtd.has(c)); if (fus.length && n + novo.length > 14) break; fus.push(o);
+        const cada = {}; for (const c of o.mats) cada[c.name] = (cada[c.name] || 0) + 1; for (const c of new Set(o.mats)) { const alvo = Math.max(cada[c.name], lv(c) >= 7 ? 1 : lv(c) >= 5 ? 2 : fus.length <= 2 ? 3 : 2); soma1(c, alvo - (qtd.get(c) || 0)); } }
+    for (const [c, q] of qtd) lista.push([c, q]); let ns = 0, nb = 0; const uteis = M.filter(s => fus.some(o => faz(s, o.f))).sort((a, b) => fus.filter(o => faz(b, o.f)).length - fus.filter(o => faz(a, o.f)).length || (low(b) === "polymerization") - (low(a) === "polymerization") || GRE.preco(b) - GRE.preco(a));
+    for (const s of uteis) { const q = Math.min(meus(s), 4 - ns); if (q > 0) { lista.push([s, q]); ns += q; } } for (const s of subs) if (!qtd.has(s) && nb < 3 && fus.some(o => T.subFusao(s) === true || (T.subFusao(s) === o.f.card.attribute && !T.MUST_FUSION.test(o.f.card.desc || "")) && o.f.mats.some(m => typeof m === "string"))) { const q = Math.min(meus(s), 3 - nb, 2); lista.push([s, q]); nb += q; }
+    if (lista.some(x => low(x[0]) === "polymerization")) { let q = 0; for (const c of L) if (!isRM(c) && !T.magiaFusao(c) && GRE.effectOn(c) && !qtd.has(c) && /add[^.]*"Polymerization"[^.]*hand/i.test(c.desc || "") && lv(c) <= 4 && q < 3) { const x = Math.min(meus(c), 2, 3 - q); lista.push([c, x]); q += x; } }
+    return { lista, chave: fus.map(o => o.f.card).sort((a, b) => (b.atk || 0) - (a.atk || 0))[0], motivos: [["Magias de fusão: {}", ns], ["Materiais de fusão: {}", n], ...(nb ? [["Substitutos de fusão: {}", nb]] : [])] };
+}
+// Exódia: as 5 partes, cartas que compram e buscam, e paredes para ganhar tempo
+const EXO = ["exodia the forbidden one", "right arm of the forbidden one", "left arm of the forbidden one", "right leg of the forbidden one", "left leg of the forbidden one"], EXO_AJUDA = "pot of greed|graceful charity|sangan|witch of the black forest|swords of revealing light|mystic tomato|jar of greed|one day of peace|upstart goblin|reckless greed|legacy of yata-garasu|emissary of the afterlife|backup soldier|morphing jar|cyber jar|waboku|threatening roar|mirror force|marshmallon|spirit reaper|giant soldier of stone|mystical elf|wall of illusion|fiber jar|hope for escape|hand destruction|magical mallet|scapegoat|gravity bind|messenger of peace|level limit - area b".split("|");
+const planoExodia = L => { const p = EXO.map(n => L.find(c => low(c) === n)); if (p.some(c => !c)) return null; const lista = p.map(c => [c, 1]); let n = 5; for (const x of EXO_AJUDA) { const c = L.find(y => low(y) === x); if (c && GRE.effectOn(c) | /^Normal/.test(c.type) && n < 34) { const q = Math.min(2, GRE.owned(c)); lista.push([c, q]); n += q; } } return { lista, chave: p[0], motivos: [["Partes do Exódia: {}", 5], ["Cartas que compram, buscam ou seguram: {}", n - 5]] }; };
+
+// ---------------------------------------------------------------- lista de estilos
+const BASE = { total: 40, mon: "normal", tipo: null, race: null, attr: null, mag: "normal", equip: "poucos", arm: "normal", fus: "normal" };
+function candidatos(sc) { confereP0(); // [{ id, nome, cfg, plano }] que as cartas da pessoa permitem; falta = por que não dá
+    const L = GRE.data.cards.filter(c => GRE.owned(c) && !T.isFusion(c)), N = 40, out = [], qt = f => L.reduce((n, c) => n + (f(c) ? Math.min(3, GRE.owned(c)) : 0), 0), add = (id, nome, cfg, plano) => out.push({ id, nome, cfg: Object.assign({}, BASE, cfg), plano: plano || null });
+    const r = planoRitual(L); if (r.lista) add("ritual", "Ritual", {}, r); else if (r.falta) out.push({ id: "ritual", nome: "Ritual", falta: r.falta });
+    const fz = planoFusao(L); if (fz.lista) add("fusao", "Fusão", {}, fz); else if (GRE.data.cards.some(c => T.isFusion(c) && GRE.owned(c))) out.push({ id: "fusao", nome: "Fusão", falta: fz.falta });
+    add("equilibrado", "Equilibrado", {});
+    for (const f of FAM) { const p = planoFamilia(sc, f, L, N); if (p) add(f.id, f.nome, {}, p); }
+    const e = planoExodia(L); if (e) add("exodia", "Exódia", {}, e);
+    for (const k in T.PT_RACE) if (qt(c => isMon(c) && !isRM(c) && c.race === k && lv(c) <= 4 && (c.atk || 0) >= 1000) >= 12) add("r:" + k, T.PT_RACE[k], { race: k });
+    if (qt(c => c.race === "Equip" && !isMon(c) && GRE.effectOn(c)) >= 6) add("equipar", "Equipar e atacar", { equip: "muitos", mag: "muitas", arm: "poucas" });
+    if (qt(c => K.isTrap(c) && GRE.effectOn(c)) >= 12) add("controle", "Armadilhas", { mon: "poucos", mag: "normal", arm: "muitas" });
+    add("ataque", "Ataque total", { mon: "muitos", mag: "normal", arm: "poucas" }); return out;
+}
+// harmonia (Roger, 02/01/2027: "não há problema misturar uma família com a outra, desde que estejam em harmonia"): raça e atributo que mandam no núcleo
+const harmonia = lista => { const r = {}, a = {}; let n = 0; for (const [c, q] of lista) if (isMon(c) && !isRM(c)) { r[c.race] = (r[c.race] || 0) + q; a[c.attribute] = (a[c.attribute] || 0) + q; n += q; } for (const o of [r, a]) for (const k in o) o[k] = o[k] / n >= 0.4 ? o[k] / n : 0; return { r, a }; };
+function misturas(sc, e, L, N, serve, max = 2) { // outras famílias com a mesma raça ou o mesmo atributo principal
+    const f = FAM.find(x => x.id === e.id); if (!f || !e.plano) return []; const h = harmonia(e.plano.lista), corta = (l, m, g) => { const o = []; let a = 0, b = 0; for (const [c, q] of l) { const t = isMon(c), x = Math.min(q, t ? m - a : g - b); if (x > 0) { o.push([c, x]); if (t) a += x; else b += x; } } return o; };
+    return FAM.filter(x => x !== f && !x.tipo && x.id !== "t:LV").map(x => { const p = planoFamilia(sc, x, L, N, serve); if (!p) return null; const k = harmonia(p.lista), jeito = Math.max(0, ...Object.keys(k.r).map(r => Math.min(k.r[r], h.r[r] || 0))) * 2 + Math.max(0, ...Object.keys(k.a).map(a => Math.min(k.a[a], h.a[a] || 0))); return jeito >= 0.5 ? { x, p, jeito } : null; }).filter(Boolean).sort((a, b) => b.jeito - a.jeito).slice(0, max)
+        .map(({ x, p }) => { const A = corta(e.plano.lista, 11, 5), B = corta(p.lista, 9, 4).filter(y => !A.some(z => z[0] === y[0])), soma1 = (l, t) => l.reduce((n, [c, q]) => n + (isMon(c) === t ? q : 0), 0), todas = [...A, ...B]; return Object.assign({}, e, { nome: GRE.tr(e.nome) + " + " + GRE.tr(x.nome), mistura: true, plano: { lista: todas, chave: e.plano.chave, motivos: [["Monstros do estilo: {}", soma1(todas, true)], ["Magias e armadilhas do estilo: {}", soma1(todas, false)]] } }); });
+}
+function montar(sc, e) { // monta o deck de um estilo e dá a nota
+    const cfg = Object.assign({}, e.cfg, e.plano ? { nucleo: e.plano.lista } : {}); sc._fus = false; sc._tema = e.plano ? new Set(e.plano.lista.map(x => x[0])) : null;
+    try { sc._harm = e.plano ? harmonia(e.plano.lista) : null; const r = sc.montarAuto(cfg); r.nota = soma(r.cards) >= 40 ? GRE.notaDeck(sc, r, e) : -1; e.deck = r; if (!e.plano) { const k = Object.keys(r.cards).map(GRE.cartaPorChave).filter(c => c && isMon(c) && (!cfg.race || c.race === cfg.race)).sort((a, b) => (b.atk || 0) - (a.atk || 0))[0]; e.chave = k; } else e.chave = e.plano.chave; } finally { sc._tema = sc._harm = null; }
+    return e;
+}
+// Nota do deck: média da nota de cada carta já dentro dele (força, efeito, raridade e se as cartas que ela cita estão no deck), com desconto para mão travada.
+GRE.notaDeck = (sc, r, e) => {
+    const L = []; for (const k in r.cards) { const c = GRE.cartaPorChave(k); if (c) for (let i = 0; i < r.cards[k]; i++) L.push(c); }
+    const nomes = [...new Set(L.map(low))], mons = L.filter(isMon), corta = (v, a, b) => Math.max(a, Math.min(b, v)), n = L.length, RM = L.filter(isRM), RS = L.filter(isRS), z = new Map(); let t = 0;
+    for (const c of L) { let v = z.get(c); if (v === undefined) { v = isRM(c) ? (RS.some(s => servem(s, c)) ? valorRit(c) - 900 : -3000) : isRS(c) ? (RM.some(m => servem(c, m)) ? 700 : -3000) : corta(sc.notaAuto(c, nomes, mons), -3000, 3600); z.set(c, v); } t += v; }
+    let v = t / n; const altos = mons.filter(c => lv(c) >= 5 && !isRM(c) && !T.solto(c)).length, baixos = mons.filter(c => lv(c) <= 4 && !isRM(c)).length; v -= Math.max(0, altos - 6) * 40 + Math.max(0, 13 - baixos) * 60 + Math.max(0, n - 40) * 15; return Math.round(v + Math.min(4, Object.keys(r.extra || {}).length) * 15);
+};
+let porChave = null; GRE.cartaPorChave = k => { if (!porChave || porChave.n !== GRE.data.cards.length) { porChave = { n: GRE.data.cards.length, m: new Map(GRE.data.cards.map(c => [String(GRE.cardKey(c)), c])) }; } return porChave.m.get(String(k)); };
+GRE.estilosDeck = sc => candidatos(sc); GRE.montarEstilo = montar;
+// estrelas: comparadas com o deck mais forte que a pessoa consegue montar hoje
+GRE.estrelas = (v, melhor) => Math.max(1, Math.min(5, 5 - Math.round((melhor - v) / 230)));
+
+// ---------------------------------------------------------------- notas: o núcleo do estilo não leva o desconto de "apoio de um deck que este não é"
+const P = Scene_GREDeck.prototype, _nota = P.notaAuto, P0 = { m: new Map(), k: "" }, confereP0 = () => { const k = soma(GRE.perfil.cards) + "|" + Object.keys(GRE.perfil.cards).join(); if (P0.k !== k) { P0.k = k; P0.m.clear(); } }; P.notaAuto = function(c, nomes, mons) { let v; if (!mons.length) { let m = P0.m.get(nomes.length); if (!m) P0.m.set(nomes.length, m = new Map()); v = m.get(c); if (v === undefined) m.set(c, v = _nota.call(this, c, nomes, mons)); } else v = _nota.call(this, c, nomes, mons); if (this._tema && this._tema.has(c) && v < 900 && v > -9000) v = 900;
+    if (this._harm && v > 0 && !mons.length && isMon(c)) { const h = this._harm, [rs, as] = /^Normal/.test(c.type) ? [[], []] : GRE.racasNoTexto(c); v += (h.r[c.race] || 0) * 300 + (h.a[c.attribute] || 0) * 180 + Math.max(0, ...rs.map(x => h.r[x] || 0)) * 250 + Math.max(0, ...as.map(x => h.a[x] || 0)) * 200; } return v; };
+// a nota "solta" (sem olhar o deck) é a mesma em todos os estilos: guarda para não calcular 60 vezes
+
+
+// ---------------------------------------------------------------- nenhuma carta inútil (Roger, 02/01/2027: "todas as cartas que forem para o deck vão ser úteis e vão poder ser utilizáveis")
+// Depois de montado, cada carta é conferida com as outras do deck. A que não teria como ser usada sai e entra a melhor carta útil que a pessoa tem.
+const somaExata = (niveis, alvo) => { let s = new Set([0]); for (const n of niveis) { const t = new Set(s); for (const x of s) if (x + n <= alvo) t.add(x + n); s = t; } return s.has(alvo); };
+const abre = cards => { const L = []; for (const k in cards) { const c = GRE.cartaPorChave(k); if (c) for (let i = 0; i < cards[k]; i++) L.push(c); } return L; };
+const citadas = c => (/^Normal/.test(c.type) ? [] : [...String(c.desc || "").matchAll(/"([^"]{3,})"/g)].map(m => m[1].toLowerCase()).filter(n => n !== low(c) && !/token|counter/.test(n) && !low(c).includes(n)));
+const RA = () => RA.r || (RA.r = "(" + [...Object.keys(T.PT_ATTR), ...Object.keys(T.PT_RACE).sort((a, b) => b.length - a.length)].join("|") + ")(?:-Type)?"), eDe = (x, k) => x.attribute === k || x.race === k;
+function temParceiro(c, X) { // a carta precisa de outra específica: ela está no deck?
+    const d = c.desc || "", tem = n => { n = n.toLowerCase(); const s = n.replace(/s$/, ""); return X.nomes.some(x => x !== low(c) && (x.includes(n) || x.includes(s))) || X.extraL.some(x => low(x).includes(s)); }; if (/^Normal/.test(c.type)) return true;
+    if (!isMon(c)) {
+        const fu = d.match(new RegExp("Fusion Summon (?:1|one) (?:\"([^\"]+)\" |" + RA() + " )Fusion Monster")); if (fu && !X.extraL.some(x => (fu[1] ? x.name.includes(fu[1]) : eDe(x, fu[2])))) return false;
+        const sp = d.match(/Special Summon (?:1|2|3|as many copies of|any number of) "([^"]+)"/); if (sp && !/token/i.test(sp[1]) && !tem(sp[1])) return false;
+        if (X.nucleo.has(c)) { const q = citadas(c); if (q.length && !q.some(tem)) return false; }
+    } else if ((c.atk || 0) >= 1600) return true;
+    const re = d.match(new RegExp("(?:Special Summon|[Aa]dd) (?:1|2|a) (?:Level (\\d+) or lower )?" + RA() + "\\b([^.;\"]*?)from your (?:hand or )?(?:Main )?Deck")); if (!re) return true; // ex.: Tartaruga UFO só serve com outros monstros de FOGO
+    const nivel = +(re[1] || (re[3].match(/Level (\d+) or lower/) || [])[1] || 99), at = (re[3].match(/(\d+) or less ATK/) || [])[1], df = (re[3].match(/(\d+) or less DEF/) || [])[1]; return X.L.filter(x => isMon(x) && !isRM(x) && low(x) !== low(c) && eDe(x, re[2]) && lv(x) <= nivel && (!at || (x.atk || 0) <= +at) && (!df || (x.def || 0) <= +df)).length >= 2;
+}
+GRE.cartaUtil = (sc, c, X) => { // X: { L, nomes, mons, RM, RS, extra, nucleo }
+    if (isRM(c)) return X.RS.some(s => servem(s, c));
+    if (isRS(c)) { const ms = X.RM.filter(m => servem(c, m)); if (!ms.length) return false; if (ms.some(m => K.ritualMatch(c, m))) return true; const base = low(c) === "advanced ritual art" ? X.L.filter(x => /^Normal/.test(x.type)) : X.L.filter(x => isMon(x) && !isRM(x)); return ms.some(m => somaExata(base.map(lv), lv(m)) && (low(c) === "advanced ritual art" || base.filter(x => lv(m) % lv(x) === 0).length >= 8)); }
+    if (T.magiaFusao(c) || low(c) === "de-fusion") return X.extra > 0 && temParceiro(c, X);
+    if (!temParceiro(c, X)) return false; const d = c.desc || ""; if (!/^Normal/.test(c.type) && /Ritual (Monster|Spell|Summon)/.test(d) && !X.RM.length && (!isMon(c) || (c.atk || 0) < 1700)) return false;
+    if (X.nucleo.has(c)) return true; if (T.subFusao(c) && !X.extra) return false;
+    const v = _nota.call(sc, c, X.nomes, X.mons); if (v <= (isMon(c) ? -3000 : -2400)) return false;
+    const q = citadas(c); return !(q.length && isMon(c) && (c.atk || 0) < 1700 && !q.some(n => X.nomes.some(x => x !== low(c) && x.includes(n))) && v < 1700);
+};
+const contexto = (r, nucleo) => { const L = abre(r.cards); return { L, nomes: [...new Set(L.map(low))], mons: L.filter(isMon), RM: L.filter(isRM), RS: L.filter(isRS), extra: Object.keys(r.extra || {}).length, extraL: Object.keys(r.extra || {}).map(GRE.cartaPorChave).filter(Boolean), nucleo }; };
+GRE.inuteis = (sc, r, nucleo = new Set()) => { const X = contexto(r, nucleo); return [...new Set(X.L)].filter(c => !GRE.cartaUtil(sc, c, X)); };
+const _montar = P.montarAuto; P.montarAuto = function(cfg) {
+    confereP0();
+    const r = _montar.call(this, cfg), nuc = new Set((cfg.nucleo || []).map(x => x[0])), pool = this.pool().filter(c => !isRM(c) && !isRS(c) && !T.isFusion(c) && !/^the (fang of critias|eye of timaeus|claw of hermos)$/.test(low(c)));
+    const serve = c => (!cfg.serve || cfg.serve(c)) && (!cfg.race || c.race === cfg.race) && (!cfg.attr || c.attribute === cfg.attr) && (!cfg.tipo || (cfg.tipo === "efeito") === !/^Normal/.test(c.type)), proib = new Set(); let lim = null;
+    const nomesPool = [...new Set(pool.map(low))], previas = () => { const v = new Map(pool.map(c => [c, this.notaAuto(c, nomesPool, [])])), top = (f, n) => pool.filter(f).sort((a, b) => v.get(b) - v.get(a)).slice(0, n); return new Set([...top(c => isMon(c) && lv(c) <= 4 && !T.solto(c) && serve(c), 45), ...top(c => isMon(c) && lv(c) <= 4 && !T.solto(c), 25), ...top(c => !isMon(c) && !K.isTrap(c), 45), ...top(c => K.isTrap(c), 35)]); }; // só as melhores de cada tipo são conferidas a fundo
+    for (let volta = 0; volta < 7; volta++) {
+        if (volta) r.extra = GRE.extraAuto(r.cards, c => GRE.owned(c) > 0 && (!cfg.chefe || cfg.chefe(c)));
+        const X = contexto(r, nuc), fora = [...new Set(X.L)].filter(c => !GRE.cartaUtil(this, c, X)); if (!fora.length) break; for (const c of fora) proib.add(c);
+        const qtd = {}; for (const c of X.L) qtd[c.name] = (qtd[c.name] || 0) + 1; const nota = new Map([...(lim || (lim = previas()))].filter(c => !proib.has(c)).map(c => [c, _nota.call(this, c, X.nomes, X.mons)])), cand = [...nota.keys()].filter(c => nota.get(c) > 0 && GRE.cartaUtil(this, c, X)).sort((a, b) => nota.get(b) - nota.get(a));
+        for (const c of fora) { const k = GRE.cardKey(c); let n = r.cards[k]; const filtro = [x => K.isTrap(x) === K.isTrap(c) && isMon(x) === isMon(c) && (!isMon(x) || serve(x)) && (x.race === "Equip") === (c.race === "Equip"), x => isMon(x) && serve(x), x => !isMon(x) && x.race !== "Equip" && x.race !== "Field", x => isMon(x)]; delete r.cards[k];
+            for (const f of filtro) for (const x of cand) { if (n <= 0) break; if (!f(x)) continue; const kx = GRE.cardKey(x), teto = isMon(x) || nota.get(x) >= 1500 ? 3 : 2; while (n > 0 && (qtd[x.name] || 0) < teto && (r.cards[kx] || 0) < GRE.owned(x)) { r.cards[kx] = (r.cards[kx] || 0) + 1; qtd[x.name] = (qtd[x.name] || 0) + 1; n--; } }
+            if (n > 0) { r.cards[k] = n; r.sobrou = true; } } // não há outra carta útil: fica
+    }
+    r.extra = GRE.extraAuto(r.cards, c => GRE.owned(c) > 0 && (!cfg.chefe || cfg.chefe(c)));
+    return r;
+};
+// ---------------------------------------------------------------- tela
+// Opções (Roger, 02/01/2027: mais opções, que se combinam, e "deixar a escolha da IA" em cada uma). null = a IA escolhe.
+const OPC = { total: 40, estilo: null, mon: null, tipo: null, nv: null, atk: null, cLv: null, cAtk: null, race: null, attr: null, mag: null, equip: null, arm: null };
+const NIVEL = { "3": c => lv(c) <= 3, "=4": c => lv(c) === 4, "4": c => lv(c) <= 4, "6": c => lv(c) <= 6 }, CH_NV = { "6": c => lv(c) <= 6, "7": c => lv(c) >= 7, "8": c => lv(c) >= 8 };
+P.opcoesEstilo = function() { const p = GRE.perfil; return (p.autoEstilo = Object.assign({}, OPC, p.autoEstilo || {})); };
+// monta com as opções escolhidas; o que ficou com a IA é testado de vários jeitos, e vale o deck de maior nota
+GRE.montarOpcoes = (sc, o) => {
+    const L = GRE.data.cards.filter(c => GRE.owned(c) && !T.isFusion(c)), avisos = [], serve = o.nv || o.atk ? c => (!o.nv || NIVEL[o.nv](c)) && (!o.atk || (c.atk || 0) >= o.atk) : null, chefe = o.cLv || o.cAtk ? c => (!o.cLv || CH_NV[o.cLv](c)) && (!o.cAtk || (c.atk || 0) >= o.cAtk) : null;
+    const base = { total: o.total, mon: o.mon || "normal", tipo: o.tipo, race: o.race, attr: o.attr, mag: o.mag || "normal", equip: o.equip || "poucos", arm: o.arm || "normal", fus: "normal" }; if (serve) base.serve = serve;
+    const faz = id => { const cfg = Object.assign({}, base); let plano = null, nome = o.race ? T.PT_RACE[o.race] : o.attr ? T.PT_ATTR[o.attr] : o.tipo === "efeito" ? "De efeito" : o.tipo === "normal" ? "Normais" : "Equilibrado";
+        if (id === "ritual") { nome = "Ritual"; plano = planoRitual(L, chefe, serve); if (!plano.lista && chefe) { plano = planoRitual(L, null, serve); if (plano.lista) avisos.push("Nenhum ritual seu passa nesse filtro. Usei os melhores que você tem."); } if (!plano.lista) return { nome, falta: plano.falta || "Você ainda não tem cartas de ritual" }; }
+        else if (id === "fusao") { nome = "Fusão"; plano = planoFusao(L, chefe, serve); if (!plano.lista && chefe && planoFusao(L, null, serve).lista) { avisos.push("Nenhuma fusão sua passa nesse filtro. Usei as melhores que você tem."); plano = planoFusao(L, null, serve); } else if (chefe) cfg.chefe = chefe; if (!plano.lista) return { nome, falta: plano.falta }; }
+        else if (id) { const f = FAM.find(x => x.id === id); nome = f.nome; plano = planoFamilia(sc, f, L, o.total, serve) || (serve ? planoFamilia(sc, f, L, o.total) : null); if (!plano) return { nome, falta: "Você tem poucas cartas desse estilo" }; }
+        return { id: id || "opcoes", nome, cfg, plano }; };
+    const varia = e => { let m = e.deck ? e : montar(sc, e); for (const x of misturas(sc, e, L, o.total, serve)) { const t = montar(sc, x); if (t.deck.nota > m.deck.nota + 5) m = t; } for (const [k, ops] of [["mon", ["muitos", "poucos"]], ["arm", ["poucas", "muitas"]], ["mag", ["poucas", "muitas"]], ["equip", ["nenhum", "muitos"]]]) if (!o[k]) for (const v of ops) { const t = montar(sc, Object.assign({}, m, { cfg: Object.assign({}, m.cfg, { [k]: v }) })); if (t.deck.nota > m.deck.nota + 5) m = t; } return m; };
+    let ids = [o.estilo]; if (!o.estilo) { ids = [null]; if (!o.race && !o.attr && !o.tipo) ids.push(...candidatos(sc).filter(e => !e.falta && (e.id === "ritual" || e.id === "fusao" || /^[ft]:/.test(e.id))).map(e => e.id)); }
+    const feitos = ids.map(faz); if (feitos.length === 1 && feitos[0].falta) return feitos[0]; const m = feitos.filter(e => !e.falta).map(e => montar(sc, e)).sort((a, b) => b.deck.nota - a.deck.nota).slice(0, 2).map(varia).sort((a, b) => b.deck.nota - a.deck.nota)[0];
+    if (m.deck.faltaMon) avisos.push("Faltaram " + m.deck.faltaMon + " monstros desse tipo: completei com outros."); m.avisos = avisos; m.opcoes = true; return m;
+};
+P.autoOpcoes = function() {
+    const o = this.opcoesEstilo(), meus = GRE.data.cards.filter(c => GRE.owned(c) && isMon(c) && !T.isFusion(c)), conta = (k, v) => meus.filter(c => c[k] === v).length; this._abaOp = this._abaOp || 0;
+    const fams = [["ritual", "Ritual"], ["fusao", "Fusão"], ...candidatos(this).filter(e => !e.falta && /^[ft]:/.test(e.id)).map(e => [e.id, e.nome])]; if (o.estilo && !fams.some(f => f[0] === o.estilo)) o.estilo = null; const IA = [null, "IA escolhe"];
+    const PAG = [[["Cartas", "total", [[40, "40"], [45, "45"], [50, "50"], [60, "60"]]], ["Estilo", "estilo", [IA, ...fams]]],
+        [["Monstros", "mon", [IA, ["poucos", "Poucos"], ["normal", "Equilibrado"], ["muitos", "Muitos"]]], ["Tipo", "tipo", [IA, ["efeito", "De efeito"], ["normal", "Normais"]]], ["Estrelas", "nv", [IA, ["3", "Até 3"], ["=4", "Só 4"], ["4", "Até 4"], ["6", "Até 6"]]], ["Ataque", "atk", [IA, [1000, "1000 ou mais"], [1400, "1400 ou mais"], [1700, "1700 ou mais"]]],
+            ["Ritual ou fusão: estrelas", "cLv", [IA, ["6", "Até 6"], ["7", "7 ou mais"], ["8", "8 ou mais"]]], ["Ritual ou fusão: ataque", "cAtk", [IA, [1800, "1800 ou mais"], [2100, "2100 ou mais"], [2500, "2500 ou mais"], [2800, "2800 ou mais"]]]],
+        [["Raça", "race", [IA, ...Object.keys(T.PT_RACE).filter(r => conta("race", r)).sort((a, z) => T.PT_RACE[a].localeCompare(T.PT_RACE[z])).map(r => [r, T.PT_RACE[r] + " (" + conta("race", r) + ")"])]], ["Atributo", "attr", [IA, ...Object.keys(T.PT_ATTR).filter(a => conta("attribute", a)).map(a => [a, T.PT_ATTR[a]])]]],
+        [["Magias", "mag", [IA, ["nenhuma", "Nenhuma"], ["poucas", "Poucas"], ["normal", "Normal"], ["muitas", "Muitas"]]], ["Equipar", "equip", [IA, ["nenhum", "Nenhum"], ["poucos", "Poucos"], ["muitos", "Muitos"]]], ["Armadilhas", "arm", [IA, ["nenhuma", "Nenhuma"], ["poucas", "Poucas"], ["normal", "Normal"], ["muitas", "Muitas"]]]]];
+    const nomeOp = (k, v) => { for (const pg of PAG) for (const [, kk, ops] of pg) if (kk === k) return (ops.find(x => x[0] === v) || [0, "IA escolhe"])[1]; };
+    this.open(b => {
+        this.box(b, 40, 10, 1200, 700); b.fontSize = 28; b.fontBold = true; b.textColor = GOLD; b.drawText("Escolher as opções", 64, 18, 460, 42); b.fontBold = false; b.fontSize = 17; b.textColor = "#cfd8ff"; b.drawText("O que você deixar em \"IA escolhe\", eu decido pelo deck mais forte.", 520, 22, 698, 36, "right");
+        ["Estilo", "Monstros", "Raça e atributo", "Magias e armadilhas"].forEach((t, i) => this.btn(b, { x: 62 + i * 290, y: 66, w: 280, h: 46 }, t, () => { this._abaOp = i; this._dirty = true; }, { on: this._abaOp === i })); let y = 132;
+        for (const [nome, k, ops] of PAG[this._abaOp]) {
+            b.fontSize = 19; b.textColor = GOLD; const larga = nome.length > 12; b.drawText(nome, 64, y, larga ? 300 : 120, 40); let x0 = larga ? 370 : 190, x = x0;
+            for (const [v, l] of ops) { b.fontSize = 17; const w = Math.max(64, b.measureTextWidth(l) + 30); if (x + w > 1222) { x = x0; y += 45; } this.btn(b, { x, y, w, h: 40 }, l, () => { o[k] = v; this._dirty = true; }, { on: o[k] === v }); x += w + 7; } y += 62;
+        }
+        const esc = Object.keys(OPC).filter(k => k !== "total" && o[k] !== null).map(k => GRE.tr(nomeOp(k, o[k]).replace(/ \(\d+\)$/, ""))); b.fontSize = 17; b.textColor = "#9dff9d"; b.drawText(esc.length ? GRE.tr("Você pediu:") + " " + esc.join("  ·  ") : "A IA escolhe tudo.", 64, 606, 1152, 32);
+        this.btn(b, { x: 62, y: 648, w: 250, h: 50 }, "Ver outros estilos", () => this.autoDeck()); this.btn(b, { x: 330, y: 648, w: 220, h: 50 }, "Limpar opções", () => { Object.assign(o, OPC); this._dirty = true; });
+        this.btn(b, { x: 568, y: 648, w: 380, h: 50 }, "Montar o deck", () => { this.open(c => { this.box(c, 340, 290, 600, 130); c.fontSize = 24; c.textColor = "#fff"; c.drawText("Procurando as melhores combinações...", 350, 330, 580, 50, "center"); }); setTimeout(() => { if (!this._modal) return; const e = GRE.montarOpcoes(this, o); if (e.falta) { this.autoOpcoes(); this.say(e.falta, "#ff9a7a"); } else if (soma(e.deck.cards) < 40) { this.autoOpcoes(); this.say("Você tem poucas cartas para este pedido. Ganhe mais cartas!", "#ff9a7a"); } else this.previaEstilo(e, false); }, 60); }, { on: true });
+        this.btn(b, { x: 968, y: 648, w: 250, h: 50 }, "Cancelar", () => this.close());
+    });
+};
+P.autoDeck = function() {
+    const lista = candidatos(this), fila = lista.filter(e => !e.falta); this._est = { lista, pg: 0, feitos: 0, total: fila.length }; const meu = this._est;
+    const passo = () => { if (this._est !== meu || !this._modal) return; const t = performance.now(); while (fila.length && performance.now() - t < 40) { montar(this, fila.shift()); meu.feitos++; } this._dirty = true; if (fila.length) setTimeout(passo, 10); else { const bons = lista.filter(e => e.deck && e.deck.nota > 0).sort((a, b) => b.deck.nota - a.deck.nota), frente = e => (e.id === "ritual" ? 3 : e.id === "fusao" ? 2 : e.id === "equilibrado" ? 1 : 0); meu.melhor = bons[0]; this._melhorNota = bons[0] ? bons[0].deck.nota : 0; meu.lista = [...bons.sort((a, b) => frente(b) - frente(a)), ...lista.filter(e => e.falta)];
+        const ja = new Set(), capa = (e, f) => { const c = Object.keys(e.deck.cards).map(GRE.cartaPorChave).filter(x => x && f(x) && !ja.has(x.name)).sort((a, b) => (b.atk || 0) - (a.atk || 0) || GRE.preco(b) - GRE.preco(a))[0]; if (c) e.chave = c; if (e.chave) ja.add(e.chave.name); }; for (const e of bons) capa(e, e.id === "controle" ? K.isTrap : e.id === "equipar" ? x => x.race === "Equip" && !isMon(x) : e.plano ? x => x === e.chave : x => isMon(x) && (!e.cfg.race || x.race === e.cfg.race)); } };
+    this.telaEstilos(); setTimeout(passo, 30);
+};
+P.telaEstilos = function() {
+    const E = this._est; this.open(b => {
+        this.box(b, 40, 10, 1200, 700); b.fontSize = 28; b.fontBold = true; b.textColor = GOLD; b.drawText("Que deck você quer?", 64, 20, 560, 42); b.fontBold = false; b.fontSize = 17; b.textColor = "#cfd8ff"; b.drawText("Eu procuro as melhores combinações nas cartas que você tem.", 64, 58, 800, 28);
+        if (E.feitos < E.total) { b.fontSize = 26; b.textColor = "#fff"; b.drawText("Procurando as melhores combinações...", 64, 300, 1152, 40, "center"); const c = b.context; c.fillStyle = "#1c2650"; c.fillRect(390, 360, 500, 16); c.fillStyle = GOLD; c.fillRect(390, 360, 500 * E.feitos / Math.max(1, E.total), 16); this.btn(b, { x: 968, y: 648, w: 250, h: 50 }, "Cancelar", () => this.close()); return; }
+        const melhor = E.melhor; if (melhor) this.btn(b, { x: 760, y: 24, w: 458, h: 56 }, "A IA escolhe o mais forte", () => this.previaEstilo(melhor, true), { on: true });
+        const per = 12, pgs = Math.max(1, Math.ceil(E.lista.length / per)); E.pg = Math.min(E.pg, pgs - 1);
+        E.lista.slice(E.pg * per, E.pg * per + per).forEach((e, i) => {
+            const r = { x: 62 + (i % 4) * 290, y: 96 + Math.floor(i / 4) * 182, w: 280, h: 172 }, c = b.context, hov = this.hit(r, "est" + e.id, () => this.previaEstilo(e), { off: !!e.falta }); c.save(); if (e.falta) c.globalAlpha = 0.55; c.fillStyle = hov ? "#35246e" : "#1a1440"; c.fillRect(r.x, r.y, r.w, r.h); c.strokeStyle = hov ? "#ffe27a" : "#6a55b0"; c.lineWidth = 2; c.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2); c.restore();
+            if (e.chave) this.carta(b, e.chave, { x: r.x + 10, y: r.y + 10, w: 104, h: 152 }); const x = r.x + 122, w = r.w - 130;
+            this.text(b, e.nome, x, r.y + 12, w, 20, "#fff", 3); if (e.falta) { this.text(b, e.falta, x, r.y + 92, w, 16, "#ffb070", 3); return; }
+            b.fontSize = 22; b.textColor = "#ffd24a"; const s = GRE.estrelas(e.deck.nota, melhor.deck.nota); b.drawText("★".repeat(s) + "☆".repeat(5 - s), x, r.y + 94, w, 28); b.fontSize = 15; b.textColor = "#9dff9d"; b.drawText(e === melhor ? "O mais forte" : "", x, r.y + 126, w, 24);
+        });
+        this.btn(b, { x: 62, y: 648, w: 300, h: 50 }, "Escolher as opções", () => this.autoOpcoes());
+        if (pgs > 1) { this.btn(b, { x: 520, y: 648, w: 70, h: 50 }, "◀", () => { E.pg = (E.pg + pgs - 1) % pgs; this._dirty = true; }); b.fontSize = 20; b.textColor = "#fff"; b.drawText((E.pg + 1) + " / " + pgs, 590, 648, 100, 50, "center"); this.btn(b, { x: 690, y: 648, w: 70, h: 50 }, "▶", () => { E.pg = (E.pg + 1) % pgs; this._dirty = true; }); }
+        this.btn(b, { x: 968, y: 648, w: 250, h: 50 }, "Cancelar", () => this.close());
+    });
+};
+P.previaEstilo = function(e, ia) { // mostra o deck antes de gravar
+    const p = GRE.perfil, r = e.deck, ord = c => (isMon(c) ? 0 : K.isSpell ? (K.isSpell(c) ? 1 : 2) : /Spell/.test(c.type) ? 1 : 2), L = Object.keys(r.cards).map(k => [GRE.cartaPorChave(k), r.cards[k]]).filter(x => x[0]), nucleo = new Set(e.plano ? e.plano.lista.map(x => x[0]) : []);
+    L.sort((a, b) => ord(a[0]) - ord(b[0]) || nucleo.has(b[0]) - nucleo.has(a[0]) || (b[0].atk || 0) - (a[0].atk || 0) || low(a[0]).localeCompare(low(b[0]))); const q = [0, 1, 2].map(t => L.reduce((n, x) => n + (ord(x[0]) === t ? x[1] : 0), 0)), nf = Object.keys(r.extra || {}).length;
+    const grava = novo => { if (novo) { p.decks.push({ nome: GRE.tr(e.nome).slice(0, 24), cards: Object.assign({}, r.cards), extra: Object.assign({}, r.extra) }); p.deck = p.decks.length - 1; } else Object.assign(this.deck(), { cards: Object.assign({}, r.cards), extra: Object.assign({}, r.extra) }); this._dp = 0; this._est = null; this.close(); this.salvar(); this.say("Deck montado: " + soma(r.cards) + " cartas!", "#9dff9d"); };
+    this.open(b => {
+        this.box(b, 40, 10, 1200, 700); b.fontSize = 28; b.fontBold = true; b.textColor = GOLD; b.drawText(e.nome, 64, 18, 560, 42); b.fontBold = false; const s = GRE.estrelas(r.nota, Math.max(r.nota, this._melhorNota || 0)); b.fontSize = 24; b.textColor = "#ffd24a"; b.drawText("★".repeat(s) + "☆".repeat(5 - s), 640, 20, 200, 38);
+        if (ia) { b.fontSize = 17; b.textColor = "#9dff9d"; b.drawText("Este é o deck mais forte que achei com as suas cartas.", 840, 22, 380, 34, "right"); }
+        const m = [["Monstros {}", q[0]], ["Magias {}", q[1]], ["Armadilhas {}", q[2]], ...(nf ? [["Fusões: {}", nf]] : []), ...(e.plano ? e.plano.motivos : [])].map(([t, n]) => GRE.tr(t.replace("{}", n))); b.fontSize = 17; b.textColor = "#cfd8ff"; b.drawText(m.join("   ·   "), 64, 62, 1152, 28);
+        const cols = 14, w = 78, h = 114; L.slice(0, 56).forEach(([c, n], i) => { const pos = { x: 62 + (i % cols) * 83, y: 98 + Math.floor(i / cols) * 120, w, h }, hov = this.hit(pos, "pv" + i, () => { this._sel = c; this._de = "col"; }); this.carta(b, c, pos, { hov, qtd: n > 1 ? n : 0 }); if (nucleo.has(c)) { b.context.strokeStyle = "#ffd24a"; b.context.lineWidth = 2; b.context.strokeRect(pos.x - 1, pos.y - 1, w + 2, h + 2); } });
+        if (e.avisos && e.avisos.length) { b.fontSize = 16; b.textColor = "#ffb070"; b.drawText(e.avisos[0], 560, 606, 656, 28, "right"); }
+        if (nucleo.size) { b.fontSize = 16; b.textColor = "#ffd24a"; b.drawText("Borda dourada: cartas que fazem a combinação.", 64, 606, 490, 28); }
+        this.btn(b, { x: 62, y: 648, w: 250, h: 50 }, e.opcoes ? "Mudar opções" : "Ver outros estilos", () => (e.opcoes ? this.autoOpcoes() : this.telaEstilos()));
+        this.btn(b, { x: 360, y: 648, w: 280, h: 50 }, "Criar deck novo", () => grava(true), { off: p.decks.length >= 12 }); this.btn(b, { x: 654, y: 648, w: 280, h: 50 }, "Trocar este deck", () => this.ask("Trocar as cartas de \"" + this.deck().nome + "\" pelo Auto Deck?", "Trocar", () => grava(false))); this.btn(b, { x: 968, y: 648, w: 250, h: 50 }, "Cancelar", () => this.close());
+    });
+};
+})();
