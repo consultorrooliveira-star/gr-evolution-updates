@@ -1,0 +1,78 @@
+/*:
+ * @target MZ
+ * @plugindesc GR Evolution - placar contra cada duelista e botão Desistir do duelo (carregado pelo GRE_Duelo, não precisa ligar na lista)
+ * @author Roger e Gustavo
+ *
+ *  Pedidos do Roger (31/12/2026):
+ *  1. Duelo Livre: embaixo de cada duelista, W = quantas vezes você ganhou e L = quantas perdeu (a tela e a pergunta "Duelar?" estão em GRE_Menu.js).
+ *     Vitórias: perfil.beat (já existia). Derrotas: perfil.perdeu, contadas da versão 163 em diante.
+ *  2. Desistir do duelo: botão no canto de cima, à esquerda. Conta como derrota, sem XP nem DP. Não existe contra chefe, nem no Duelo Livre.
+ */
+(() => {
+"use strict";
+const GRE = window.GRE, D = Scene_GREDuel.prototype, W = () => Graphics.width, H = () => Graphics.height;
+// chefes: quem manda em cada capítulo, o Kaiba e o DarkNite em qualquer deck, e o Rei Supremo
+const CHEFES = ["egito_seto", "pegasus", "fm_pegasus", "seto_kaiba", "fm_seto_kaiba", "egito_nitemare", "egito_darknite", "yami_marik", "yami_yugi", "kagemaru", "paradox", "rei_supremo"];
+GRE.ehChefao = opp => CHEFES.includes(opp);
+GRE.podeDesistir = () => !GRE.cfg.puzzle && typeof GRE.cfg.chefe !== "number" && !GRE.ehChefao(GRE.cfg.opp);
+GRE.placar = k => { const p = GRE.perfil || {}; return { w: (p.beat || {})[k] || 0, l: (p.perdeu || {})[k] || 0 }; };
+
+// As cartas do oponente ficam viradas no álbum dele até ele usar cada uma contra você (Roger, 02/01/2027: "só vai mostrar as que ele já usou").
+// Conta a carta dele que apareceu aberta no campo, no cemitério ou banida; vale quando o duelo acaba, ganhando ou perdendo.
+// perfil.usadas = { duelista: { chave da carta: 1 } }. Carta já ganha dele e deck com receita conquistada também aparecem.
+GRE.cartaVista = (key, deck, k) => { const p = GRE.perfil || {}; return !!(((p.usadas || {})[key] || {})[k] || ((p.ganhas || {})[key] || {})[k] || (p.receitas || {})[key + "|" + deck]); };
+const anota = (s, c) => { const e = s.p && s.p[1]; if (!e || !c || !c.data || c.data.token || (c.home != null ? c.home : c.owner) !== 1) return;
+    if (c.zone === "gy" || c.zone === "ban" || ((c.zone === "mon" || c.zone === "spl") && c.faceUp)) (e.usadas = e.usadas || {})[GRE.cardKey(c.data)] = 1; };
+const _sai = D.removeFromZone; D.removeFromZone = function(c) { anota(this, c); return _sai.apply(this, arguments); };
+const _finish = D.finish;
+D.finish = function(winner, reason) {
+    const p = GRE.perfil, k = GRE.cfg.opp;
+    if (!this.over && p && k && !GRE.cfg.puzzle && this.p) {
+        for (const d of this.p) for (const z of ["mon", "spl", "gy", "ban"]) for (const c of d[z] || []) anota(this, c);
+        p.usadas = p.usadas || {}; p.usadas[k] = Object.assign(p.usadas[k] || {}, this.p[1].usadas);
+    }
+    if (!this.over && winner === 1 && p && k && !GRE.cfg.puzzle) { p.perdeu = p.perdeu || {}; p.perdeu[k] = (p.perdeu[k] || 0) + 1; }
+    _finish.call(this, winner, reason);
+};
+
+// ---------------------------------------------------------------- desistir
+const BTN = { x: 8, y: 4, w: 122, h: 34 }, inR = r => TouchInput.x >= r.x && TouchInput.x < r.x + r.w && TouchInput.y >= r.y && TouchInput.y < r.y + r.h;
+const SIM = () => ({ x: W() / 2 - 262, y: 396, w: 252, h: 54 }), NAO = () => ({ x: W() / 2 + 10, y: 396, w: 252, h: 54 });
+D.desistir = function() {
+    if (this.over || !GRE.podeDesistir()) return;
+    const xp = GRE.xpDuelo, dp = GRE.contaDp, h = GRE.perfil && GRE.perfil.historia, q = h && h.quedas && { ...h.quedas }; // desistir não dá prêmio nem conta para a Força de Vontade
+    GRE.xpDuelo = () => 0; GRE.contaDp = () => ({ total: 0, lista: [], xp: 1 });
+    this._choice = null;
+    try { this.finish(1, "Você desistiu do duelo."); } finally { GRE.xpDuelo = xp; GRE.contaDp = dp; }
+    if (h) { if (q) h.quedas = q; else delete h.quedas; GRE.savePerfil(); }
+    if (this._completar) { this._espera = -1; this.showReward(); } // "Duelar até completar" para aqui
+};
+const _create = D.create;
+D.create = function() {
+    _create.call(this); this._desBtn = new Sprite(new Bitmap(BTN.w, BTN.h)); this._desBtn.x = BTN.x; this._desBtn.y = BTN.y; this._desBtn.visible = false; this.addChild(this._desBtn); this._desKey = null; this._desAberto = false;
+};
+D.desenhaDesistir = function(hov) {
+    const s = this._desTela || (this._desTela = this.addChild(new Sprite(new Bitmap(W(), H())))), b = s.bitmap, c = b.context; this.addChild(s); s.visible = true; b.clear();
+    c.fillStyle = "rgba(4,2,14,0.72)"; c.fillRect(0, 0, W(), H()); c.fillStyle = "#150a30"; c.fillRect(W() / 2 - 330, 246, 660, 228); c.strokeStyle = "#e8c25a"; c.lineWidth = 2; c.strokeRect(W() / 2 - 329, 247, 658, 226);
+    b.fontFace = $gameSystem.mainFontFace(); b.outlineWidth = 4; b.fontBold = true; b.fontSize = 32; b.textColor = "#ffd86a"; b.drawText("Desistir do duelo?", W() / 2 - 320, 264, 640, 44, "center"); b.fontBold = false;
+    b.fontSize = 20; b.textColor = "#ffffff"; b.drawText("Conta como derrota, sem XP nem DP.", W() / 2 - 320, 322, 640, 32, "center");
+    GRE.ui.button(b, SIM(), "Desistir", hov === 1, false); GRE.ui.button(b, NAO(), "Continuar", hov === 2, false); b.baseTexture.update();
+};
+const _update = D.update;
+D.update = function() {
+    if (this._desAberto) { // o duelo espera a resposta
+        const hov = inR(SIM()) ? 1 : inR(NAO()) ? 2 : 0; if (hov !== this._desHov) { this._desHov = hov; this.desenhaDesistir(hov); }
+        const t = TouchInput.isTriggered(), fecha = TouchInput.isCancelled() || Input.isTriggered("cancel") || (t && hov === 2), vai = (t && hov === 1) || Input.isTriggered("ok");
+        if (fecha || vai) { this._desAberto = false; this._desTela.visible = false; TouchInput.clear(); Input.clear(); if (vai && !fecha) { SoundManager.playOk(); this.desistir(); } else SoundManager.playCancel(); }
+        return;
+    }
+    if (this.p && this._desBtn) {
+        const show = this._desOk && !this.over && !this._choice && this._mode !== "chain" && !this._entrada, hov = show && inR(BTN), key = (show ? 1 : 0) + "" + (hov ? 1 : 0);
+        if (key !== this._desKey) { this._desKey = key; this._desBtn.visible = !!show; const b = this._desBtn.bitmap; b.clear(); if (show) { b.fontFace = $gameSystem.mainFontFace(); GRE.ui.button(b, { x: 0, y: 0, w: BTN.w, h: BTN.h }, "Desistir", hov, false); b.baseTexture.update(); } }
+        if (hov && TouchInput.isTriggered()) { SoundManager.playCursor(); TouchInput.clear(); this._desAberto = true; this._desHov = -1; this.closeMenu(); return; }
+    }
+    _update.call(this);
+};
+const _setup = D.setupDuel;
+D.setupDuel = function(...a) { const r = _setup.apply(this, a); this._desOk = GRE.podeDesistir(); return r; };
+})();
